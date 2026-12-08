@@ -1,0 +1,81 @@
+<?php
+
+namespace App\Filament\Organisateur\Tenancy;
+
+use App\Enums\RoleOrganisation;
+use App\Enums\StatutOrganisation;
+use App\Models\Organisation;
+use Filament\Forms\Components\TextInput;
+use Filament\Pages\Tenancy\RegisterTenant;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+
+/**
+ * Inscription en libre-service : l'organisateur crée son organisation et en devient propriétaire.
+ * L'organisation reste en attente jusqu'à sa validation par la plateforme.
+ */
+class CreerOrganisation extends RegisterTenant
+{
+    public static function getLabel(): string
+    {
+        return 'Créer mon organisation';
+    }
+
+    public function form(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                TextInput::make('nom')
+                    ->label('Nom de l\'organisation')
+                    ->required()
+                    ->maxLength(120)
+                    ->live(onBlur: true)
+                    ->afterStateUpdated(function (Get $get, Set $set, ?string $state): void {
+                        if (blank($get('slug'))) {
+                            $set('slug', Str::slug((string) $state));
+                        }
+                    }),
+                TextInput::make('slug')
+                    ->label('Adresse de votre espace')
+                    ->helperText(fn (?string $state): string => ($state ?: 'mon-tournoi').'.'.config('app.domaine'))
+                    ->required()
+                    ->minLength(3)
+                    ->maxLength(40)
+                    ->regex('/^[a-z0-9]+(?:-[a-z0-9]+)*$/')
+                    ->validationMessages([
+                        'regex' => 'Utilisez seulement des lettres minuscules, des chiffres et des tirets.',
+                        'unique' => 'Cette adresse est déjà prise.',
+                        'not_in' => 'Cette adresse est réservée.',
+                    ])
+                    ->rules([Rule::notIn(Organisation::SLUGS_RESERVES)])
+                    ->unique(Organisation::class, 'slug'),
+                TextInput::make('telephone')
+                    ->label('Téléphone')
+                    ->tel()
+                    ->maxLength(30),
+            ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    protected function handleRegistration(array $data): Model
+    {
+        return DB::transaction(function () use ($data): Organisation {
+            $organisation = Organisation::create([
+                ...$data,
+                'statut' => StatutOrganisation::EnAttente,
+                'email' => auth()->user()->email,
+            ]);
+
+            $organisation->ajouterMembre(auth()->user(), RoleOrganisation::Proprietaire);
+
+            return $organisation;
+        });
+    }
+}

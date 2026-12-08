@@ -56,6 +56,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Domaine de la plateforme
+    |--------------------------------------------------------------------------
+    |
+    | Chaque organisation est servie sur un sous-domaine de ce domaine :
+    | {slug}.{domaine}. En local, *.localhost fonctionne sans réglage DNS.
+    |
+    */
+
+    'domaine' => env('APP_DOMAINE', 'localhost'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------
     |
