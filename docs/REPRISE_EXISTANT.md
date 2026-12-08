@@ -1,0 +1,34 @@
+# Reprise du code existant
+
+Ce projet est **neuf** : il n'est pas une copie du dépôt `mondialitosports` (site du Mondialito de Toumodi).
+On s'appuie sur ce code (lots 1 à 87) comme référence : sa manière de fonctionner, ses règles métier et,
+quand c'est utile, des morceaux de code repris module par module, adaptés au multi-organisateurs.
+
+Code de référence (local) : `Desktop/Mondialito/MondialitoSports`
+
+## Règle de reprise
+
+Un module repris doit, avant d'être fusionné :
+
+1. porter la colonne `organisation_id` sur chaque table métier, avec le filtre par organisation appliqué par défaut ;
+2. utiliser des identifiants publics ULID dans les adresses (pas d'identifiants séquentiels) ;
+3. passer par l'interface de paiement commune (pas de prestataire codé en dur) ;
+4. être livré avec ses tests, dont un test d'isolation entre deux organisations.
+
+## Modules à reprendre (ordre indicatif)
+
+| Module | Modèles de référence dans l'existant | Statut |
+|---|---|---|
+| Organisation, membres, rôles | — (à créer) | À faire |
+| Tournois | `Tournoi`, `TypeTournoi`, `Phase`, `Parametre` | À reprendre |
+| Inscriptions d'équipes | `Equipe`, `HistoriqueDemande` | À reprendre |
+| Effectifs et licences | `Joueur`, `JoueurTournoi`, `Licence`, `CommandeLicence`, `Poste` | À reprendre |
+| Compétition | `Tirage`, `Poule`, `Classement`, `Croisement`, `Qualification`, `DecisionQualification`, `Fixture` | À reprendre |
+| Matchs en direct | `FeuilleMatch`, `FicheCochee`, `EvenementMatch`, `But`, `Carton`, `Arbitre` | À reprendre |
+| Billetterie | `OffreBillet`, `CommandeBillet`, `Ticket` | À reprendre |
+| Votes | `Vote`, `VoteCandidat`, `VoteParticipation` | À reprendre |
+| Paiements | `Paiement` (SasPay, Wave) | À refaire en multi-comptes |
+| Communication | `Actualite`, `Annonce`, `NotificationPush`, `AbonnementPush`, `EmailJournal` | À reprendre |
+| Carrières | `Sportif`, `Club`, `Entraineur`, `Distinction` | À reprendre (communes à toutes les organisations) |
+| Tableau de bord organisateur | — | À créer |
+| Console plateforme | — | À créer |
