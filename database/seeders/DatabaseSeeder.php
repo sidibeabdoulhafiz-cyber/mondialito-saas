@@ -2,24 +2,89 @@
 
 namespace Database\Seeders;
 
+use App\Enums\ChoixRepechage;
+use App\Enums\FormatTournoi;
+use App\Enums\StatutOrganisation;
+use App\Enums\StatutTournoi;
+use App\Enums\SystemeCroisement;
+use App\Models\Organisation;
+use App\Models\Tournoi;
 use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Support\OrganisationCourante;
 use Illuminate\Database\Seeder;
 
+/**
+ * Données de démonstration, pour le développement local uniquement.
+ *
+ * Comptes créés (mot de passe : « password ») :
+ * - admin@mondialito.test : super-administrateur, console /plateforme
+ * - organisateur@mondialito.test : propriétaire de « Mondialito de Toumodi », espace /organisateur
+ *
+ * Espace public : http://toumodi.localhost:8000
+ */
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
+        User::factory()->superAdmin()->create([
+            'name' => 'Admin plateforme',
+            'email' => 'admin@mondialito.test',
+        ]);
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        $organisateur = User::factory()->create([
+            'name' => 'Organisateur de démo',
+            'email' => 'organisateur@mondialito.test',
+        ]);
+
+        $toumodi = Organisation::factory()->avecMembre($organisateur)->create([
+            'nom' => 'Mondialito de Toumodi',
+            'slug' => 'toumodi',
+            'statut' => StatutOrganisation::Active,
+        ]);
+
+        app(OrganisationCourante::class)->pour($toumodi, function (): void {
+            $this->tournois();
+        });
+    }
+
+    private function tournois(): void
+    {
+        $enCours = Tournoi::factory()->create([
+            'nom' => 'Mondialito 2026',
+            'numero_edition' => 5,
+            'lieu' => 'Stade municipal de Toumodi',
+            'date_debut' => '2026-12-01',
+            'date_fin' => '2026-12-28',
+            'description' => 'Le grand tournoi de fin d\'année : 24 quartiers, un seul champion.',
+            'max_equipes' => 24,
+            'equipes_par_poule' => 4,
+            'qualifies_par_poule' => 2,
+            'systeme_croisement' => SystemeCroisement::Jumelees,
+            'choix_repechage' => ChoixRepechage::MeilleursSuivants,
+            'montant_inscription' => 25000,
+            'petite_finale' => true,
+        ]);
+        $enCours->changerStatut(StatutTournoi::Ouvert);
+        $enCours->changerStatut(StatutTournoi::EnCours);
+
+        $ouvert = Tournoi::factory()->create([
+            'nom' => 'Coupe des vacances',
+            'lieu' => 'Terrain du lycée moderne',
+            'date_debut' => '2027-07-15',
+            'date_fin' => '2027-08-15',
+            'format' => FormatTournoi::EliminationDirecte,
+            'max_equipes' => 16,
+            'equipes_par_poule' => null,
+            'qualifies_par_poule' => null,
+            'systeme_croisement' => null,
+            'montant_inscription' => 10000,
+        ]);
+        $ouvert->changerStatut(StatutTournoi::Ouvert);
+
+        Tournoi::factory()->create([
+            'nom' => 'Tournoi inter-entreprises',
+            'date_debut' => null,
+            'systeme_croisement' => null,
         ]);
     }
 }
