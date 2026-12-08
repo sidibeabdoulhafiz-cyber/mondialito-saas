@@ -1,7 +1,7 @@
 <?php
 
+use App\Http\Controllers\EspacePublicController;
 use App\Http\Middleware\ResoudreOrganisationParSousDomaine;
-use App\Support\OrganisationCourante;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -10,10 +10,10 @@ use Illuminate\Support\Facades\Route;
 */
 Route::domain('{organisation}.'.config('app.domaine'))
     ->middleware(ResoudreOrganisationParSousDomaine::class)
+    ->name('organisation.')
     ->group(function (): void {
-        Route::get('/', fn (OrganisationCourante $organisationCourante) => view('organisation.accueil', [
-            'organisation' => $organisationCourante->get(),
-        ]))->name('organisation.accueil');
+        Route::get('/', [EspacePublicController::class, 'accueil'])->name('accueil');
+        Route::get('/tournois/{tournoi:slug}', [EspacePublicController::class, 'tournoi'])->name('tournoi');
     });
 
 Route::get('/', function () {

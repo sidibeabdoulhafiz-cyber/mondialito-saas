@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Espace isolé d'un organisateur de tournois.
@@ -60,6 +61,14 @@ class Organisation extends Model implements HasName
             ->using(Membre::class)
             ->withPivot('role')
             ->withTimestamps();
+    }
+
+    /**
+     * @return HasMany<Tournoi, $this>
+     */
+    public function tournois(): HasMany
+    {
+        return $this->hasMany(Tournoi::class);
     }
 
     public function ajouterMembre(User $user, RoleOrganisation $role): void

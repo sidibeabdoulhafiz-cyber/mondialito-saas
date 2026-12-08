@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Middleware\ResoudreOrganisationParSousDomaine;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -12,7 +14,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // L'organisation doit être connue avant de retrouver les modèles des routes, qui sont filtrés par elle.
+        $middleware->prependToPriorityList(
+            before: SubstituteBindings::class,
+            prepend: ResoudreOrganisationParSousDomaine::class,
+        );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

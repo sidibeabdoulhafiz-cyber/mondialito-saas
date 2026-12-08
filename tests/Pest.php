@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\Organisation;
+use App\Support\OrganisationCourante;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -13,6 +15,19 @@ use Tests\TestCase;
 | need to change it using the "pest()" function to bind different classes or traits.
 |
 */
+
+/**
+ * Exécute un traitement dans le contexte d'une organisation (création de données métier dans les tests).
+ *
+ * @template T
+ *
+ * @param  callable(): T  $traitement
+ * @return T
+ */
+function dansOrganisation(Organisation $organisation, callable $traitement): mixed
+{
+    return app(OrganisationCourante::class)->pour($organisation, $traitement);
+}
 
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
