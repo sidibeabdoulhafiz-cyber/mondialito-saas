@@ -1,0 +1,23 @@
+<?php
+
+use App\Models\Concerns\AppartientAOrganisation;
+use App\Models\Membre;
+use App\Models\Organisation;
+use App\Models\User;
+
+/*
+ * Tout modèle métier doit être filtré par organisation.
+ * Un nouveau modèle qui oublie le trait fait échouer ce test.
+ * Seuls les modèles de plateforme (comptes, organisations, appartenances) en sont exemptés.
+ */
+arch('chaque modèle métier appartient à une organisation')
+    ->expect('App\Models')
+    ->classes()
+    ->toUseTrait(AppartientAOrganisation::class)
+    ->ignoring([
+        User::class,
+        Organisation::class,
+        Membre::class,
+        'App\Models\Concerns',
+        'App\Models\Scopes',
+    ]);

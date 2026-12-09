@@ -2,6 +2,9 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Organisateur\Tenancy\CreerOrganisation;
+use App\Http\Middleware\DefinirOrganisationCouranteFilament;
+use App\Models\Organisation;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -26,6 +29,13 @@ class OrganisateurPanelProvider extends PanelProvider
         return $panel
             ->id('organisateur')
             ->path('organisateur')
+            ->login()
+            ->registration()
+            ->tenant(Organisation::class, slugAttribute: 'slug')
+            ->tenantRegistration(CreerOrganisation::class)
+            ->tenantMiddleware([
+                DefinirOrganisationCouranteFilament::class,
+            ], isPersistent: true)
             ->colors([
                 'primary' => Color::Amber,
             ])
