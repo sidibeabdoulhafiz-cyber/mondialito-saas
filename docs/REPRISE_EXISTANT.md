@@ -20,7 +20,7 @@ Un module repris doit, avant d'être fusionné :
 | Module | Modèles de référence dans l'existant | Statut |
 |---|---|---|
 | Organisation, membres, rôles | — (créé dans ce projet) | Socle fait : rôles, filtre, sous-domaine, inscription |
-| Tournois | `Tournoi`, `TypeTournoi`, `Phase`, `Parametre` | À reprendre |
+| Tournois | `Tournoi`, `TypeTournoi`, `Phase`, `Parametre` | Socle fait : formats, statuts, gestion, pages publiques. Reste : affiche, règlement PDF, palmarès |
 | Inscriptions d'équipes | `Equipe`, `HistoriqueDemande` | À reprendre |
 | Effectifs et licences | `Joueur`, `JoueurTournoi`, `Licence`, `CommandeLicence`, `Poste` | À reprendre |
 | Compétition | `Tirage`, `Poule`, `Classement`, `Croisement`, `Qualification`, `DecisionQualification`, `Fixture` | À reprendre |
