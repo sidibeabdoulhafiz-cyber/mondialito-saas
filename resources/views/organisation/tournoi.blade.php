@@ -44,4 +44,18 @@
     @endif
 
     <p><a href="/tournois/{{ $tournoi->slug }}/comment-se-joue">Comment se joue le tournoi</a></p>
+
+    @if ($inscriptionsOuvertes)
+        <p>Inscriptions ouvertes : {{ $tournoi->placesRestantes() }} place(s) restante(s).</p>
+        <p><a href="{{ $lienInscription }}">Inscrire une équipe</a></p>
+    @endif
+
+    @if ($equipesInscrites->isNotEmpty())
+        <h2>Équipes inscrites</h2>
+        <ul>
+            @foreach ($equipesInscrites as $equipe)
+                <li>{{ $equipe->nom }}@if ($equipe->ville) ({{ $equipe->ville }})@endif</li>
+            @endforeach
+        </ul>
+    @endif
 @endsection

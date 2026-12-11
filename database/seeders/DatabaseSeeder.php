@@ -4,9 +4,12 @@ namespace Database\Seeders;
 
 use App\Enums\ChoixRepechage;
 use App\Enums\FormatTournoi;
+use App\Enums\RoleOrganisation;
 use App\Enums\StatutOrganisation;
 use App\Enums\StatutTournoi;
 use App\Enums\SystemeCroisement;
+use App\Models\DemandePresidence;
+use App\Models\Equipe;
 use App\Models\Organisation;
 use App\Models\Tournoi;
 use App\Models\User;
@@ -22,6 +25,8 @@ use RuntimeException;
  * Comptes créés (mot de passe : « password ») :
  * - admin@mondialito.test : super-administrateur, console /plateforme
  * - organisateur@mondialito.test : propriétaire de « Mondialito de Toumodi », espace /organisateur
+ * - president@mondialito.test : président d'équipe à Toumodi, espace /espace
+ * - supporter@mondialito.test : sa demande de présidence attend la décision de l'organisation
  *
  * Espace public : http://toumodi.localhost:8000
  */
@@ -49,8 +54,19 @@ class DatabaseSeeder extends Seeder
             'statut' => StatutOrganisation::Active,
         ]);
 
-        app(OrganisationCourante::class)->pour($toumodi, function (): void {
+        $president = User::factory()->create(['name' => 'Président de démo', 'email' => 'president@mondialito.test']);
+        $toumodi->ajouterMembre($president, RoleOrganisation::PresidentEquipe);
+        $supporter = User::factory()->create(['name' => 'Supporter de démo', 'email' => 'supporter@mondialito.test']);
+
+        app(OrganisationCourante::class)->pour($toumodi, function () use ($president, $supporter): void {
             $this->tournois();
+            $this->equipes($president);
+
+            DemandePresidence::factory()->create([
+                'user_id' => $supporter->id,
+                'equipe' => 'Aigles de Kpouébo',
+                'message' => 'Je préside l’équipe du quartier depuis trois saisons.',
+            ]);
         });
     }
 
@@ -133,5 +149,27 @@ class DatabaseSeeder extends Seeder
             'date_debut' => null,
             'systeme_croisement' => null,
         ]);
+    }
+
+    /**
+     * Coupe des quartiers : 6 équipes inscrites et 1 à valider ; Challenge de Pâques : l'équipe du président de démo.
+     */
+    private function equipes(User $president): void
+    {
+        $coupe = Tournoi::query()->where('slug', 'coupe-des-quartiers')->sole();
+        $quartiers = ['Commerce', 'Dioulabougou', 'Résidentiel', 'Habitat', 'Kokumbo', 'Sokoura'];
+
+        foreach ($quartiers as $quartier) {
+            Equipe::factory()->inscrite()->create([
+                'tournoi_id' => $coupe->id,
+                'nom' => 'AS '.$quartier,
+                'ville' => $quartier,
+            ]);
+        }
+
+        Equipe::factory()->create(['tournoi_id' => $coupe->id, 'nom' => 'Étoile de Broukro', 'ville' => 'Broukro']);
+
+        $challenge = Tournoi::query()->where('slug', 'challenge-de-paques')->sole();
+        $challenge->inscrireUneEquipe($president, ['nom' => 'Lions de Toumodi', 'ville' => 'Toumodi', 'telephone' => '07 01 02 03 04']);
     }
 }

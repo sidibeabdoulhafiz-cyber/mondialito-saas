@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Enums\FormatTournoi;
+use App\Enums\StatutEquipe;
 use App\Enums\StatutTournoi;
+use App\Filament\Equipe\Pages\MonEspace;
 use App\Models\Tournoi;
 use App\Support\OrganisationCourante;
 use App\Support\Tournois\ParcoursPrevu;
@@ -39,6 +41,10 @@ class EspacePublicController extends Controller
         return view('organisation.tournoi', [
             'organisation' => $organisationCourante->get(),
             'tournoi' => $tournoi,
+            'inscriptionsOuvertes' => $tournoi->statut === StatutTournoi::Ouvert,
+            // L'inscription se fait dans l'espace équipe, sur le domaine principal.
+            'lienInscription' => MonEspace::getUrl(panel: 'equipe', tenant: $organisationCourante->get()),
+            'equipesInscrites' => $tournoi->equipes()->where('statut', StatutEquipe::Inscrite)->orderBy('nom')->get(),
         ]);
     }
 

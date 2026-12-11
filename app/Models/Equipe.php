@@ -1,0 +1,117 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\StatutEquipe;
+use App\Enums\StatutTournoi;
+use App\Exceptions\RegleTournoiEnfreinte;
+use App\Models\Concerns\AppartientAOrganisation;
+use Database\Factories\EquipeFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * Inscription d'une équipe à un tournoi, envoyée par son président et validée par l'organisation.
+ */
+#[Fillable(['nom', 'ville', 'telephone'])]
+class Equipe extends Model
+{
+    /** @use HasFactory<EquipeFactory> */
+    use AppartientAOrganisation, HasFactory, HasUlids;
+
+    public function getRouteKeyName(): string
+    {
+        return 'ulid';
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function uniqueIds(): array
+    {
+        return ['ulid'];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'statut' => StatutEquipe::class,
+            'decision_at' => 'datetime',
+        ];
+    }
+
+    /**
+     * @return BelongsTo<Tournoi, $this>
+     */
+    public function tournoi(): BelongsTo
+    {
+        return $this->belongsTo(Tournoi::class);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function president(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'president_id');
+    }
+
+    /**
+     * Décision de l'organisation sur l'inscription.
+     *
+     * @throws RegleTournoiEnfreinte
+     */
+    public function changerStatut(StatutEquipe $nouveau, ?string $motif = null): void
+    {
+        if (in_array($this->tournoi->statut, [StatutTournoi::Termine, StatutTournoi::Annule], true)) {
+            throw new RegleTournoiEnfreinte('Le tournoi est '.mb_strtolower($this->tournoi->statut->getLabel()).' : les inscriptions ne changent plus.');
+        }
+
+        if (! $this->statut->peutPasserA($nouveau)) {
+            throw new RegleTournoiEnfreinte('Une équipe '.mb_strtolower($this->statut->getLabel()).' ne peut pas passer à « '.$nouveau->getLabel().' ».');
+        }
+
+        if ($nouveau === StatutEquipe::Inscrite && ! $this->statut->occupeUnePlace() && $this->tournoi->placesRestantes() === 0) {
+            throw new RegleTournoiEnfreinte('Le tournoi est complet : '.$this->tournoi->max_equipes.' équipes au maximum.');
+        }
+
+        $this->statut = $nouveau;
+        $this->motif_refus = $nouveau === StatutEquipe::Refusee ? $motif : null;
+        $this->decision_at = $nouveau === StatutEquipe::EnAttente ? null : now();
+        $this->save();
+    }
+
+    /**
+     * Pourquoi le président ne peut plus retirer lui-même cette inscription (null : il le peut).
+     */
+    public function motifNonAnnulable(): ?string
+    {
+        return match (true) {
+            $this->statut === StatutEquipe::Inscrite => 'L’équipe est déjà inscrite : contactez l’organisation pour la retirer.',
+            $this->statut === StatutEquipe::Refusee => 'Cette inscription a déjà été refusée.',
+            $this->statut === StatutEquipe::Disqualifiee => 'Cette équipe a été disqualifiée.',
+            ! in_array($this->tournoi->statut, [StatutTournoi::Brouillon, StatutTournoi::Ouvert], true) => 'Le tournoi a déjà commencé.',
+            default => null,
+        };
+    }
+
+    /**
+     * Le président retire son inscription avant sa validation : la place et le nom sont libérés.
+     *
+     * @throws RegleTournoiEnfreinte
+     */
+    public function annuler(): void
+    {
+        if ($motif = $this->motifNonAnnulable()) {
+            throw new RegleTournoiEnfreinte($motif);
+        }
+
+        $this->delete();
+    }
+}

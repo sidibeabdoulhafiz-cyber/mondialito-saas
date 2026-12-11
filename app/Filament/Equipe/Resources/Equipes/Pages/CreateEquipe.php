@@ -1,0 +1,62 @@
+<?php
+
+namespace App\Filament\Equipe\Resources\Equipes\Pages;
+
+use App\Exceptions\RegleTournoiEnfreinte;
+use App\Filament\Equipe\Resources\Equipes\EquipeResource;
+use App\Models\Tournoi;
+use Filament\Actions\Action;
+use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
+use Filament\Resources\Pages\CreateRecord;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * Inscription d'une équipe par son président. Le tournoi peut venir de l'adresse (?tournoi=ULID).
+ */
+class CreateEquipe extends CreateRecord
+{
+    protected static string $resource = EquipeResource::class;
+
+    protected static ?string $title = 'Inscrire une équipe';
+
+    protected static bool $canCreateAnother = false;
+
+    protected function fillForm(): void
+    {
+        $tournoi = EquipeResource::tournoisOuverts()->firstWhere('ulid', request()->query('tournoi'));
+
+        $this->form->fill(['tournoi_id' => $tournoi?->getKey()]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    protected function handleRecordCreation(array $data): Model
+    {
+        $tournoi = Tournoi::query()->findOrFail($data['tournoi_id']);
+
+        try {
+            return $tournoi->inscrireUneEquipe(Filament::auth()->user(), $data);
+        } catch (RegleTournoiEnfreinte $exception) {
+            Notification::make()->danger()->title($exception->getMessage())->send();
+
+            $this->halt();
+        }
+    }
+
+    protected function getCreateFormAction(): Action
+    {
+        return parent::getCreateFormAction()->label('Envoyer l’inscription');
+    }
+
+    protected function getCreatedNotificationTitle(): ?string
+    {
+        return 'Inscription envoyée : l’organisation va la valider.';
+    }
+
+    protected function getRedirectUrl(): string
+    {
+        return EquipeResource::getUrl('view', ['record' => $this->record]);
+    }
+}

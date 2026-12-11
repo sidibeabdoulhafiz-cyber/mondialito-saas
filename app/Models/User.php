@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\RoleOrganisation;
 use App\Enums\StatutOrganisation;
 use Database\Factories\UserFactory;
+use Filament\Facades\Filament;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasTenants;
 use Filament\Panel;
@@ -78,6 +79,8 @@ class User extends Authenticatable implements FilamentUser, HasTenants, MustVeri
             // Tout compte peut ouvrir l'espace organisateur pour créer sa propre organisation ;
             // l'accès à chaque organisation est contrôlé par canAccessTenant().
             'organisateur' => true,
+            // Espace des présidents d'équipe : tout compte peut y demander la présidence.
+            'equipe' => true,
             default => false,
         };
     }
@@ -87,12 +90,37 @@ class User extends Authenticatable implements FilamentUser, HasTenants, MustVeri
      */
     public function getTenants(Panel $panel): Collection
     {
-        return $this->organisationsGerees()->get();
+        return $panel->getId() === 'equipe'
+            ? $this->organisationsPresidees()->get()
+            : $this->organisationsGerees()->get();
     }
 
+    /**
+     * Dans l'espace des présidents, toute organisation active s'ouvre : on y demande la présidence,
+     * puis on y inscrit ses équipes. Dans l'espace organisateur, seul le staff entre.
+     */
     public function canAccessTenant(Model $tenant): bool
     {
-        return $tenant instanceof Organisation
-            && $this->organisationsGerees()->whereKey($tenant->getKey())->exists();
+        if (! $tenant instanceof Organisation) {
+            return false;
+        }
+
+        if (Filament::getCurrentPanel()?->getId() === 'equipe') {
+            return $tenant->statut === StatutOrganisation::Active;
+        }
+
+        return $this->organisationsGerees()->whereKey($tenant->getKey())->exists();
+    }
+
+    /**
+     * Organisations actives où ce compte est président d'équipe.
+     *
+     * @return BelongsToMany<Organisation, $this, Membre>
+     */
+    public function organisationsPresidees(): BelongsToMany
+    {
+        return $this->organisations()
+            ->wherePivot('role', RoleOrganisation::PresidentEquipe->value)
+            ->where('organisations.statut', StatutOrganisation::Active->value);
     }
 }

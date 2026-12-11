@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Enums\ChoixRepechage;
 use App\Enums\FormatTournoi;
+use App\Enums\RoleOrganisation;
+use App\Enums\StatutEquipe;
 use App\Enums\StatutTournoi;
 use App\Enums\SystemeCroisement;
 use App\Exceptions\RegleTournoiEnfreinte;
@@ -17,6 +19,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
@@ -139,6 +143,69 @@ class Tournoi extends Model
      * Tournoi actif de l'organisation : parmi ceux en cours ou ouverts, le mis en avant d'abord, puis en cours avant
      * ouvert, puis la date de début la plus récente.
      */
+    /**
+     * @return HasMany<Equipe, $this>
+     */
+    public function equipes(): HasMany
+    {
+        return $this->hasMany(Equipe::class);
+    }
+
+    /**
+     * Places encore libres : les équipes en attente de validation comptent, comme les inscrites.
+     */
+    public function placesRestantes(): int
+    {
+        $occupees = $this->equipes()
+            ->whereIn('statut', [StatutEquipe::EnAttente, StatutEquipe::Inscrite])
+            ->count();
+
+        return max(0, (int) $this->max_equipes - $occupees);
+    }
+
+    /**
+     * Inscription d'une équipe par son président ; l'organisation la valide ensuite.
+     *
+     * @param  array{nom: string, ville?: ?string, telephone: string}  $donnees
+     *
+     * @throws RegleTournoiEnfreinte
+     */
+    public function inscrireUneEquipe(User $president, array $donnees): Equipe
+    {
+        if ($this->statut !== StatutTournoi::Ouvert) {
+            throw new RegleTournoiEnfreinte('Les inscriptions ne sont pas ouvertes pour ce tournoi.');
+        }
+
+        if ($this->organisation->roleDe($president) !== RoleOrganisation::PresidentEquipe) {
+            throw new RegleTournoiEnfreinte('Seul un président d’équipe accepté par l’organisation peut inscrire une équipe.');
+        }
+
+        if ($this->equipes()->where('president_id', $president->getKey())->exists()) {
+            throw new RegleTournoiEnfreinte('Vous avez déjà inscrit une équipe à ce tournoi.');
+        }
+
+        if ($this->placesRestantes() === 0) {
+            throw new RegleTournoiEnfreinte('Le tournoi est complet. Contactez l’organisation pour être sur liste d’attente.');
+        }
+
+        $equipe = new Equipe([
+            'nom' => trim($donnees['nom']),
+            'ville' => filled($donnees['ville'] ?? null) ? trim($donnees['ville']) : null,
+            'telephone' => trim($donnees['telephone']),
+        ]);
+        $equipe->tournoi()->associate($this);
+        $equipe->president()->associate($president);
+        $equipe->statut = StatutEquipe::EnAttente;
+
+        try {
+            $equipe->save();
+        } catch (UniqueConstraintViolationException) {
+            throw new RegleTournoiEnfreinte('Une équipe porte déjà ce nom dans ce tournoi, ou votre inscription a déjà été envoyée.');
+        }
+
+        return $equipe;
+    }
+
     public static function actif(): ?self
     {
         return static::query()
