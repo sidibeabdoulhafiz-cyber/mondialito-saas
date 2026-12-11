@@ -33,6 +33,7 @@ class OrganisateurPanelProvider extends PanelProvider
             ->domain(config('app.domaine'))
             ->login()
             ->registration()
+            ->emailVerification()
             ->tenant(Organisation::class, slugAttribute: 'slug')
             ->tenantRegistration(CreerOrganisation::class)
             ->tenantMiddleware([

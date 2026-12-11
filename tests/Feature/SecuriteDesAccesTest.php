@@ -3,8 +3,14 @@
 use App\Http\Middleware\AjouterEnTetesDeSecurite;
 use App\Models\Organisation;
 use App\Models\Tournoi;
+use App\Models\User;
 use App\Support\OrganisationCourante;
 use Database\Seeders\DatabaseSeeder;
+use Filament\Auth\Notifications\VerifyEmail;
+use Filament\Auth\Pages\Register;
+use Filament\Facades\Filament;
+use Illuminate\Support\Facades\Notification;
+use Livewire\Livewire;
 
 test('les espaces de gestion ne s\'ouvrent pas sous l\'adresse d\'une organisation', function (string $chemin) {
     Organisation::factory()->create(['slug' => 'toumodi']);
@@ -53,3 +59,31 @@ test('les données de démonstration ne se chargent jamais en production', funct
 
     app(DatabaseSeeder::class)->run();
 })->throws(RuntimeException::class, 'jamais en production');
+
+test('un compte dont l\'adresse n\'est pas confirmée n\'entre pas dans l\'espace organisateur', function () {
+    $user = User::factory()->unverified()->create();
+    $organisation = Organisation::factory()->avecMembre($user)->create();
+
+    $this->actingAs($user)
+        ->get("http://localhost/organisateur/{$organisation->slug}")
+        ->assertRedirectContains('/organisateur/email-verification');
+});
+
+test('une inscription envoie le lien de confirmation de l\'adresse', function () {
+    Notification::fake();
+    Filament::setCurrentPanel('organisateur');
+
+    Livewire::test(Register::class)
+        ->fillForm([
+            'name' => 'Nouvel organisateur',
+            'email' => 'nouveau@exemple.test',
+            'password' => 'un-mot-de-passe-solide',
+            'passwordConfirmation' => 'un-mot-de-passe-solide',
+        ])
+        ->call('register')
+        ->assertHasNoFormErrors();
+
+    $user = User::where('email', 'nouveau@exemple.test')->sole();
+    expect($user->hasVerifiedEmail())->toBeFalse();
+    Notification::assertSentTo($user, VerifyEmail::class);
+});
