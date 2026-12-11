@@ -11,6 +11,8 @@ use App\Models\Organisation;
 use App\Models\Tournoi;
 use App\Models\User;
 use App\Support\OrganisationCourante;
+use App\Support\Tournois\Etapes;
+use App\Support\Tournois\TableauPersonnalise;
 use Illuminate\Database\Seeder;
 
 /**
@@ -80,6 +82,46 @@ class DatabaseSeeder extends Seeder
             'montant_inscription' => 10000,
         ]);
         $ouvert->changerStatut(StatutTournoi::Ouvert);
+
+        $challenge = Tournoi::factory()->create([
+            'nom' => 'Challenge de Pâques',
+            'lieu' => 'Stade municipal de Toumodi',
+            'date_debut' => '2027-04-01',
+            'date_fin' => '2027-04-18',
+            'description' => 'Le format Challenge : 24 équipes, les 4 meilleurs vainqueurs du premier tour filent en quarts.',
+            'format' => FormatTournoi::Challenge,
+            'max_equipes' => 24,
+            'equipes_par_poule' => null,
+            'qualifies_par_poule' => null,
+            'systeme_croisement' => null,
+            'etapes' => Etapes::challenge24(),
+            'petite_finale' => true,
+            'regle_nul' => 'tirs_au_but',
+            'criteres' => ['buts_marques', 'difference_buts', 'fair_play', 'tirage_au_sort'],
+            'tirage_at' => '2027-03-20 18:00',
+            'tirage_lieu' => 'Salle de la mairie de Toumodi',
+            'tirage_infos' => 'Présence obligatoire d’un représentant par équipe.',
+            'montant_inscription' => 15000,
+            'mis_en_avant' => true,
+        ]);
+        $challenge->changerStatut(StatutTournoi::Ouvert);
+
+        $tableauDefini = Tournoi::factory()->create([
+            'nom' => 'Coupe des quartiers',
+            'lieu' => 'Terrain du quartier Commerce',
+            'date_debut' => '2027-02-05',
+            'date_fin' => '2027-02-27',
+            'description' => '4 poules de 4, puis un tableau fixé à l’avance : 1er A contre 2e B, 1er B contre 2e A…',
+            'max_equipes' => 16,
+            'equipes_par_poule' => 4,
+            'qualifies_par_poule' => 2,
+            'systeme_croisement' => SystemeCroisement::Personnalise,
+            'tableau_final' => TableauPersonnalise::MODELE_4_POULES,
+            'regles_phases' => [['phase' => 'groupes', 'mode' => 'combinees', 'criteres' => ['confrontation_directe']]],
+            'montant_inscription' => 5000,
+            'est_epingle' => true,
+        ]);
+        $tableauDefini->changerStatut(StatutTournoi::Ouvert);
 
         Tournoi::factory()->create([
             'nom' => 'Tournoi inter-entreprises',
