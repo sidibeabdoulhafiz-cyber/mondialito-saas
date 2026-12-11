@@ -29,6 +29,8 @@ class OrganisateurPanelProvider extends PanelProvider
         return $panel
             ->id('organisateur')
             ->path('organisateur')
+            // Seulement sur le domaine principal : jamais sous l'adresse d'une organisation.
+            ->domain(config('app.domaine'))
             ->login()
             ->registration()
             ->tenant(Organisation::class, slugAttribute: 'slug')

@@ -116,7 +116,11 @@ class Tournoi extends Model
 
         static::saved(function (Tournoi $tournoi): void {
             if ($tournoi->mis_en_avant && $tournoi->wasChanged('mis_en_avant')) {
-                static::query()->whereKeyNot($tournoi->getKey())->where('mis_en_avant', true)->update(['mis_en_avant' => false]);
+                static::query()
+                    ->where('organisation_id', $tournoi->organisation_id)
+                    ->whereKeyNot($tournoi->getKey())
+                    ->where('mis_en_avant', true)
+                    ->update(['mis_en_avant' => false]);
             }
         });
     }

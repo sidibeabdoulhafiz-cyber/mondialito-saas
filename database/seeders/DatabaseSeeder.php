@@ -14,6 +14,7 @@ use App\Support\OrganisationCourante;
 use App\Support\Tournois\Etapes;
 use App\Support\Tournois\TableauPersonnalise;
 use Illuminate\Database\Seeder;
+use RuntimeException;
 
 /**
  * Données de démonstration, pour le développement local uniquement.
@@ -28,6 +29,10 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        if (app()->isProduction()) {
+            throw new RuntimeException('Les données de démonstration (comptes au mot de passe connu) ne se chargent jamais en production.');
+        }
+
         User::factory()->superAdmin()->create([
             'name' => 'Admin plateforme',
             'email' => 'admin@mondialito.test',
