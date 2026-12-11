@@ -14,6 +14,7 @@ Route::domain('{organisation}.'.config('app.domaine'))
     ->group(function (): void {
         Route::get('/', [EspacePublicController::class, 'accueil'])->name('accueil');
         Route::get('/tournois/{tournoi:slug}', [EspacePublicController::class, 'tournoi'])->name('tournoi');
+        Route::get('/tournois/{tournoi:slug}/comment-se-joue', [EspacePublicController::class, 'commentSeJoue'])->name('tournoi.comment-se-joue');
     });
 
 Route::get('/', function () {

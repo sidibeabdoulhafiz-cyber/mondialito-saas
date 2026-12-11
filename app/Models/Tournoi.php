@@ -8,20 +8,27 @@ use App\Enums\StatutTournoi;
 use App\Enums\SystemeCroisement;
 use App\Exceptions\RegleTournoiEnfreinte;
 use App\Models\Concerns\AppartientAOrganisation;
+use App\Support\Tournois\Etapes;
 use App\Support\Tournois\FormatDuTableau;
+use App\Support\Tournois\TableauPersonnalise;
 use Database\Factories\TournoiFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 #[Fillable([
-    'nom', 'slug', 'description', 'lieu', 'date_debut', 'date_fin', 'numero_edition',
+    'nom', 'slug', 'description', 'lieu', 'parrain', 'date_debut', 'date_fin', 'motif_report', 'numero_edition',
     'format', 'max_equipes', 'equipes_par_poule', 'qualifies_par_poule', 'choix_repechage',
-    'systeme_croisement', 'petite_finale',
+    'systeme_croisement', 'tableau_final', 'etapes', 'petite_finale', 'regles_elimination',
+    'regle_impair', 'regle_nul', 'criteres', 'bareme_fair_play', 'regles_phases',
+    'tirage_at', 'tirage_lieu', 'tirage_infos', 'tirage_rappel_auto',
     'montant_inscription', 'max_joueurs_equipe', 'licences_gratuites', 'prix_licence',
+    'licences_supplementaires_max', 'score_forfait',
+    'est_epingle', 'ordre_epingle', 'mis_en_avant',
 ])]
 class Tournoi extends Model
 {
@@ -35,7 +42,16 @@ class Tournoi extends Model
      */
     public const CHAMPS_DU_FORMAT = [
         'format', 'max_equipes', 'equipes_par_poule', 'qualifies_par_poule',
-        'choix_repechage', 'systeme_croisement', 'petite_finale',
+        'choix_repechage', 'systeme_croisement', 'tableau_final', 'etapes', 'petite_finale', 'regle_impair',
+    ];
+
+    /**
+     * Règlement publié avant le premier match : modifiable jusqu'au démarrage du tournoi.
+     *
+     * @var list<string>
+     */
+    public const CHAMPS_DU_REGLEMENT = [
+        'regle_nul', 'criteres', 'bareme_fair_play', 'regles_phases', 'regles_elimination',
     ];
 
     protected $table = 'tournois';
@@ -73,7 +89,19 @@ class Tournoi extends Model
             'systeme_croisement' => SystemeCroisement::class,
             'date_debut' => 'date',
             'date_fin' => 'date',
+            'date_debut_initiale' => 'date',
+            'date_fin_initiale' => 'date',
+            'date_changee_at' => 'datetime',
             'petite_finale' => 'boolean',
+            'tableau_final' => 'array',
+            'etapes' => 'array',
+            'criteres' => 'array',
+            'bareme_fair_play' => 'array',
+            'regles_phases' => 'array',
+            'tirage_at' => 'datetime',
+            'tirage_rappel_auto' => 'boolean',
+            'est_epingle' => 'boolean',
+            'mis_en_avant' => 'boolean',
             'ouvert_at' => 'datetime',
         ];
     }
@@ -83,6 +111,13 @@ class Tournoi extends Model
         static::saving(function (Tournoi $tournoi): void {
             $tournoi->empecherLaModificationDuFormatFige();
             $tournoi->attribuerUnSlugUnique();
+            $tournoi->garderLesDatesDOrigine();
+        });
+
+        static::saved(function (Tournoi $tournoi): void {
+            if ($tournoi->mis_en_avant && $tournoi->wasChanged('mis_en_avant')) {
+                static::query()->whereKeyNot($tournoi->getKey())->where('mis_en_avant', true)->update(['mis_en_avant' => false]);
+            }
         });
     }
 
@@ -96,6 +131,20 @@ class Tournoi extends Model
         $query->whereNotIn('statut', [StatutTournoi::Brouillon->value, StatutTournoi::Annule->value]);
     }
 
+    /**
+     * Tournoi actif de l'organisation : parmi ceux en cours ou ouverts, le mis en avant d'abord, puis en cours avant
+     * ouvert, puis la date de début la plus récente.
+     */
+    public static function actif(): ?self
+    {
+        return static::query()
+            ->whereIn('statut', [StatutTournoi::EnCours->value, StatutTournoi::Ouvert->value])
+            ->orderByDesc('mis_en_avant')
+            ->orderByRaw('case when statut = ? then 0 else 1 end', [StatutTournoi::EnCours->value])
+            ->orderByDesc('date_debut')
+            ->first();
+    }
+
     public function formatDuTableau(): FormatDuTableau
     {
         return FormatDuTableau::calculer(
@@ -103,7 +152,29 @@ class Tournoi extends Model
             $this->max_equipes,
             $this->equipes_par_poule,
             $this->qualifies_par_poule,
+            $this->choix_repechage,
         );
+    }
+
+    /**
+     * Report ou avance des dates, tel qu'affiché sur le site (hors tournoi terminé).
+     *
+     * @return array{texte: string, motif: ?string}|null
+     */
+    public function changementDate(): ?array
+    {
+        if ($this->date_debut_initiale === null || $this->date_debut === null || $this->statut === StatutTournoi::Termine
+            || $this->date_debut->isSameDay($this->date_debut_initiale)) {
+            return null;
+        }
+
+        $sens = $this->date_debut->greaterThan($this->date_debut_initiale) ? 'Reporté' : 'Avancé';
+
+        return [
+            'texte' => $sens.' au '.$this->date_debut->translatedFormat('j F Y').' (prévu le '.$this->date_debut_initiale->translatedFormat('j F Y').')'
+                .(filled($this->motif_report) ? ' : '.$this->motif_report : ''),
+            'motif' => $this->motif_report,
+        ];
     }
 
     /**
@@ -127,6 +198,21 @@ class Tournoi extends Model
 
             if ($format->demandeUnRepechage() && $this->choix_repechage === null) {
                 $manques[] = 'Choisissez comment repêcher les équipes qui complètent le tableau.';
+            }
+
+            if ($this->systeme_croisement === SystemeCroisement::Personnalise) {
+                array_push($manques, ...TableauPersonnalise::erreurs(
+                    TableauPersonnalise::config($this->tableau_final),
+                    TableauPersonnalise::codesPossibles($this),
+                ));
+            }
+        }
+
+        if ($format->estValide() && $this->format?->estParEtapes()) {
+            $validation = Etapes::valider((array) ($this->etapes ?? []), (int) $this->max_equipes, (bool) $this->petite_finale);
+
+            if (! $validation['ok']) {
+                $manques[] = 'Configuration incohérente pour '.(int) $this->max_equipes.' équipes : '.implode(' ', $validation['erreurs']);
             }
         }
 
@@ -179,6 +265,41 @@ class Tournoi extends Model
         if (! $statutInitial->formatModifiable() && $this->isDirty(self::CHAMPS_DU_FORMAT)) {
             throw new RegleTournoiEnfreinte('Le format du tournoi est figé depuis l\'ouverture des inscriptions.');
         }
+
+        if (! $statutInitial->reglementModifiable() && $this->isDirty(self::CHAMPS_DU_REGLEMENT)) {
+            throw new RegleTournoiEnfreinte('Le règlement de la compétition est figé depuis le démarrage du tournoi.');
+        }
+    }
+
+    /**
+     * Au premier changement de la date de début, les dates d'origine sont gardées pour afficher « Reporté » ou
+     * « Avancé ». Revenir au jour d'origine efface tout, motif compris.
+     */
+    private function garderLesDatesDOrigine(): void
+    {
+        if (! $this->exists || ! $this->isDirty('date_debut')) {
+            return;
+        }
+
+        $origine = $this->date_debut_initiale ?? ($this->getRawOriginal('date_debut') !== null ? Carbon::parse($this->getRawOriginal('date_debut')) : null);
+
+        if ($origine === null) {
+            return;
+        }
+
+        if ($this->date_debut !== null && $this->date_debut->isSameDay($origine)) {
+            $this->date_debut_initiale = $this->date_fin_initiale = $this->date_changee_at = null;
+            $this->motif_report = null;
+
+            return;
+        }
+
+        if ($this->date_debut_initiale === null) {
+            $this->date_debut_initiale = $origine;
+            $this->date_fin_initiale = $this->getRawOriginal('date_fin');
+        }
+
+        $this->date_changee_at = now();
     }
 
     private function attribuerUnSlugUnique(): void

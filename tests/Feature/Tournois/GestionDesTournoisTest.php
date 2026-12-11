@@ -11,19 +11,7 @@ use App\Models\Organisation;
 use App\Models\Tournoi;
 use App\Models\User;
 use App\Support\OrganisationCourante;
-use Filament\Facades\Filament;
 use Livewire\Livewire;
-
-/**
- * Se place dans l'espace organisateur, comme le font les middlewares de Filament.
- */
-function entrerDansLEspace(User $user, Organisation $organisation): void
-{
-    test()->actingAs($user);
-    Filament::setCurrentPanel('organisateur');
-    Filament::setTenant($organisation);
-    app(OrganisationCourante::class)->definir($organisation);
-}
 
 beforeEach(function () {
     $this->admin = User::factory()->create();

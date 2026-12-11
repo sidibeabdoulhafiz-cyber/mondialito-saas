@@ -59,6 +59,15 @@ enum StatutTournoi: string implements HasColor, HasLabel
     }
 
     /**
+     * Le règlement (départage, matchs nuls, règles par phase) est publié avant le premier match : il reste
+     * modifiable pendant les inscriptions, plus après le démarrage.
+     */
+    public function reglementModifiable(): bool
+    {
+        return in_array($this, [self::Brouillon, self::Ouvert], true);
+    }
+
+    /**
      * @return list<self>
      */
     public function statutsSuivantsPossibles(): array

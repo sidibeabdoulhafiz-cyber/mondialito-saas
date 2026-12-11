@@ -2,20 +2,23 @@
 
 namespace App\Support\Tournois;
 
+use App\Enums\ChoixRepechage;
 use App\Enums\FormatTournoi;
 
 /**
  * Calcule la forme du tableau final d'un tournoi et vérifie qu'elle tient debout.
  *
- * Règles (cahier des charges) : le tableau final compte 2, 4, 8, 16 ou 32 places ;
- * en format poules, les places laissées libres par les qualifiés directs sont prises
- * par repêchage, au plus une équipe par poule (celle classée juste après la ligne).
+ * Poules : les qualifiés directs vont dans un tableau de 2, 4, 8, 16 ou 32 places ; les places libres vont aux
+ * « suivants » (rang N+1 de chaque poule, puis N+2… tant qu'il en faut), départagés selon le choix de repêchage.
+ * Élimination classique : la plus petite puissance de 2 qui contient les équipes, de 2 à 64 équipes.
  */
 final readonly class FormatDuTableau
 {
     public const TAILLES_TABLEAU = [2, 4, 8, 16, 32];
 
     public const MAX_EQUIPES = 128;
+
+    public const MAX_QUALIFIES_PAR_POULE = 4;
 
     /**
      * @param  list<string>  $erreurs
@@ -33,40 +36,40 @@ final readonly class FormatDuTableau
         ?int $maxEquipes,
         ?int $equipesParPoule = null,
         ?int $qualifiesParPoule = null,
+        ?ChoixRepechage $repechage = null,
     ): self {
-        $erreurs = [];
-
         if ($maxEquipes === null || $maxEquipes < 2) {
             return new self(0, 0, null, 0, ['Le tournoi doit accueillir au moins 2 équipes.']);
         }
 
-        if ($maxEquipes > self::MAX_EQUIPES) {
-            return new self(0, 0, null, 0, ['Le tournoi ne peut pas dépasser '.self::MAX_EQUIPES.' équipes.']);
+        if ($maxEquipes > $format->maxEquipes()) {
+            $message = $format === FormatTournoi::EliminationDirecte
+                ? 'En élimination directe classique, le tableau est limité à 64 équipes.'
+                : 'Le tournoi ne peut pas dépasser '.$format->maxEquipes().' équipes.';
+
+            return new self(0, 0, null, 0, [$message]);
         }
 
         if (! $format->aDesPoules()) {
-            if ($format === FormatTournoi::EliminationDirecte && $maxEquipes > 32) {
-                $erreurs[] = 'En élimination directe, le tableau est limité à 32 équipes.';
-            }
-
-            return new self(0, $maxEquipes, self::puissanceDeDeuxSuperieure($maxEquipes), 0, $erreurs);
+            return new self(0, $maxEquipes, self::puissanceDeDeuxSuperieure($maxEquipes), 0, []);
         }
 
-        if ($equipesParPoule === null || $equipesParPoule < 3) {
-            return new self(0, 0, null, 0, ['Une poule doit compter au moins 3 équipes.']);
+        if ($equipesParPoule === null || $equipesParPoule < 2) {
+            return new self(0, 0, null, 0, ['Une poule doit compter au moins 2 équipes.']);
         }
 
-        if ($qualifiesParPoule === null || $qualifiesParPoule < 1 || $qualifiesParPoule >= $equipesParPoule) {
-            return new self(0, 0, null, 0, ['Le nombre de qualifiés par poule doit être compris entre 1 et '.($equipesParPoule - 1).'.']);
+        $maximumQualifies = min(self::MAX_QUALIFIES_PAR_POULE, $equipesParPoule - 1);
+
+        if ($qualifiesParPoule === null || $qualifiesParPoule < 1 || $qualifiesParPoule > $maximumQualifies) {
+            return new self(0, 0, null, 0, ['Le nombre de qualifiés par poule doit être compris entre 1 et '.$maximumQualifies.'.']);
         }
 
         $nombrePoules = (int) ceil($maxEquipes / $equipesParPoule);
-
-        if ($nombrePoules < 2) {
-            return new self($nombrePoules, 0, null, 0, ['Il faut au moins 2 poules : augmentez le nombre d\'équipes ou réduisez la taille des poules.']);
-        }
-
-        $qualifiesDirects = $nombrePoules * $qualifiesParPoule;
+        $taillesDesPoules = array_map(
+            fn (int $i): int => min($equipesParPoule, $maxEquipes - $i * $equipesParPoule),
+            range(0, $nombrePoules - 1),
+        );
+        $qualifiesDirects = array_sum(array_map(fn (int $taille): int => min($qualifiesParPoule, $taille), $taillesDesPoules));
 
         if ($qualifiesDirects > 32) {
             return new self($nombrePoules, $qualifiesDirects, null, 0, ["{$qualifiesDirects} qualifiés directs : le tableau final est limité à 32 équipes."]);
@@ -74,9 +77,14 @@ final readonly class FormatDuTableau
 
         $tailleTableau = self::puissanceDeDeuxSuperieure($qualifiesDirects);
         $placesRepechage = $tailleTableau - $qualifiesDirects;
+        $suivants = array_sum(array_map(fn (int $taille): int => max(0, $taille - $qualifiesParPoule), $taillesDesPoules));
+        $candidatsNecessaires = $repechage === ChoixRepechage::Barrage ? 2 * $placesRepechage : $placesRepechage;
+        $erreurs = [];
 
-        if ($placesRepechage > $nombrePoules) {
-            $erreurs[] = "Il manque {$placesRepechage} équipes pour compléter un tableau de {$tailleTableau}, mais le repêchage ne prend qu'une équipe par poule ({$nombrePoules} poules). Changez le nombre de qualifiés par poule.";
+        if ($candidatsNecessaires > $suivants) {
+            $erreurs[] = $repechage === ChoixRepechage::Barrage
+                ? "Pas assez d’équipes classées pour organiser {$placesRepechage} barrage(s)."
+                : "Pas assez d’équipes classées pour compléter le tableau ({$placesRepechage} place(s) libre(s)).";
         }
 
         return new self($nombrePoules, $qualifiesDirects, $tailleTableau, $placesRepechage, $erreurs);
@@ -93,7 +101,22 @@ final readonly class FormatDuTableau
     }
 
     /**
-     * Phrase courte, pour l'organisateur.
+     * Nom du premier tour éliminatoire pour un tableau de n places.
+     */
+    public static function premierTour(int $places): string
+    {
+        return match (true) {
+            $places <= 2 => 'Finale',
+            $places <= 4 => 'Demi-finales',
+            $places <= 8 => 'Quarts de finale',
+            $places <= 16 => 'Huitièmes de finale',
+            $places <= 32 => 'Seizièmes de finale',
+            default => 'Trente-deuxièmes de finale',
+        };
+    }
+
+    /**
+     * Phrase courte, pour l'organisateur et le public.
      */
     public function resume(): string
     {
@@ -105,11 +128,12 @@ final readonly class FormatDuTableau
             return "Tableau de {$this->tailleTableau} places.";
         }
 
-        $phrase = "{$this->nombrePoules} poules, {$this->qualifiesDirects} qualifiés directs, tableau final de {$this->tailleTableau}";
+        $phrase = "{$this->nombrePoules} poule(s), {$this->qualifiesDirects} qualifié(s) direct(s), tableau de {$this->tailleTableau}, premier tour : "
+            .self::premierTour($this->tailleTableau).'.';
 
         return $this->demandeUnRepechage()
-            ? $phrase.", dont {$this->placesRepechage} place(s) par repêchage."
-            : $phrase.'.';
+            ? $phrase." {$this->placesRepechage} place(s) libre(s) à attribuer selon le système choisi."
+            : $phrase;
     }
 
     private static function puissanceDeDeuxSuperieure(int $nombre): int

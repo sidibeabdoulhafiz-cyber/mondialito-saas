@@ -2,9 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\FormatTournoi;
 use App\Enums\StatutTournoi;
 use App\Models\Tournoi;
 use App\Support\OrganisationCourante;
+use App\Support\Tournois\ParcoursPrevu;
+use App\Support\Tournois\Regles;
+use App\Support\Tournois\SchemaTournoi;
 use Illuminate\Contracts\View\View;
 
 /**
@@ -16,6 +20,8 @@ class EspacePublicController extends Controller
     {
         $tournois = Tournoi::query()
             ->publics()
+            ->orderByDesc('est_epingle')
+            ->orderBy('ordre_epingle')
             ->orderByRaw('case statut when ? then 0 when ? then 1 else 2 end', [StatutTournoi::EnCours->value, StatutTournoi::Ouvert->value])
             ->orderByDesc('date_debut')
             ->get();
@@ -33,6 +39,29 @@ class EspacePublicController extends Controller
         return view('organisation.tournoi', [
             'organisation' => $organisationCourante->get(),
             'tournoi' => $tournoi,
+        ]);
+    }
+
+    /**
+     * « Comment se joue le tournoi » : le règlement et le parcours prévu, publiés avant le premier match.
+     */
+    public function commentSeJoue(OrganisationCourante $organisationCourante, Tournoi $tournoi): View
+    {
+        abort_unless($tournoi->statut->estPublic(), 404);
+
+        $format = $tournoi->format ?? FormatTournoi::PoulesEtPhaseFinale;
+
+        return view('organisation.comment-se-joue', [
+            'organisation' => $organisationCourante->get(),
+            'tournoi' => $tournoi,
+            'format' => $format,
+            'schemaPoules' => $format->aDesPoules() ? SchemaTournoi::poules($tournoi) : null,
+            'elimination' => $format === FormatTournoi::EliminationDirecte ? ParcoursPrevu::elimination((int) $tournoi->max_equipes) : null,
+            'parcours' => $format->estParTours() ? ParcoursPrevu::pour($tournoi) : [],
+            'reglesStandard' => $format->aDesPoules() ? null : ParcoursPrevu::reglesStandard($tournoi),
+            'criteresPoules' => Regles::pour($tournoi, Regles::cles('groupes')),
+            'criteresGeneraux' => Regles::generales($tournoi),
+            'bareme' => Regles::bareme($tournoi),
         ]);
     }
 }
