@@ -46,7 +46,7 @@ test('un format incomplet empêche d\'ouvrir les inscriptions', function (array 
     'sans date de début' => [['date_debut' => null], 'date de début'],
     'sans système de croisement' => [['systeme_croisement' => null], 'système de croisement'],
     'repêchage nécessaire mais non choisi' => [['max_equipes' => 20, 'qualifies_par_poule' => 1, 'choix_repechage' => null], 'repêcher'],
-    'tableau impossible' => [['max_equipes' => 18, 'qualifies_par_poule' => 2], 'une équipe par poule'],
+    'tableau impossible' => [['max_equipes' => 7, 'equipes_par_poule' => 4, 'qualifies_par_poule' => 3, 'choix_repechage' => ChoixRepechage::MeilleursSuivants], 'Pas assez d’équipes classées'],
 ]);
 
 test('démarrer un brouillon exige aussi un format complet', function () {

@@ -1,7 +1,9 @@
 <?php
 
 use App\Models\Organisation;
+use App\Models\User;
 use App\Support\OrganisationCourante;
+use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -27,6 +29,17 @@ use Tests\TestCase;
 function dansOrganisation(Organisation $organisation, callable $traitement): mixed
 {
     return app(OrganisationCourante::class)->pour($organisation, $traitement);
+}
+
+/**
+ * Se place dans l'espace organisateur, comme le font les middlewares de Filament.
+ */
+function entrerDansLEspace(User $user, Organisation $organisation): void
+{
+    test()->actingAs($user);
+    Filament::setCurrentPanel('organisateur');
+    Filament::setTenant($organisation);
+    app(OrganisationCourante::class)->definir($organisation);
 }
 
 pest()->extend(TestCase::class)

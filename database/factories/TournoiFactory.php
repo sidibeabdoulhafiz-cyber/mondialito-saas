@@ -8,6 +8,8 @@ use App\Enums\StatutTournoi;
 use App\Enums\SystemeCroisement;
 use App\Models\Organisation;
 use App\Models\Tournoi;
+use App\Support\Tournois\Etapes;
+use App\Support\Tournois\TableauPersonnalise;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -66,6 +68,36 @@ class TournoiFactory extends Factory
             'equipes_par_poule' => 4,
             'qualifies_par_poule' => 1,
             'choix_repechage' => ChoixRepechage::MeilleursSuivants,
+        ]);
+    }
+
+    public function tourParTour(int $equipes = 24, string $regleImpair = 'exemption_tirage'): static
+    {
+        return $this->eliminationDirecte($equipes)->state(fn (array $attributes) => [
+            'format' => FormatTournoi::TourParTour,
+            'regle_impair' => $regleImpair,
+        ]);
+    }
+
+    /**
+     * Format Challenge de référence : 24 équipes, modèle Etapes::challenge24().
+     */
+    public function challenge(): static
+    {
+        return $this->eliminationDirecte(24)->state(fn (array $attributes) => [
+            'format' => FormatTournoi::Challenge,
+            'etapes' => Etapes::challenge24(),
+        ]);
+    }
+
+    /**
+     * Tableau final défini par l'organisation : 4 poules, quarts croisés, demi-finales QF1-QF3 et QF2-QF4.
+     */
+    public function tableauDefini(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'systeme_croisement' => SystemeCroisement::Personnalise,
+            'tableau_final' => TableauPersonnalise::MODELE_4_POULES,
         ]);
     }
 
