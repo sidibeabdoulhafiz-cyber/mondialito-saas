@@ -27,6 +27,8 @@ class PlateformePanelProvider extends PanelProvider
             ->default()
             ->id('plateforme')
             ->path('plateforme')
+            // Seulement sur le domaine principal : jamais sous l'adresse d'une organisation.
+            ->domain(config('app.domaine'))
             ->login()
             ->colors([
                 'primary' => Color::Amber,

@@ -42,6 +42,14 @@ function entrerDansLEspace(User $user, Organisation $organisation): void
     app(OrganisationCourante::class)->definir($organisation);
 }
 
+function entrerDansLEspaceEquipe(User $user, Organisation $organisation): void
+{
+    test()->actingAs($user);
+    Filament::setCurrentPanel('equipe');
+    Filament::setTenant($organisation);
+    app(OrganisationCourante::class)->definir($organisation);
+}
+
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
     ->in('Feature');

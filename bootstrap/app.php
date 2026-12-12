@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AjouterEnTetesDeSecurite;
 use App\Http\Middleware\ResoudreOrganisationParSousDomaine;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -14,6 +15,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->append(AjouterEnTetesDeSecurite::class);
+
         // L'organisation doit être connue avant de retrouver les modèles des routes, qui sont filtrés par elle.
         $middleware->prependToPriorityList(
             before: SubstituteBindings::class,
