@@ -12,11 +12,12 @@ use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Inscription d'une équipe à un tournoi, envoyée par son président et validée par l'organisation.
  */
-#[Fillable(['nom', 'ville', 'telephone'])]
+#[Fillable(['nom', 'ville', 'telephone', 'entraineur'])]
 class Equipe extends Model
 {
     /** @use HasFactory<EquipeFactory> */
@@ -52,6 +53,23 @@ class Equipe extends Model
     public function tournoi(): BelongsTo
     {
         return $this->belongsTo(Tournoi::class);
+    }
+
+    /**
+     * @return HasMany<Joueur, $this>
+     */
+    public function joueurs(): HasMany
+    {
+        return $this->hasMany(Joueur::class);
+    }
+
+    /**
+     * L'équipe est encore en lice : inscrite ou en attente, ni refusée ni disqualifiée.
+     * L'élimination sur le terrain comptera avec les matchs.
+     */
+    public function estEnLice(): bool
+    {
+        return $this->statut->occupeUnePlace();
     }
 
     /**

@@ -22,7 +22,7 @@ Un module repris doit, avant d'être fusionné :
 | Organisation, membres, rôles | — (créé dans ce projet) | Socle fait : rôles, filtre, sous-domaine, inscription |
 | Tournois | `Tournoi`, `TypeTournoi`, `Phase`, `Parametre` | Lot T1 fait : paramétrage complet (5 formats, étapes et Challenge, tableau défini, règlement, tirage, inscriptions), page « Comment se joue ». Suite : lots T2 à T6 (voir REFERENCE_PARAMETRAGE_TOURNOI.md) |
 | Inscriptions d'équipes | `Equipe`, `HistoriqueDemande` | Lot T2a fait : espace équipe (/espace), demande de présidence validée par l'organisation, inscription, validation, refus, disqualification. Logo, paiement en ligne et e-mails : plus tard |
-| Effectifs et licences | `Joueur`, `JoueurTournoi`, `Licence`, `CommandeLicence`, `Poste` | À reprendre |
+| Effectifs et licences | `Joueur`, `JoueurTournoi`, `Licence`, `CommandeLicence`, `Poste` | Lot T2b fait : effectif (ajout, correction, photo recadrée et réenregistrée, retrait avec accord de l'organisation, mercenaires), entraîneur. Licences, carrières des joueurs et reprise d'anciens joueurs : plus tard |
 | Compétition | `Tirage`, `Poule`, `Classement`, `Croisement`, `Qualification`, `DecisionQualification`, `Fixture` | À reprendre |
 | Matchs en direct | `FeuilleMatch`, `FicheCochee`, `EvenementMatch`, `But`, `Carton`, `Arbitre` | À reprendre |
 | Billetterie | `OffreBillet`, `CommandeBillet`, `Ticket` | À reprendre |

@@ -6,6 +6,7 @@ use App\Enums\StatutEquipe;
 use App\Exceptions\RegleTournoiEnfreinte;
 use App\Filament\Organisateur\Resources\Equipes\Pages\EditEquipe;
 use App\Filament\Organisateur\Resources\Equipes\Pages\ListEquipes;
+use App\Filament\Organisateur\Resources\Equipes\RelationManagers\JoueursRelationManager;
 use App\Models\Equipe;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -58,6 +59,7 @@ class EquipeResource extends Resource
             ->components([
                 TextInput::make('nom')->label('Nom de l’équipe')->required()->minLength(2)->maxLength(60),
                 TextInput::make('ville')->label('Ville ou quartier')->maxLength(80),
+                TextInput::make('entraineur')->label('Entraîneur')->helperText('Seul son nom est publié.')->maxLength(120),
                 TextInput::make('telephone')->label('Téléphone du président')->tel()->required()
                     ->regex('/^[0-9 +().-]{8,20}$/')
                     ->validationMessages(['regex' => 'Numéro de téléphone invalide.']),
@@ -149,6 +151,13 @@ class EquipeResource extends Resource
         }
 
         Notification::make()->success()->title($equipe->nom.' : '.mb_strtolower($statut->getLabel()))->send();
+    }
+
+    public static function getRelations(): array
+    {
+        return [
+            JoueursRelationManager::class,
+        ];
     }
 
     public static function getPages(): array

@@ -4,12 +4,14 @@ namespace Database\Seeders;
 
 use App\Enums\ChoixRepechage;
 use App\Enums\FormatTournoi;
+use App\Enums\PosteJoueur;
 use App\Enums\RoleOrganisation;
 use App\Enums\StatutOrganisation;
 use App\Enums\StatutTournoi;
 use App\Enums\SystemeCroisement;
 use App\Models\DemandePresidence;
 use App\Models\Equipe;
+use App\Models\Joueur;
 use App\Models\Organisation;
 use App\Models\Tournoi;
 use App\Models\User;
@@ -152,7 +154,7 @@ class DatabaseSeeder extends Seeder
     }
 
     /**
-     * Coupe des quartiers : 6 équipes inscrites et 1 à valider ; Challenge de Pâques : l'équipe du président de démo.
+     * Coupe des quartiers : 6 équipes inscrites et 1 à valider ; Challenge de Pâques : l'équipe du président de démo et son effectif.
      */
     private function equipes(User $president): void
     {
@@ -170,6 +172,20 @@ class DatabaseSeeder extends Seeder
         Equipe::factory()->create(['tournoi_id' => $coupe->id, 'nom' => 'Étoile de Broukro', 'ville' => 'Broukro']);
 
         $challenge = Tournoi::query()->where('slug', 'challenge-de-paques')->sole();
-        $challenge->inscrireUneEquipe($president, ['nom' => 'Lions de Toumodi', 'ville' => 'Toumodi', 'telephone' => '07 01 02 03 04']);
+        $lions = $challenge->inscrireUneEquipe($president, ['nom' => 'Lions de Toumodi', 'ville' => 'Toumodi', 'telephone' => '07 01 02 03 04']);
+        $lions->update(['entraineur' => 'Ibrahim Koné']);
+
+        $effectif = [
+            ['Yao', 'Koffi', PosteJoueur::Gardien, 1],
+            ['Bamba', 'Souleymane', PosteJoueur::DefenseurCentral, 4],
+            ['Kouassi', 'Jean-Marc', PosteJoueur::LateralDroit, 2],
+            ['Traoré', 'Moussa', PosteJoueur::MilieuCentral, 8],
+            ['Coulibaly', 'Adama', PosteJoueur::AilierGauche, 11],
+            ['Konan', 'Didier', PosteJoueur::Attaquant, 9],
+        ];
+
+        foreach ($effectif as [$nom, $prenom, $poste, $numero]) {
+            Joueur::factory()->create(['equipe_id' => $lions->id, 'nom' => $nom, 'prenom' => $prenom, 'poste' => $poste, 'numero' => $numero]);
+        }
     }
 }
