@@ -42,6 +42,8 @@ class Poules
             ! $tournoi->format?->aDesPoules() => 'Ce tournoi se joue sans poules.',
             $tournoi->statut === StatutTournoi::Brouillon => 'Ouvrez d’abord les inscriptions : les poules se font avec les équipes inscrites.',
             in_array($tournoi->statut, [StatutTournoi::Termine, StatutTournoi::Annule], true) => 'Le tournoi est '.mb_strtolower($tournoi->statut->getLabel()).' : les poules ne changent plus.',
+            MatchsDePoule::ontCommence($tournoi) => 'Des matchs de poule ont été joués : les poules ne changent plus.',
+            MatchsDePoule::existent($tournoi) => 'Les matchs de poule sont créés : pour changer les poules, supprimez d’abord ces matchs.',
             default => null,
         };
     }

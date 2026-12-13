@@ -54,13 +54,35 @@
         <h2>Poules</h2>
         @foreach ($poules as $poule)
             <h3>{{ $poule->nom }}</h3>
-            <ul>
-                @forelse ($poule->equipes as $equipe)
-                    <li>{{ $equipe->nom }}</li>
-                @empty
-                    <li>Aucune équipe</li>
-                @endforelse
-            </ul>
+            @if ($classements->has($poule->id))
+                <table>
+                    <thead>
+                        <tr><th>#</th><th>Équipe</th><th>Pts</th><th>J</th><th>G</th><th>N</th><th>P</th><th>Diff.</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($classements[$poule->id] as $ligne)
+                            <tr title="{{ $ligne['explication'] }}">
+                                <td>{{ $ligne['rang'] }}</td>
+                                <td>{{ $ligne['equipe']->nom }}</td>
+                                <td>{{ $ligne['points'] }}</td>
+                                <td>{{ $ligne['joues'] }}</td>
+                                <td>{{ $ligne['victoires'] }}</td>
+                                <td>{{ $ligne['nuls'] }}</td>
+                                <td>{{ $ligne['defaites'] }}</td>
+                                <td>{{ sprintf('%+d', $ligne['difference_buts']) }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            @else
+                <ul>
+                    @forelse ($poule->equipes as $equipe)
+                        <li>{{ $equipe->nom }}</li>
+                    @empty
+                        <li>Aucune équipe</li>
+                    @endforelse
+                </ul>
+            @endif
         @endforeach
     @elseif ($equipesInscrites->isNotEmpty())
         <h2>Équipes inscrites</h2>
@@ -69,5 +91,25 @@
                 <li>{{ $equipe->nom }}@if ($equipe->ville) ({{ $equipe->ville }})@endif</li>
             @endforeach
         </ul>
+    @endif
+
+    @if ($rencontres->isNotEmpty())
+        <h2>Matchs</h2>
+        @foreach ($rencontres as $journee => $matchs)
+            <h3>Journée {{ $journee }}</h3>
+            <ul>
+                @foreach ($matchs as $rencontre)
+                    <li>
+                        {{ $rencontre->poule?->nom }} · {{ $rencontre->equipeDomicile->nom }}
+                        <strong>{{ $rencontre->score() ?? 'contre' }}</strong>
+                        {{ $rencontre->equipeExterieur->nom }}
+                        · {{ $rencontre->texteForfait() ?? $rencontre->statut->getLabel() }}
+                        @if ($rencontre->date_heure && ! $rencontre->statut->aCommence())
+                            · {{ $rencontre->date_heure->translatedFormat('l j F à H\hi') }}@if ($rencontre->terrain), {{ $rencontre->terrain }}@endif
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+        @endforeach
     @endif
 @endsection

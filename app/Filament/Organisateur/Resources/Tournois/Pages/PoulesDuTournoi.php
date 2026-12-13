@@ -2,12 +2,17 @@
 
 namespace App\Filament\Organisateur\Resources\Tournois\Pages;
 
+use App\Enums\StatutTournoi;
 use App\Exceptions\RegleTournoiEnfreinte;
+use App\Filament\Organisateur\Resources\Rencontres\RencontreResource;
 use App\Filament\Organisateur\Resources\Tournois\TournoiResource;
 use App\Models\Equipe;
 use App\Models\Poule;
 use App\Models\Tournoi;
+use App\Support\Tournois\Classement;
+use App\Support\Tournois\MatchsDePoule;
 use App\Support\Tournois\Poules;
+use App\Support\Tournois\Regles;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
@@ -26,6 +31,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\HtmlString;
 
 /**
  * Poules et tirage au sort d'un tournoi « poules puis phase finale ».
@@ -98,6 +104,31 @@ class PoulesDuTournoi extends Page
                     fn () => Poules::tirer($this->record, Filament::auth()->user()),
                     'Tirage au sort fait.',
                 )),
+            Action::make('genererMatchs')
+                ->label('Générer les matchs')
+                ->icon(Heroicon::OutlinedCalendarDays)
+                ->color('success')
+                ->visible(fn (): bool => $this->peutPreparerLesMatchs() && $this->record->tirageFait() && ! MatchsDePoule::existent($this->record))
+                ->requiresConfirmation()
+                ->modalDescription('Dans chaque poule, chaque équipe rencontre une fois chacune des autres, journée par journée. Les poules ne pourront plus changer, sauf en supprimant ces matchs.')
+                ->action(fn () => $this->appliquer(
+                    fn () => MatchsDePoule::generer($this->record),
+                    fn (int $nombre): string => $nombre.' matchs de poule créés : programmez-les dans « Matchs ».',
+                )),
+            Action::make('voirMatchs')
+                ->label('Voir les matchs')
+                ->icon(Heroicon::OutlinedCalendarDays)
+                ->color('gray')
+                ->visible(fn (): bool => MatchsDePoule::existent($this->record))
+                ->url(fn (): string => RencontreResource::getUrl('index', ['filters' => ['tournoi' => ['value' => $this->record->getKey()]]])),
+            Action::make('supprimerMatchs')
+                ->label('Supprimer les matchs de poule')
+                ->icon(Heroicon::OutlinedTrash)
+                ->color('danger')
+                ->visible(fn (): bool => $this->peutPreparerLesMatchs() && MatchsDePoule::existent($this->record) && ! MatchsDePoule::ontCommence($this->record))
+                ->requiresConfirmation()
+                ->modalDescription('Aucun match n’a encore été joué. Les matchs sont supprimés, et les poules peuvent de nouveau changer.')
+                ->action(fn () => $this->appliquer(fn () => MatchsDePoule::supprimer($this->record), 'Matchs de poule supprimés.')),
             Action::make('vider')
                 ->label('Vider les poules')
                 ->icon(Heroicon::OutlinedArrowPath)
@@ -133,7 +164,7 @@ class PoulesDuTournoi extends Page
     private function bandeau(int $nombreDePoules, int $nombreNonPlacees): array
     {
         if ($motif = Poules::motifFige($this->record)) {
-            return [Callout::make($motif)->warning()];
+            return [MatchsDePoule::existent($this->record) ? Callout::make($motif)->info() : Callout::make($motif)->warning()];
         }
 
         if ($nombreDePoules === 0) {
@@ -155,6 +186,10 @@ class PoulesDuTournoi extends Page
 
     private function carteDeLaPoule(Poule $poule, bool $resteDesEquipes): Component
     {
+        if (MatchsDePoule::existent($this->record)) {
+            return $this->classementDeLaPoule($poule);
+        }
+
         $parPoule = (int) $this->record->equipes_par_poule;
 
         $lignes = $poule->equipes->map(fn (Equipe $equipe): Component => Flex::make([
@@ -203,18 +238,42 @@ class PoulesDuTournoi extends Page
             ]);
     }
 
+    /**
+     * Une fois les matchs créés, la carte de la poule montre son classement, chaque place expliquée.
+     */
+    private function classementDeLaPoule(Poule $poule): Component
+    {
+        $lignes = collect(Classement::dePoule($poule))->map(fn (array $ligne): Component => Text::make(new HtmlString(
+            '<strong>'.$ligne['rang'].'. '.e($ligne['equipe']->nom).'</strong> · '.$ligne['points'].' pts · '
+            .$ligne['joues'].' j. · '.sprintf('%+d', $ligne['difference_buts'])
+            .($ligne['explication'] ? '<br><span class="text-xs text-gray-500">'.e($ligne['explication']).'</span>' : ''),
+        )))->all();
+
+        return Section::make($poule->nom)
+            ->key('poule'.$poule->id)
+            ->description('Départage : points, puis '.mb_strtolower(Regles::texte(Regles::pour($this->record, Regles::cles('groupes'))['criteres'])))
+            ->compact()
+            ->schema($lignes);
+    }
+
+    private function peutPreparerLesMatchs(): bool
+    {
+        return in_array($this->record->statut, [StatutTournoi::Ouvert, StatutTournoi::EnCours], true)
+            && (Filament::auth()->user()?->can('update', $this->record) ?? false);
+    }
+
     private function peutModifier(): bool
     {
         return Poules::motifFige($this->record) === null
             && (Filament::auth()->user()?->can('update', $this->record) ?? false);
     }
 
-    private function appliquer(callable $traitement, string $succes): void
+    private function appliquer(callable $traitement, string|\Closure $succes): void
     {
         abort_unless(Filament::auth()->user()?->can('update', $this->record), 403);
 
         try {
-            $traitement();
+            $resultat = $traitement();
         } catch (RegleTournoiEnfreinte $exception) {
             Notification::make()->danger()->title($exception->getMessage())->send();
 
@@ -224,6 +283,6 @@ class PoulesDuTournoi extends Page
         $this->record->refresh();
         // Le contenu de la page est reconstruit avec les nouvelles poules.
         unset($this->cachedSchemas['content']);
-        Notification::make()->success()->title($succes)->send();
+        Notification::make()->success()->title($succes instanceof \Closure ? $succes($resultat) : $succes)->send();
     }
 }

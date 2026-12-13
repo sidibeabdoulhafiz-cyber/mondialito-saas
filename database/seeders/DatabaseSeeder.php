@@ -17,6 +17,7 @@ use App\Models\Tournoi;
 use App\Models\User;
 use App\Support\OrganisationCourante;
 use App\Support\Tournois\Etapes;
+use App\Support\Tournois\MatchsDePoule;
 use App\Support\Tournois\Poules;
 use App\Support\Tournois\TableauPersonnalise;
 use Illuminate\Database\Seeder;
@@ -155,7 +156,7 @@ class DatabaseSeeder extends Seeder
     }
 
     /**
-     * Coupe des quartiers : 12 équipes inscrites, 1 à valider et 4 poules prêtes pour le tirage ; Challenge de Pâques : l'équipe du président de démo et son effectif.
+     * Coupe des quartiers : 12 équipes inscrites, 1 à valider, 4 poules tirées et leurs matchs ; Challenge de Pâques : l'équipe du président de démo et son effectif.
      */
     private function equipes(User $president): void
     {
@@ -173,8 +174,10 @@ class DatabaseSeeder extends Seeder
 
         Equipe::factory()->create(['tournoi_id' => $coupe->id, 'nom' => 'Étoile de Broukro', 'ville' => 'Broukro']);
 
-        // Poules créées, tirage au sort à faire depuis « Poules et tirage ».
+        // Poules tirées et matchs créés : démarrez le tournoi pour saisir les résultats.
         Poules::creer($coupe, Poules::nombreConseille($coupe));
+        Poules::tirer($coupe, User::query()->where('email', 'organisateur@mondialito.test')->sole());
+        MatchsDePoule::generer($coupe);
 
         $challenge = Tournoi::query()->where('slug', 'challenge-de-paques')->sole();
         $lions = $challenge->inscrireUneEquipe($president, ['nom' => 'Lions de Toumodi', 'ville' => 'Toumodi', 'telephone' => '07 01 02 03 04']);
