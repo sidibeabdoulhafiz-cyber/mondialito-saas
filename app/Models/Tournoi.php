@@ -104,6 +104,7 @@ class Tournoi extends Model
             'regles_phases' => 'array',
             'tirage_at' => 'datetime',
             'tirage_rappel_auto' => 'boolean',
+            'tirage_poules' => 'array',
             'est_epingle' => 'boolean',
             'mis_en_avant' => 'boolean',
             'ouvert_at' => 'datetime',
@@ -149,6 +150,22 @@ class Tournoi extends Model
     public function equipes(): HasMany
     {
         return $this->hasMany(Equipe::class);
+    }
+
+    /**
+     * @return HasMany<Poule, $this>
+     */
+    public function poules(): HasMany
+    {
+        return $this->hasMany(Poule::class)->orderBy('ordre');
+    }
+
+    /**
+     * Le tirage des poules est fait dès qu'une équipe est placée dans une poule.
+     */
+    public function tirageFait(): bool
+    {
+        return $this->equipes()->whereNotNull('poule_id')->exists();
     }
 
     /**

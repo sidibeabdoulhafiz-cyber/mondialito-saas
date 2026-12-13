@@ -7,6 +7,7 @@ use App\Exceptions\RegleTournoiEnfreinte;
 use App\Filament\Organisateur\Resources\Tournois\Pages\CreateTournoi;
 use App\Filament\Organisateur\Resources\Tournois\Pages\EditTournoi;
 use App\Filament\Organisateur\Resources\Tournois\Pages\ListTournois;
+use App\Filament\Organisateur\Resources\Tournois\Pages\PoulesDuTournoi;
 use App\Filament\Organisateur\Resources\Tournois\Schemas\TournoiForm;
 use App\Models\Tournoi;
 use BackedEnum;
@@ -55,6 +56,9 @@ class TournoiResource extends Resource
             ])
             ->recordActions([
                 EditAction::make()->label('Modifier'),
+                Action::make('poules')->label('Poules')->icon(Heroicon::OutlinedSquares2x2)
+                    ->visible(fn (Tournoi $record): bool => PoulesDuTournoi::canAccess(['record' => $record]))
+                    ->url(fn (Tournoi $record): string => PoulesDuTournoi::getUrl(['record' => $record])),
                 ActionGroup::make(static::actionsDeStatut()),
             ])
             ->emptyStateHeading('Aucun tournoi')
@@ -111,6 +115,7 @@ class TournoiResource extends Resource
             'index' => ListTournois::route('/'),
             'create' => CreateTournoi::route('/creer'),
             'edit' => EditTournoi::route('/{record}/modifier'),
+            'poules' => PoulesDuTournoi::route('/{record}/poules'),
         ];
     }
 }

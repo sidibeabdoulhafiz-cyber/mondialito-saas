@@ -45,6 +45,8 @@ class EspacePublicController extends Controller
             // L'inscription se fait dans l'espace équipe, sur le domaine principal.
             'lienInscription' => MonEspace::getUrl(panel: 'equipe', tenant: $organisationCourante->get()),
             'equipesInscrites' => $tournoi->equipes()->where('statut', StatutEquipe::Inscrite)->orderBy('nom')->get(),
+            // Les poules ne sont publiées qu'une fois le tirage fait.
+            'poules' => $tournoi->tirageFait() ? $tournoi->poules()->with('equipes')->get() : collect(),
         ]);
     }
 

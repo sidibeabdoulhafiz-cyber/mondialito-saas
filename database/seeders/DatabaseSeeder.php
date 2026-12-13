@@ -17,6 +17,7 @@ use App\Models\Tournoi;
 use App\Models\User;
 use App\Support\OrganisationCourante;
 use App\Support\Tournois\Etapes;
+use App\Support\Tournois\Poules;
 use App\Support\Tournois\TableauPersonnalise;
 use Illuminate\Database\Seeder;
 use RuntimeException;
@@ -154,12 +155,13 @@ class DatabaseSeeder extends Seeder
     }
 
     /**
-     * Coupe des quartiers : 6 équipes inscrites et 1 à valider ; Challenge de Pâques : l'équipe du président de démo et son effectif.
+     * Coupe des quartiers : 12 équipes inscrites, 1 à valider et 4 poules prêtes pour le tirage ; Challenge de Pâques : l'équipe du président de démo et son effectif.
      */
     private function equipes(User $president): void
     {
         $coupe = Tournoi::query()->where('slug', 'coupe-des-quartiers')->sole();
-        $quartiers = ['Commerce', 'Dioulabougou', 'Résidentiel', 'Habitat', 'Kokumbo', 'Sokoura'];
+        $quartiers = ['Commerce', 'Dioulabougou', 'Résidentiel', 'Habitat', 'Kokumbo', 'Sokoura',
+            'Ahougnansou', 'Belleville', 'Bromakoté', 'Petit-Paris', 'Assabou', 'Kpangban'];
 
         foreach ($quartiers as $quartier) {
             Equipe::factory()->inscrite()->create([
@@ -170,6 +172,9 @@ class DatabaseSeeder extends Seeder
         }
 
         Equipe::factory()->create(['tournoi_id' => $coupe->id, 'nom' => 'Étoile de Broukro', 'ville' => 'Broukro']);
+
+        // Poules créées, tirage au sort à faire depuis « Poules et tirage ».
+        Poules::creer($coupe, Poules::nombreConseille($coupe));
 
         $challenge = Tournoi::query()->where('slug', 'challenge-de-paques')->sole();
         $lions = $challenge->inscrireUneEquipe($president, ['nom' => 'Lions de Toumodi', 'ville' => 'Toumodi', 'telephone' => '07 01 02 03 04']);
