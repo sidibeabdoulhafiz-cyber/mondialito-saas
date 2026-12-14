@@ -115,6 +115,12 @@ class PoulesDuTournoi extends Page
                     fn () => MatchsDePoule::generer($this->record),
                     fn (int $nombre): string => $nombre.' matchs de poule créés : programmez-les dans « Matchs ».',
                 )),
+            Action::make('phaseFinale')
+                ->label('Phase finale')
+                ->icon(Heroicon::OutlinedTrophy)
+                ->color('gray')
+                ->visible(fn (): bool => MatchsDePoule::existent($this->record))
+                ->url(fn (): string => PhaseFinaleDuTournoi::getUrl(['record' => $this->record])),
             Action::make('voirMatchs')
                 ->label('Voir les matchs')
                 ->icon(Heroicon::OutlinedCalendarDays)

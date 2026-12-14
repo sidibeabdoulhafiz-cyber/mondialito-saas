@@ -7,6 +7,7 @@ use App\Exceptions\RegleTournoiEnfreinte;
 use App\Filament\Organisateur\Resources\Tournois\Pages\CreateTournoi;
 use App\Filament\Organisateur\Resources\Tournois\Pages\EditTournoi;
 use App\Filament\Organisateur\Resources\Tournois\Pages\ListTournois;
+use App\Filament\Organisateur\Resources\Tournois\Pages\PhaseFinaleDuTournoi;
 use App\Filament\Organisateur\Resources\Tournois\Pages\PoulesDuTournoi;
 use App\Filament\Organisateur\Resources\Tournois\Schemas\TournoiForm;
 use App\Models\Tournoi;
@@ -59,7 +60,12 @@ class TournoiResource extends Resource
                 Action::make('poules')->label('Poules')->icon(Heroicon::OutlinedSquares2x2)
                     ->visible(fn (Tournoi $record): bool => PoulesDuTournoi::canAccess(['record' => $record]))
                     ->url(fn (Tournoi $record): string => PoulesDuTournoi::getUrl(['record' => $record])),
-                ActionGroup::make(static::actionsDeStatut()),
+                ActionGroup::make([
+                    Action::make('phaseFinale')->label('Phase finale')->icon(Heroicon::OutlinedTrophy)
+                        ->visible(fn (Tournoi $record): bool => PhaseFinaleDuTournoi::canAccess(['record' => $record]) && $record->statut !== StatutTournoi::Brouillon)
+                        ->url(fn (Tournoi $record): string => PhaseFinaleDuTournoi::getUrl(['record' => $record])),
+                    ...static::actionsDeStatut(),
+                ]),
             ])
             ->emptyStateHeading('Aucun tournoi')
             ->emptyStateDescription('Créez un tournoi : il reste en brouillon, invisible du public, jusqu\'à l\'ouverture des inscriptions.');
@@ -116,6 +122,7 @@ class TournoiResource extends Resource
             'create' => CreateTournoi::route('/creer'),
             'edit' => EditTournoi::route('/{record}/modifier'),
             'poules' => PoulesDuTournoi::route('/{record}/poules'),
+            'phase-finale' => PhaseFinaleDuTournoi::route('/{record}/phase-finale'),
         ];
     }
 }

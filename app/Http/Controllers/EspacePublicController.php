@@ -11,6 +11,7 @@ use App\Models\Tournoi;
 use App\Support\OrganisationCourante;
 use App\Support\Tournois\Classement;
 use App\Support\Tournois\ParcoursPrevu;
+use App\Support\Tournois\PhaseFinale;
 use App\Support\Tournois\Regles;
 use App\Support\Tournois\SchemaTournoi;
 use Illuminate\Contracts\View\View;
@@ -52,7 +53,8 @@ class EspacePublicController extends Controller
             'classements' => $tournoi->rencontres()->dePoule()->exists()
                 ? $tournoi->poules()->get()->mapWithKeys(fn (Poule $poule): array => [$poule->id => Classement::dePoule($poule)])
                 : collect(),
-            'rencontres' => $tournoi->rencontres()->with(['equipeDomicile', 'equipeExterieur', 'poule'])
+            'tableau' => PhaseFinale::tours($tournoi, publiesSeulement: true),
+            'rencontres' => $tournoi->rencontres()->dePoule()->with(['equipeDomicile', 'equipeExterieur', 'poule'])
                 ->orderBy('journee')->orderBy('numero')->get()->groupBy('journee'),
         ]);
     }

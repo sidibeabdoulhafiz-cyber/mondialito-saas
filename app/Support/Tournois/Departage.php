@@ -133,7 +133,7 @@ final class Departage
      * @param  list<int>  $ids
      * @return array<int, int>
      */
-    private function ordreTirage(array $ids): array
+    public function ordreTirage(array $ids): array
     {
         $ordre = array_map('intval', (array) ($this->tournoi->fresh()?->ordre_tirage ?? []));
         $manquants = array_values(array_diff($ids, array_map('intval', array_keys($ordre))));
