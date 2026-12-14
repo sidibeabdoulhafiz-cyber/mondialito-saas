@@ -12,6 +12,7 @@ use App\Models\Organisation;
 use App\Models\Rencontre;
 use App\Models\Tournoi;
 use App\Models\User;
+use App\Support\Tournois\Barrages;
 use App\Support\Tournois\MatchsDePoule;
 use App\Support\Tournois\PhaseFinale;
 use App\Support\Tournois\Poules;
@@ -252,4 +253,53 @@ test('supprimer la phase finale garde les poules ; impossible une fois un match 
 
     expect(fn () => dansOrganisation($this->organisation, fn () => PhaseFinale::supprimer($tournoi)))
         ->toThrow(RegleTournoiEnfreinte::class, 'Des matchs du tableau final ont été joués');
+});
+
+test('choix « barrage » : les meilleurs suivants jouent les places libres, les vainqueurs entrent dans le tableau', function () {
+    // 3 poules de 4, 2 qualifiés : 6 directs, tableau de 8, donc 2 barrages entre les 4 meilleurs suivants.
+    $tournoi = tournoiAvecPoulesJouees($this->organisation, $this->admin, ['choix_repechage' => ChoixRepechage::Barrage], equipes: 12);
+
+    expect(dansOrganisation($this->organisation, fn () => Barrages::necessaires($tournoi)))->toBe(2)
+        ->and(fn () => dansOrganisation($this->organisation, fn () => Qualification::calculer($tournoi)))
+        ->toThrow(RegleTournoiEnfreinte::class, 'créez d’abord les matchs de barrage');
+
+    $barrages = dansOrganisation($this->organisation, function () use ($tournoi) {
+        Barrages::creer($tournoi);
+
+        return Barrages::liste($tournoi);
+    });
+
+    expect($barrages->pluck('numero')->all())->toBe(['B1', 'B2'])
+        ->and($barrages->every(fn (Rencontre $r) => $r->equipeDomicile->poule_id !== $r->equipeExterieur->poule_id))->toBeTrue()
+        ->and($barrages->every(fn (Rencontre $r) => $r->exigeVainqueur()))->toBeTrue();
+
+    $matchDePoule = dansOrganisation($this->organisation, fn () => $tournoi->rencontres()->dePoule()->first());
+    expect(fn () => dansOrganisation($this->organisation, fn () => Resultats::remettreAVenir($matchDePoule)))
+        ->toThrow(RegleTournoiEnfreinte::class, 'La phase finale est commencée');
+
+    dansOrganisation($this->organisation, fn () => Resultats::enregistrerScore($barrages[0], 2, 0, true));
+    expect(fn () => dansOrganisation($this->organisation, fn () => Qualification::calculer($tournoi)))
+        ->toThrow(RegleTournoiEnfreinte::class, '1 barrage sans vainqueur');
+
+    dansOrganisation($this->organisation, fn () => Resultats::enregistrerScore($barrages[1], 1, 1, true, 3, 4));
+    $repeches = collect(dansOrganisation($this->organisation, fn () => Qualification::calculer($tournoi)))->where('type', 'repeche')->values();
+
+    expect($repeches->pluck('equipe_id')->all())->toBe([$barrages[0]->equipe_domicile_id, $barrages[1]->equipe_exterieur_id])
+        ->and($repeches[0]['explication'])->toContain('vainqueur du barrage contre '.$barrages[0]->equipeExterieur->nom);
+
+    dansOrganisation($this->organisation, fn () => PhaseFinale::preparer($tournoi));
+    expect(fn () => dansOrganisation($this->organisation, fn () => Resultats::remettreAVenir($barrages[0]->fresh())))
+        ->toThrow(RegleTournoiEnfreinte::class, 'ce barrage ne peut plus changer');
+});
+
+test('la page phase finale propose de créer les barrages', function () {
+    $tournoi = tournoiAvecPoulesJouees($this->organisation, $this->admin, ['choix_repechage' => ChoixRepechage::Barrage], equipes: 12);
+    entrerDansLEspace($this->admin, $this->organisation);
+
+    Livewire::test(PhaseFinaleDuTournoi::class, ['record' => $tournoi->ulid])
+        ->assertActionHidden('preparer')
+        ->callAction('creerBarrages')
+        ->assertNotified('2 barrages créés : programmez-les dans les matchs.')
+        ->assertSee('Barrages')
+        ->assertActionVisible('preparer');
 });

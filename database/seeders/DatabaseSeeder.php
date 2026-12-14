@@ -166,11 +166,16 @@ class DatabaseSeeder extends Seeder
             'Ahougnansou', 'Belleville', 'Bromakoté', 'Petit-Paris', 'Assabou', 'Kpangban'];
 
         foreach ($quartiers as $quartier) {
-            Equipe::factory()->inscrite()->create([
+            $equipe = Equipe::factory()->inscrite()->create([
                 'tournoi_id' => $coupe->id,
                 'nom' => 'AS '.$quartier,
                 'ville' => $quartier,
             ]);
+
+            // Un effectif pour remplir les feuilles de match de la démo.
+            foreach (range(1, 7) as $numero) {
+                Joueur::factory()->create(['equipe_id' => $equipe->id, 'numero' => $numero]);
+            }
         }
 
         Equipe::factory()->create(['tournoi_id' => $coupe->id, 'nom' => 'Étoile de Broukro', 'ville' => 'Broukro']);

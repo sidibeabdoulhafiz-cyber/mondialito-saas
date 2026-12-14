@@ -4,8 +4,10 @@ namespace App\Filament\Organisateur\Resources\Rencontres;
 
 use App\Enums\StatutRencontre;
 use App\Exceptions\RegleTournoiEnfreinte;
+use App\Filament\Organisateur\Resources\Rencontres\Pages\FeuilleDuMatch;
 use App\Filament\Organisateur\Resources\Rencontres\Pages\ListRencontres;
 use App\Models\Rencontre;
+use App\Support\Tournois\FeuilleDeMatch;
 use App\Support\Tournois\Resultats;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -71,7 +73,7 @@ class RencontreResource extends Resource
                     ->description(fn (Rencontre $record): string => $record->texteForfait()
                         ?? collect([
                             $record->est_publie ? null : 'Brouillon',
-                            $record->estDuTableau() ? $record->libellePhase() : $record->numero,
+                            ! $record->estDePoule() ? $record->libellePhase() : $record->numero,
                             $record->poule?->nom,
                             $record->journee ? 'J'.$record->journee : null,
                         ])->filter()->implode(' · '))
@@ -94,6 +96,9 @@ class RencontreResource extends Resource
             ->recordActions([
                 static::actionScore(),
                 ActionGroup::make([
+                    static::action('feuille', 'Feuille de match', Heroicon::OutlinedClipboardDocumentList)
+                        ->visible(fn (Rencontre $record): bool => $record->est_publie)
+                        ->url(fn (Rencontre $record): string => FeuilleDuMatch::getUrl(['record' => $record])),
                     static::actionDesignerVainqueur(),
                     static::actionProgrammer(),
                     static::action('demarrer', 'Coup d’envoi', Heroicon::OutlinedPlay)
@@ -127,7 +132,10 @@ class RencontreResource extends Resource
             ->button()
             ->visible(fn (Rencontre $record): bool => static::peutGerer($record) && ! $record->forfait && $record->statut !== StatutRencontre::Annule && $record->est_publie)
             ->modalHeading(fn (Rencontre $record): string => $record->affiche())
-            ->modalDescription(fn (Rencontre $record): ?string => $record->exigeVainqueur() ? $record->libellePhase().' : remplissez les tirs au but seulement en cas de nul.' : null)
+            ->modalDescription(fn (Rencontre $record): ?string => collect([
+                FeuilleDeMatch::aDesSaisies($record) ? 'Le score suit les buts de la feuille de match.' : null,
+                $record->exigeVainqueur() ? $record->libellePhase().' : remplissez les tirs au but seulement en cas de nul.' : null,
+            ])->filter()->implode(' ') ?: null)
             ->fillForm(fn (Rencontre $record): array => [
                 'domicile' => $record->score_domicile ?? 0,
                 'exterieur' => $record->score_exterieur ?? 0,
@@ -260,6 +268,7 @@ class RencontreResource extends Resource
     {
         return [
             'index' => ListRencontres::route('/'),
+            'feuille' => FeuilleDuMatch::route('/{record}/feuille'),
         ];
     }
 }

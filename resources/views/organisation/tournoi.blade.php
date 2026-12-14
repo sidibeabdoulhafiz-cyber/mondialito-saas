@@ -54,6 +54,32 @@
         <p><strong>Champion : {{ $tournoi->champion->nom }}</strong></p>
     @endif
 
+    @if ($buteurs->isNotEmpty())
+        <h2>Meilleurs buteurs</h2>
+        <ol>
+            @foreach ($buteurs as $ligne)
+                <li>{{ $ligne['joueur']->nomComplet() }} ({{ $ligne['joueur']->equipe->nom }}) : {{ $ligne['buts'] }} but{{ $ligne['buts'] > 1 ? 's' : '' }}</li>
+            @endforeach
+        </ol>
+    @endif
+
+    @if ($barrages->isNotEmpty())
+        <h2>Barrages</h2>
+        <ul>
+            @foreach ($barrages as $rencontre)
+                <li>
+                    {{ $rencontre->equipeDomicile->nom }}
+                    <strong>{{ $rencontre->score() ?? 'contre' }}</strong>
+                    {{ $rencontre->equipeExterieur->nom }}
+                    · {{ $rencontre->texteForfait() ?? $rencontre->statut->getLabel() }}
+                    @if ($rencontre->date_heure && ! $rencontre->statut->aCommence())
+                        · {{ $rencontre->date_heure->translatedFormat('l j F à H\hi') }}@if ($rencontre->terrain), {{ $rencontre->terrain }}@endif
+                    @endif
+                </li>
+            @endforeach
+        </ul>
+    @endif
+
     @if ($tableau->isNotEmpty())
         <h2>Tableau final</h2>
         @foreach ($tableau as $matchs)

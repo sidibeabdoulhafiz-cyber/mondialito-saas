@@ -1,0 +1,327 @@
+<?php
+
+namespace App\Filament\Organisateur\Resources\Rencontres\Pages;
+
+use App\Enums\StatutRencontre;
+use App\Enums\TypeBut;
+use App\Enums\TypeCarton;
+use App\Exceptions\RegleTournoiEnfreinte;
+use App\Filament\Organisateur\Resources\Rencontres\RencontreResource;
+use App\Models\But;
+use App\Models\Carton;
+use App\Models\EvenementRencontre;
+use App\Models\Rencontre;
+use App\Support\Tournois\FeuilleDeMatch;
+use App\Support\Tournois\Resultats;
+use Filament\Actions\Action;
+use Filament\Facades\Filament;
+use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\ToggleButtons;
+use Filament\Notifications\Notification;
+use Filament\Resources\Pages\Concerns\InteractsWithRecord;
+use Filament\Resources\Pages\Page;
+use Filament\Schemas\Components\Actions;
+use Filament\Schemas\Components\Callout;
+use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Flex;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
+
+/**
+ * Feuille de match, pensée pour le bord du terrain : coup d'envoi, buts, cartons, fin du match, puis validation
+ * officielle par l'administration. Chaque action est inscrite au journal.
+ *
+ * @property-read Rencontre $record
+ */
+class FeuilleDuMatch extends Page
+{
+    use InteractsWithRecord;
+
+    protected static string $resource = RencontreResource::class;
+
+    protected static ?string $breadcrumb = 'Feuille de match';
+
+    public function mount(int|string $record): void
+    {
+        $this->record = $this->resolveRecord($record);
+    }
+
+    public static function canAccess(array $parameters = []): bool
+    {
+        $rencontre = $parameters['record'] ?? null;
+
+        return $rencontre instanceof Rencontre && (Filament::auth()->user()?->can('view', $rencontre) ?? false);
+    }
+
+    public function getTitle(): string|Htmlable
+    {
+        return $this->record->affiche();
+    }
+
+    public function getSubheading(): ?string
+    {
+        return collect([
+            $this->record->libellePhase(),
+            $this->record->texteForfait() ?? $this->record->statut->getLabel(),
+            $this->record->score(),
+        ])->filter()->implode(' · ');
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('demarrer')
+                ->label('Coup d’envoi')
+                ->icon(Heroicon::OutlinedPlay)
+                ->color('success')
+                ->visible(fn (): bool => $this->peutSaisir() && in_array($this->record->statut, [StatutRencontre::Planifie, StatutRencontre::Reporte], true))
+                ->requiresConfirmation()
+                ->action(fn () => $this->appliquer(fn () => Resultats::demarrer($this->record), 'Coup d’envoi donné.')),
+            Action::make('but')
+                ->label('But')
+                ->icon(Heroicon::OutlinedPlusCircle)
+                ->color('success')
+                ->visible(fn (): bool => $this->peutSaisirEnJeu())
+                ->modalHeading('But')
+                ->modalDescription(fn (): ?string => ! FeuilleDeMatch::aDesSaisies($this->record) && ($this->record->score_domicile + $this->record->score_exterieur) > 0
+                    ? 'Le score actuel ('.$this->record->score().') a été saisi à la main : dès ce premier but, le score suivra les buts de la feuille.'
+                    : null)
+                ->schema([
+                    $this->choixDuJoueur(),
+                    ToggleButtons::make('type')->label('Type')->options(TypeBut::class)->default(TypeBut::Normal->value)->inline()->required(),
+                    $this->champMinute(),
+                    Hidden::make('uuid')->default(fn (): string => (string) Str::uuid()),
+                ])
+                ->modalSubmitActionLabel('Enregistrer le but')
+                ->action(fn (array $data, Action $action) => $this->appliquer(
+                    fn () => FeuilleDeMatch::ajouterBut($this->record, (int) $data['joueur'], $this->minute($data), $data['type'] instanceof TypeBut ? $data['type'] : TypeBut::from($data['type']), $data['uuid'] ?? null),
+                    'But enregistré.',
+                    $action,
+                )),
+            Action::make('carton')
+                ->label('Carton')
+                ->icon(Heroicon::OutlinedRectangleStack)
+                ->color('warning')
+                ->visible(fn (): bool => $this->peutSaisirEnJeu())
+                ->modalHeading('Carton')
+                ->schema([
+                    $this->choixDuJoueur(),
+                    ToggleButtons::make('type')->label('Carton')->options(TypeCarton::class)->default(TypeCarton::Jaune->value)->required(),
+                    $this->champMinute(),
+                    TextInput::make('raison')->label('Raison (facultatif)')->maxLength(200),
+                    Hidden::make('uuid')->default(fn (): string => (string) Str::uuid()),
+                ])
+                ->modalSubmitActionLabel('Enregistrer le carton')
+                ->action(fn (array $data, Action $action) => $this->appliquer(
+                    fn () => FeuilleDeMatch::ajouterCarton($this->record, (int) $data['joueur'], $this->minute($data), $data['type'] instanceof TypeCarton ? $data['type'] : TypeCarton::from($data['type']), $data['raison'] ?? null, $data['uuid'] ?? null),
+                    'Carton enregistré.',
+                    $action,
+                )),
+            Action::make('fin')
+                ->label('Fin du match')
+                ->icon(Heroicon::OutlinedFlag)
+                ->color('gray')
+                ->visible(fn (): bool => $this->peutSaisir() && $this->record->statut === StatutRencontre::EnCours && ! $this->record->forfait)
+                ->modalHeading(fn (): string => 'Fin du match : '.$this->record->score())
+                ->modalDescription(fn (): ?string => $this->record->exigeVainqueur() ? 'En cas de nul, indiquez les tirs au but.' : null)
+                ->schema(fn (): array => $this->record->exigeVainqueur() ? [
+                    Grid::make(2)->schema([
+                        TextInput::make('tab_domicile')->label('Tirs au but : '.$this->record->equipeDomicile->nom)->integer()->minValue(0)->maxValue(30),
+                        TextInput::make('tab_exterieur')->label('Tirs au but : '.$this->record->equipeExterieur->nom)->integer()->minValue(0)->maxValue(30),
+                    ]),
+                ] : [])
+                ->modalSubmitActionLabel('Siffler la fin')
+                ->action(fn (array $data, Action $action) => $this->appliquer(
+                    fn () => Resultats::enregistrerScore($this->record, (int) $this->record->score_domicile, (int) $this->record->score_exterieur, true,
+                        filled($data['tab_domicile'] ?? null) ? (int) $data['tab_domicile'] : null,
+                        filled($data['tab_exterieur'] ?? null) ? (int) $data['tab_exterieur'] : null),
+                    'Fin du match.',
+                    $action,
+                )),
+            Action::make('valider')
+                ->label('Valider la feuille')
+                ->icon(Heroicon::OutlinedCheckBadge)
+                ->color('success')
+                ->visible(fn (): bool => $this->peutValider() && $this->record->statut === StatutRencontre::Termine && ! FeuilleDeMatch::estValidee($this->record))
+                ->modalDescription('Validation officielle : la feuille est ensuite verrouillée. Une correction demandera de la rouvrir, avec un motif.')
+                ->modalSubmitActionLabel('Valider')
+                ->schema([Textarea::make('rapport')->label('Rapport (facultatif)')->rows(3)->maxLength(5000)])
+                ->action(fn (array $data) => $this->appliquer(fn () => FeuilleDeMatch::valider($this->record, $data['rapport'] ?? null), 'Feuille validée.')),
+            Action::make('rouvrir')
+                ->label('Rouvrir la feuille')
+                ->icon(Heroicon::OutlinedLockOpen)
+                ->color('gray')
+                ->visible(fn (): bool => $this->peutValider() && FeuilleDeMatch::estValidee($this->record))
+                ->modalSubmitActionLabel('Rouvrir')
+                ->schema([TextInput::make('motif')->label('Motif de la réouverture')->required()->minLength(5)->maxLength(250)])
+                ->action(fn (array $data, Action $action) => $this->appliquer(fn () => FeuilleDeMatch::rouvrir($this->record, $data['motif']), 'Feuille rouverte.', $action)),
+            Action::make('matchs')
+                ->label('Tous les matchs')
+                ->icon(Heroicon::OutlinedArrowLeft)
+                ->color('gray')
+                ->url(fn (): string => RencontreResource::getUrl('index')),
+        ];
+    }
+
+    public function content(Schema $schema): Schema
+    {
+        $rencontre = $this->record;
+        $saisies = $this->saisies();
+
+        return $schema->components([
+            ...$this->bandeau(),
+            Section::make('Déroulé')
+                ->key('deroule')
+                ->compact()
+                ->schema($saisies->isEmpty()
+                    ? [Text::make($rencontre->statut->aCommence() ? 'Aucun but ni carton pour l’instant.' : 'Buts et cartons se saisissent après le coup d’envoi.')->color('gray')]
+                    : $saisies->map(fn (But|Carton $saisie): Component => $this->ligneDeSaisie($saisie))->all()),
+            Section::make('Journal')
+                ->key('journal')
+                ->collapsible()
+                ->collapsed()
+                ->compact()
+                ->schema(($journal = $rencontre->evenements()->with(['auteur', 'joueur'])->latest('id')->get())->isEmpty()
+                    ? [Text::make('Rien pour l’instant.')->color('gray')]
+                    : $journal->map(fn (EvenementRencontre $evenement): Component => Text::make(
+                        $evenement->created_at->format('d/m H:i').' · '.$evenement->libelle()
+                        .($evenement->details ? ' · '.$evenement->details : '')
+                        .($evenement->motif ? ' (motif : '.$evenement->motif.')' : '')
+                        .($evenement->auteur ? ' · '.$evenement->auteur->name : ''),
+                    ))->all()),
+        ]);
+    }
+
+    /**
+     * @return list<Component>
+     */
+    private function bandeau(): array
+    {
+        $rencontre = $this->record;
+
+        if ($rencontre->forfait) {
+            return [Callout::make($rencontre->texteForfait())->description('Le match est perdu par forfait : pas de feuille de match à remplir.')->warning()];
+        }
+
+        if (FeuilleDeMatch::estValidee($rencontre)) {
+            return [Callout::make('Feuille validée le '.$rencontre->feuille_validee_at->format('d/m/Y à H\hi'))
+                ->description($rencontre->rapport ? 'Rapport : '.$rencontre->rapport : 'Une correction demande de rouvrir la feuille, avec un motif.')
+                ->success()];
+        }
+
+        if (! $rencontre->est_publie) {
+            return [Callout::make('Ce match fait partie d’un tableau en brouillon : il se jouera une fois le tableau publié.')->info()];
+        }
+
+        return [];
+    }
+
+    /**
+     * Buts et cartons en vigueur, dans l'ordre du match.
+     *
+     * @return Collection<int, But|Carton>
+     */
+    private function saisies(): Collection
+    {
+        return $this->record->buts()->with('joueur')->get()
+            ->concat($this->record->cartons()->with('joueur')->get())
+            ->sortBy(fn (But|Carton $saisie): array => [$saisie->minute ?? 999, $saisie->created_at->timestamp])
+            ->values();
+    }
+
+    private function ligneDeSaisie(But|Carton $saisie): Component
+    {
+        $rencontre = $this->record;
+        $estBut = $saisie instanceof But;
+        $equipe = (int) $saisie->equipe_id === (int) $rencontre->equipe_domicile_id ? $rencontre->equipeDomicile : $rencontre->equipeExterieur;
+        $libelle = $estBut
+            ? ($saisie->type === TypeBut::Normal ? 'But' : $saisie->type->getLabel())
+            : $saisie->type->getLabel();
+        $cle = ($estBut ? 'but' : 'carton').$saisie->id;
+
+        return Flex::make([
+            Text::make(($saisie->minute !== null ? $saisie->minute.'’ · ' : '').$libelle.' · '.$saisie->joueur->nomComplet().' ('.$equipe->nom.')'
+                .($saisie instanceof Carton && $saisie->raison ? ' · '.$saisie->raison : ''))
+                ->color($estBut ? null : $saisie->type->getColor()),
+            Actions::make([
+                Action::make('annuler'.$cle)
+                    ->label('Annuler')
+                    ->tooltip('Annuler cette saisie')
+                    ->iconButton()
+                    ->icon(Heroicon::OutlinedXMark)
+                    ->color('gray')
+                    ->visible(fn (): bool => $this->peutSaisir())
+                    ->modalHeading('Annuler : '.mb_strtolower($libelle).' de '.$saisie->joueur->nomComplet())
+                    ->schema([
+                        TextInput::make('motif')->label('Motif')->maxLength(250)
+                            ->required($rencontre->statut === StatutRencontre::Termine)
+                            ->placeholder('Erreur de saisie'),
+                    ])
+                    ->modalSubmitActionLabel('Annuler la saisie')
+                    ->action(fn (array $data, Action $action) => $this->appliquer(fn () => FeuilleDeMatch::annuler($saisie, $data['motif'] ?? null), 'Saisie annulée.', $action)),
+            ])->key($cle)->grow(false),
+        ])->verticallyAlignCenter();
+    }
+
+    private function choixDuJoueur(): Select
+    {
+        return Select::make('joueur')->label('Joueur')->required()->searchable()
+            ->options(fn (): array => FeuilleDeMatch::joueursDuMatch($this->record))
+            ->helperText('Joueurs actifs des deux effectifs.');
+    }
+
+    private function champMinute(): TextInput
+    {
+        return TextInput::make('minute')->label('Minute (facultatif)')->integer()->minValue(0)->maxValue(FeuilleDeMatch::MINUTE_MAX)->suffix('’');
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function minute(array $data): ?int
+    {
+        return filled($data['minute'] ?? null) ? (int) $data['minute'] : null;
+    }
+
+    private function peutSaisir(): bool
+    {
+        return FeuilleDeMatch::peutSaisir(Filament::auth()->user(), $this->record) && ! FeuilleDeMatch::estValidee($this->record);
+    }
+
+    private function peutSaisirEnJeu(): bool
+    {
+        return $this->peutSaisir() && $this->record->statut->aCommence() && ! $this->record->forfait;
+    }
+
+    private function peutValider(): bool
+    {
+        return FeuilleDeMatch::peutValider(Filament::auth()->user(), $this->record);
+    }
+
+    private function appliquer(callable $traitement, string $succes, ?Action $fenetre = null): void
+    {
+        abort_unless(Filament::auth()->user()?->can('update', $this->record), 403);
+
+        try {
+            $traitement();
+        } catch (RegleTournoiEnfreinte $exception) {
+            Notification::make()->danger()->title($exception->getMessage())->send();
+            $fenetre?->halt();
+
+            return;
+        }
+
+        $this->record->refresh();
+        unset($this->cachedSchemas['content']);
+        Notification::make()->success()->title($succes)->send();
+    }
+}

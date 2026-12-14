@@ -9,7 +9,9 @@ use App\Filament\Equipe\Pages\MonEspace;
 use App\Models\Poule;
 use App\Models\Tournoi;
 use App\Support\OrganisationCourante;
+use App\Support\Tournois\Barrages;
 use App\Support\Tournois\Classement;
+use App\Support\Tournois\FeuilleDeMatch;
 use App\Support\Tournois\ParcoursPrevu;
 use App\Support\Tournois\PhaseFinale;
 use App\Support\Tournois\Regles;
@@ -54,6 +56,8 @@ class EspacePublicController extends Controller
                 ? $tournoi->poules()->get()->mapWithKeys(fn (Poule $poule): array => [$poule->id => Classement::dePoule($poule)])
                 : collect(),
             'tableau' => PhaseFinale::tours($tournoi, publiesSeulement: true),
+            'barrages' => Barrages::liste($tournoi),
+            'buteurs' => FeuilleDeMatch::meilleursButeurs($tournoi),
             'rencontres' => $tournoi->rencontres()->dePoule()->with(['equipeDomicile', 'equipeExterieur', 'poule'])
                 ->orderBy('journee')->orderBy('numero')->get()->groupBy('journee'),
         ]);

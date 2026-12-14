@@ -13,7 +13,7 @@ use App\Models\Poule;
 final class Classement
 {
     /**
-     * @return list<array{rang: int, equipe: Equipe, joues: int, victoires: int, nuls: int, defaites: int, points: int, buts_marques: int, buts_encaisses: int, difference_buts: int, explication: ?string}>
+     * @return list<array{rang: int, equipe: Equipe, joues: int, victoires: int, nuls: int, defaites: int, points: int, buts_marques: int, buts_encaisses: int, difference_buts: int, cartons_jaunes: int, cartons_rouges: int, fair_play: int, explication: ?string}>
      */
     public static function dePoule(Poule $poule): array
     {
@@ -40,6 +40,7 @@ final class Classement
 
             $lignes[] = ['rang' => $i + 1, 'equipe' => $equipes[$id], ...array_intersect_key($stats->equipes[$id], array_flip([
                 'joues', 'victoires', 'nuls', 'defaites', 'points', 'buts_marques', 'buts_encaisses', 'difference_buts',
+                'cartons_jaunes', 'cartons_rouges', 'fair_play',
             ])), 'explication' => $explication];
         }
 
