@@ -50,7 +50,19 @@
         <p><a href="{{ $lienInscription }}">Inscrire une équipe</a></p>
     @endif
 
-    @if ($equipesInscrites->isNotEmpty())
+    @if ($poules->isNotEmpty())
+        <h2>Poules</h2>
+        @foreach ($poules as $poule)
+            <h3>{{ $poule->nom }}</h3>
+            <ul>
+                @forelse ($poule->equipes as $equipe)
+                    <li>{{ $equipe->nom }}</li>
+                @empty
+                    <li>Aucune équipe</li>
+                @endforelse
+            </ul>
+        @endforeach
+    @elseif ($equipesInscrites->isNotEmpty())
         <h2>Équipes inscrites</h2>
         <ul>
             @foreach ($equipesInscrites as $equipe)

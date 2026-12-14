@@ -56,6 +56,14 @@ class Equipe extends Model
     }
 
     /**
+     * @return BelongsTo<Poule, $this>
+     */
+    public function poule(): BelongsTo
+    {
+        return $this->belongsTo(Poule::class);
+    }
+
+    /**
      * @return HasMany<Joueur, $this>
      */
     public function joueurs(): HasMany
@@ -102,6 +110,13 @@ class Equipe extends Model
         $this->statut = $nouveau;
         $this->motif_refus = $nouveau === StatutEquipe::Refusee ? $motif : null;
         $this->decision_at = $nouveau === StatutEquipe::EnAttente ? null : now();
+
+        // Une équipe qui n'est plus inscrite quitte sa poule ; une équipe disqualifiée en cours de tournoi y reste
+        // (ses matchs joués comptent toujours).
+        if ($nouveau !== StatutEquipe::Inscrite && ! ($nouveau === StatutEquipe::Disqualifiee && $this->tournoi->statut === StatutTournoi::EnCours)) {
+            $this->poule_id = null;
+        }
+
         $this->save();
     }
 

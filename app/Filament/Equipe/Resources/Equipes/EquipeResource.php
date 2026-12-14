@@ -106,6 +106,7 @@ class EquipeResource extends Resource
                 TextEntry::make('tournoi.nom')->label('Tournoi'),
                 TextEntry::make('statut')->label('Inscription')->badge(),
                 TextEntry::make('motif_refus')->label('Motif du refus')->visible(fn (Equipe $record): bool => filled($record->motif_refus)),
+                TextEntry::make('poule.nom')->label('Poule')->placeholder('Tirage pas encore fait'),
                 TextEntry::make('ville')->label('Ville ou quartier')->placeholder('-'),
                 TextEntry::make('entraineur')->label('Entraîneur')->placeholder('-'),
                 TextEntry::make('telephone')->label('Téléphone du président'),
