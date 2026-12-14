@@ -6,6 +6,7 @@ use App\Enums\StatutTournoi;
 use App\Filament\Equipe\Resources\Equipes\Pages\CreateEquipe;
 use App\Filament\Equipe\Resources\Equipes\Pages\ListEquipes;
 use App\Filament\Equipe\Resources\Equipes\Pages\ViewEquipe;
+use App\Filament\Equipe\Resources\Equipes\RelationManagers\JoueursRelationManager;
 use App\Models\Equipe;
 use App\Models\Tournoi;
 use BackedEnum;
@@ -106,6 +107,7 @@ class EquipeResource extends Resource
                 TextEntry::make('statut')->label('Inscription')->badge(),
                 TextEntry::make('motif_refus')->label('Motif du refus')->visible(fn (Equipe $record): bool => filled($record->motif_refus)),
                 TextEntry::make('ville')->label('Ville ou quartier')->placeholder('-'),
+                TextEntry::make('entraineur')->label('Entraîneur')->placeholder('-'),
                 TextEntry::make('telephone')->label('Téléphone du président'),
                 TextEntry::make('created_at')->label('Envoyée le')->dateTime('d/m/Y à H:i'),
             ]);
@@ -151,6 +153,13 @@ class EquipeResource extends Resource
             'Places restantes : '.$tournoi->placesRestantes(),
             $montant > 0 ? 'L’organisation confirme l’inscription après réception du paiement.' : null,
         ])->filter()->implode(' · ');
+    }
+
+    public static function getRelations(): array
+    {
+        return [
+            JoueursRelationManager::class,
+        ];
     }
 
     public static function getPages(): array
