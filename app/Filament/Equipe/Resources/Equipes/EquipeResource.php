@@ -8,6 +8,7 @@ use App\Filament\Equipe\Resources\Equipes\Pages\ListEquipes;
 use App\Filament\Equipe\Resources\Equipes\Pages\ViewEquipe;
 use App\Filament\Equipe\Resources\Equipes\RelationManagers\JoueursRelationManager;
 use App\Models\Equipe;
+use App\Models\Rencontre;
 use App\Models\Tournoi;
 use BackedEnum;
 use Closure;
@@ -111,6 +112,12 @@ class EquipeResource extends Resource
                 TextEntry::make('entraineur')->label('Entraîneur')->placeholder('-'),
                 TextEntry::make('telephone')->label('Téléphone du président'),
                 TextEntry::make('created_at')->label('Envoyée le')->dateTime('d/m/Y à H:i'),
+                TextEntry::make('matchs')->label('Matchs')
+                    ->columnSpanFull()
+                    ->visible(fn (Equipe $record): bool => $record->aDesMatchs())
+                    ->state(fn (Equipe $record): array => static::matchsDe($record))
+                    ->listWithLineBreaks()
+                    ->bulleted(),
             ]);
     }
 
@@ -154,6 +161,26 @@ class EquipeResource extends Resource
             'Places restantes : '.$tournoi->placesRestantes(),
             $montant > 0 ? 'L’organisation confirme l’inscription après réception du paiement.' : null,
         ])->filter()->implode(' · ');
+    }
+
+    /**
+     * Matchs de l'équipe, journée par journée : adversaire, score ou date.
+     *
+     * @return list<string>
+     */
+    public static function matchsDe(Equipe $equipe): array
+    {
+        return Rencontre::query()
+            ->with(['equipeDomicile', 'equipeExterieur'])
+            ->where(fn ($query) => $query->where('equipe_domicile_id', $equipe->id)->orWhere('equipe_exterieur_id', $equipe->id))
+            ->orderBy('journee')->orderBy('numero')
+            ->get()
+            ->map(fn (Rencontre $rencontre): string => ($rencontre->journee ? 'J'.$rencontre->journee.' · ' : '')
+                .$rencontre->equipeDomicile->nom.' '.($rencontre->score() ?? 'contre').' '.$rencontre->equipeExterieur->nom
+                .' · '.($rencontre->texteForfait() ?? ($rencontre->statut->aCommence() || ! $rencontre->date_heure
+                    ? $rencontre->statut->getLabel()
+                    : $rencontre->date_heure->translatedFormat('D j M à H\hi').($rencontre->terrain ? ', '.$rencontre->terrain : ''))))
+            ->all();
     }
 
     public static function getRelations(): array

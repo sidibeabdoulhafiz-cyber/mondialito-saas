@@ -46,6 +46,14 @@ class Poule extends Model
     }
 
     /**
+     * @return HasMany<Rencontre, $this>
+     */
+    public function rencontres(): HasMany
+    {
+        return $this->hasMany(Rencontre::class)->orderBy('journee')->orderBy('numero');
+    }
+
+    /**
      * Lettre de la poule (« A » pour « Poule A »).
      */
     public function lettre(): string

@@ -105,6 +105,7 @@ class Tournoi extends Model
             'tirage_at' => 'datetime',
             'tirage_rappel_auto' => 'boolean',
             'tirage_poules' => 'array',
+            'ordre_tirage' => 'array',
             'est_epingle' => 'boolean',
             'mis_en_avant' => 'boolean',
             'ouvert_at' => 'datetime',
@@ -158,6 +159,14 @@ class Tournoi extends Model
     public function poules(): HasMany
     {
         return $this->hasMany(Poule::class)->orderBy('ordre');
+    }
+
+    /**
+     * @return HasMany<Rencontre, $this>
+     */
+    public function rencontres(): HasMany
+    {
+        return $this->hasMany(Rencontre::class);
     }
 
     /**

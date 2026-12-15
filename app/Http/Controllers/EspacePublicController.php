@@ -6,8 +6,10 @@ use App\Enums\FormatTournoi;
 use App\Enums\StatutEquipe;
 use App\Enums\StatutTournoi;
 use App\Filament\Equipe\Pages\MonEspace;
+use App\Models\Poule;
 use App\Models\Tournoi;
 use App\Support\OrganisationCourante;
+use App\Support\Tournois\Classement;
 use App\Support\Tournois\ParcoursPrevu;
 use App\Support\Tournois\Regles;
 use App\Support\Tournois\SchemaTournoi;
@@ -47,6 +49,11 @@ class EspacePublicController extends Controller
             'equipesInscrites' => $tournoi->equipes()->where('statut', StatutEquipe::Inscrite)->orderBy('nom')->get(),
             // Les poules ne sont publiées qu'une fois le tirage fait.
             'poules' => $tournoi->tirageFait() ? $tournoi->poules()->with('equipes')->get() : collect(),
+            'classements' => $tournoi->rencontres()->dePoule()->exists()
+                ? $tournoi->poules()->get()->mapWithKeys(fn (Poule $poule): array => [$poule->id => Classement::dePoule($poule)])
+                : collect(),
+            'rencontres' => $tournoi->rencontres()->with(['equipeDomicile', 'equipeExterieur', 'poule'])
+                ->orderBy('journee')->orderBy('numero')->get()->groupBy('journee'),
         ]);
     }
 

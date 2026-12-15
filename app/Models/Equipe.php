@@ -107,17 +107,30 @@ class Equipe extends Model
             throw new RegleTournoiEnfreinte('Le tournoi est complet : '.$this->tournoi->max_equipes.' équipes au maximum.');
         }
 
+        $aDesMatchs = $this->aDesMatchs();
+
+        if ($aDesMatchs && in_array($nouveau, [StatutEquipe::Refusee, StatutEquipe::EnAttente], true)) {
+            throw new RegleTournoiEnfreinte('L’équipe a déjà des matchs au calendrier : disqualifiez-la, ou supprimez d’abord les matchs de poule.');
+        }
+
         $this->statut = $nouveau;
         $this->motif_refus = $nouveau === StatutEquipe::Refusee ? $motif : null;
         $this->decision_at = $nouveau === StatutEquipe::EnAttente ? null : now();
 
-        // Une équipe qui n'est plus inscrite quitte sa poule ; une équipe disqualifiée en cours de tournoi y reste
+        // Une équipe qui n'est plus inscrite quitte sa poule ; une équipe disqualifiée qui a des matchs y reste
         // (ses matchs joués comptent toujours).
-        if ($nouveau !== StatutEquipe::Inscrite && ! ($nouveau === StatutEquipe::Disqualifiee && $this->tournoi->statut === StatutTournoi::EnCours)) {
+        if ($nouveau !== StatutEquipe::Inscrite && ! $aDesMatchs) {
             $this->poule_id = null;
         }
 
         $this->save();
+    }
+
+    public function aDesMatchs(): bool
+    {
+        return Rencontre::query()
+            ->where(fn ($query) => $query->where('equipe_domicile_id', $this->getKey())->orWhere('equipe_exterieur_id', $this->getKey()))
+            ->exists();
     }
 
     /**
