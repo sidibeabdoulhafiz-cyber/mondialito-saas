@@ -50,6 +50,31 @@
         <p><a href="{{ $lienInscription }}">Inscrire une équipe</a></p>
     @endif
 
+    @if ($tournoi->champion)
+        <p><strong>Champion : {{ $tournoi->champion->nom }}</strong></p>
+    @endif
+
+    @if ($tableau->isNotEmpty())
+        <h2>Tableau final</h2>
+        @foreach ($tableau as $matchs)
+            <h3>{{ \App\Support\Tournois\PhaseFinale::nomDuTour($matchs) }}</h3>
+            <ul>
+                @foreach ($matchs as $rencontre)
+                    <li>
+                        @if ($rencontre->est_petite_finale)Match pour la 3e place · @endif
+                        {{ $rencontre->equipeDomicile->nom }}
+                        <strong>{{ $rencontre->score() ?? 'contre' }}</strong>
+                        {{ $rencontre->equipeExterieur->nom }}
+                        · {{ $rencontre->texteForfait() ?? $rencontre->statut->getLabel() }}
+                        @if ($rencontre->date_heure && ! $rencontre->statut->aCommence())
+                            · {{ $rencontre->date_heure->translatedFormat('l j F à H\hi') }}@if ($rencontre->terrain), {{ $rencontre->terrain }}@endif
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+        @endforeach
+    @endif
+
     @if ($poules->isNotEmpty())
         <h2>Poules</h2>
         @foreach ($poules as $poule)
@@ -94,7 +119,7 @@
     @endif
 
     @if ($rencontres->isNotEmpty())
-        <h2>Matchs</h2>
+        <h2>Matchs de poule</h2>
         @foreach ($rencontres as $journee => $matchs)
             <h3>Journée {{ $journee }}</h3>
             <ul>

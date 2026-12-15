@@ -19,6 +19,7 @@ use App\Support\OrganisationCourante;
 use App\Support\Tournois\Etapes;
 use App\Support\Tournois\MatchsDePoule;
 use App\Support\Tournois\Poules;
+use App\Support\Tournois\Resultats;
 use App\Support\Tournois\TableauPersonnalise;
 use Illuminate\Database\Seeder;
 use RuntimeException;
@@ -156,7 +157,7 @@ class DatabaseSeeder extends Seeder
     }
 
     /**
-     * Coupe des quartiers : 12 équipes inscrites, 1 à valider, 4 poules tirées et leurs matchs ; Challenge de Pâques : l'équipe du président de démo et son effectif.
+     * Coupe des quartiers (en cours) : 12 équipes inscrites, 1 à valider, 4 poules tirées et leurs matchs joués ; Challenge de Pâques : l'équipe du président de démo et son effectif.
      */
     private function equipes(User $president): void
     {
@@ -174,10 +175,16 @@ class DatabaseSeeder extends Seeder
 
         Equipe::factory()->create(['tournoi_id' => $coupe->id, 'nom' => 'Étoile de Broukro', 'ville' => 'Broukro']);
 
-        // Poules tirées et matchs créés : démarrez le tournoi pour saisir les résultats.
+        // Poules tirées, tournoi en cours et matchs de poule joués : la phase finale est prête à être préparée.
         Poules::creer($coupe, Poules::nombreConseille($coupe));
         Poules::tirer($coupe, User::query()->where('email', 'organisateur@mondialito.test')->sole());
         MatchsDePoule::generer($coupe);
+        $coupe->changerStatut(StatutTournoi::EnCours);
+
+        $scores = [[2, 0], [1, 1], [3, 1], [0, 1], [2, 2], [4, 0], [1, 0], [0, 0], [2, 1], [1, 3], [0, 2], [3, 0]];
+        foreach ($coupe->rencontres()->orderBy('numero')->get() as $i => $rencontre) {
+            Resultats::enregistrerScore($rencontre, ...[...$scores[$i % count($scores)], true]);
+        }
 
         $challenge = Tournoi::query()->where('slug', 'challenge-de-paques')->sole();
         $lions = $challenge->inscrireUneEquipe($president, ['nom' => 'Lions de Toumodi', 'ville' => 'Toumodi', 'telephone' => '07 01 02 03 04']);

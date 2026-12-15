@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
@@ -106,6 +107,7 @@ class Tournoi extends Model
             'tirage_rappel_auto' => 'boolean',
             'tirage_poules' => 'array',
             'ordre_tirage' => 'array',
+            'qualification' => 'array',
             'est_epingle' => 'boolean',
             'mis_en_avant' => 'boolean',
             'ouvert_at' => 'datetime',
@@ -167,6 +169,14 @@ class Tournoi extends Model
     public function rencontres(): HasMany
     {
         return $this->hasMany(Rencontre::class);
+    }
+
+    /**
+     * @return BelongsTo<Equipe, $this>
+     */
+    public function champion(): BelongsTo
+    {
+        return $this->belongsTo(Equipe::class, 'champion_id');
     }
 
     /**

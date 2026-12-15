@@ -23,6 +23,9 @@ class Rencontre extends Model
 
     public const PHASE_GROUPES = 'groupes';
 
+    /** Tableau final : les tours (1 = premier tour) se suivent jusqu'à la finale. */
+    public const PHASE_TABLEAU = 'tableau';
+
     /** @var array<string, mixed> */
     protected $attributes = [
         'statut' => 'planifie',
@@ -53,6 +56,12 @@ class Rencontre extends Model
             'score_domicile' => 'integer',
             'score_exterieur' => 'integer',
             'journee' => 'integer',
+            'tour' => 'integer',
+            'ordre' => 'integer',
+            'tab_domicile' => 'integer',
+            'tab_exterieur' => 'integer',
+            'est_petite_finale' => 'boolean',
+            'est_publie' => 'boolean',
         ];
     }
 
@@ -97,6 +106,60 @@ class Rencontre extends Model
     }
 
     /**
+     * @param  Builder<Rencontre>  $query
+     */
+    public function scopeDuTableau(Builder $query): void
+    {
+        $query->where('phase', self::PHASE_TABLEAU);
+    }
+
+    /**
+     * Matchs visibles du public : les matchs d'un tableau en brouillon ne le sont pas.
+     *
+     * @param  Builder<Rencontre>  $query
+     */
+    public function scopePublies(Builder $query): void
+    {
+        $query->where('est_publie', true);
+    }
+
+    public function estDuTableau(): bool
+    {
+        return $this->phase === self::PHASE_TABLEAU;
+    }
+
+    /**
+     * Un match du tableau doit avoir un vainqueur : un nul se tranche aux tirs au but (ou par l'organisation).
+     */
+    public function exigeVainqueur(): bool
+    {
+        return $this->estDuTableau();
+    }
+
+    /**
+     * « Poule A », « Quart de finale », « Finale », « Match pour la 3e place ».
+     */
+    public function libellePhase(): string
+    {
+        if (! $this->estDuTableau()) {
+            return $this->poule?->nom ?? 'Match';
+        }
+
+        if ($this->est_petite_finale) {
+            return 'Match pour la 3e place';
+        }
+
+        return match (true) {
+            $this->numero === 'Finale' => 'Finale',
+            str_starts_with($this->numero, 'DF') => 'Demi-finale',
+            str_starts_with($this->numero, 'QF') => 'Quart de finale',
+            str_starts_with($this->numero, 'HF') => 'Huitième de finale',
+            str_starts_with($this->numero, 'SF') => 'Seizième de finale',
+            default => 'Tableau final',
+        };
+    }
+
+    /**
      * Matchs qui comptent au classement : en cours ou terminés, avec un score.
      *
      * @param  Builder<Rencontre>  $query
@@ -115,9 +178,34 @@ class Rencontre extends Model
 
     public function score(): ?string
     {
-        return $this->score_domicile === null || $this->score_exterieur === null
-            ? null
-            : $this->score_domicile.' – '.$this->score_exterieur;
+        if ($this->score_domicile === null || $this->score_exterieur === null) {
+            return null;
+        }
+
+        $tirs = $this->tab_domicile !== null && $this->tab_exterieur !== null
+            ? ' (tab '.$this->tab_domicile.'-'.$this->tab_exterieur.')'
+            : '';
+
+        return $this->score_domicile.' – '.$this->score_exterieur.$tirs;
+    }
+
+    /**
+     * @return BelongsTo<Equipe, $this>
+     */
+    public function vainqueurDesigne(): BelongsTo
+    {
+        return $this->belongsTo(Equipe::class, 'vainqueur_designe_id');
+    }
+
+    public function perdantId(): ?int
+    {
+        $vainqueur = $this->vainqueurId();
+
+        if ($vainqueur === null) {
+            return null;
+        }
+
+        return $vainqueur === (int) $this->equipe_domicile_id ? (int) $this->equipe_exterieur_id : (int) $this->equipe_domicile_id;
     }
 
     /**
@@ -129,6 +217,10 @@ class Rencontre extends Model
             return null;
         }
 
+        if ($this->vainqueur_designe_id) {
+            return (int) $this->vainqueur_designe_id;
+        }
+
         if ($this->forfait === 'double') {
             return $this->forfait_vainqueur_id ? (int) $this->forfait_vainqueur_id : null;
         }
@@ -136,7 +228,9 @@ class Rencontre extends Model
         return match ($this->score_domicile <=> $this->score_exterieur) {
             1 => (int) $this->equipe_domicile_id,
             -1 => (int) $this->equipe_exterieur_id,
-            default => null,
+            default => $this->exigeVainqueur() && $this->tab_domicile !== null && $this->tab_exterieur !== null && $this->tab_domicile !== $this->tab_exterieur
+                ? (int) ($this->tab_domicile > $this->tab_exterieur ? $this->equipe_domicile_id : $this->equipe_exterieur_id)
+                : null,
         };
     }
 

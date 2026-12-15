@@ -173,9 +173,10 @@ class EquipeResource extends Resource
         return Rencontre::query()
             ->with(['equipeDomicile', 'equipeExterieur'])
             ->where(fn ($query) => $query->where('equipe_domicile_id', $equipe->id)->orWhere('equipe_exterieur_id', $equipe->id))
-            ->orderBy('journee')->orderBy('numero')
+            ->publies()
+            ->orderByRaw('case when tour is null then 0 else 1 end')->orderBy('journee')->orderBy('tour')->orderBy('numero')
             ->get()
-            ->map(fn (Rencontre $rencontre): string => ($rencontre->journee ? 'J'.$rencontre->journee.' · ' : '')
+            ->map(fn (Rencontre $rencontre): string => ($rencontre->estDuTableau() ? $rencontre->libellePhase().' · ' : ($rencontre->journee ? 'J'.$rencontre->journee.' · ' : ''))
                 .$rencontre->equipeDomicile->nom.' '.($rencontre->score() ?? 'contre').' '.$rencontre->equipeExterieur->nom
                 .' · '.($rencontre->texteForfait() ?? ($rencontre->statut->aCommence() || ! $rencontre->date_heure
                     ? $rencontre->statut->getLabel()
