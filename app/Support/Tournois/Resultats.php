@@ -6,6 +6,8 @@ use App\Enums\RoleOrganisation;
 use App\Enums\StatutRencontre;
 use App\Enums\StatutTournoi;
 use App\Exceptions\RegleTournoiEnfreinte;
+use App\Models\Arbitre;
+use App\Models\EvenementRencontre;
 use App\Models\Rencontre;
 use App\Models\User;
 
@@ -25,12 +27,25 @@ class Resultats
         return ($role?->peutAdministrer() ?? false) || $role === RoleOrganisation::GestionnaireMatch;
     }
 
-    public static function programmer(Rencontre $rencontre, mixed $dateHeure, ?string $terrain): void
+    /**
+     * Date, terrain et, si donné, arbitre (false : on ne touche pas à l'arbitre).
+     *
+     * @throws RegleTournoiEnfreinte
+     */
+    public static function programmer(Rencontre $rencontre, mixed $dateHeure, ?string $terrain, int|false|null $arbitreId = false): void
     {
         self::verifierTournoiOuvert($rencontre);
-        self::verifierTableauModifiable($rencontre, horaireSeulement: true);
+        self::verifierPhaseModifiable($rencontre, horaireSeulement: true);
 
         $rencontre->fill(['date_heure' => $dateHeure, 'terrain' => filled($terrain) ? trim($terrain) : null]);
+
+        if ($arbitreId !== false) {
+            if ($arbitreId !== null && ! Arbitre::query()->actifs()->whereKey($arbitreId)->exists()) {
+                throw new RegleTournoiEnfreinte('Choisissez un arbitre disponible de l’organisation.');
+            }
+
+            $rencontre->arbitre_id = $arbitreId;
+        }
 
         if ($rencontre->statut === StatutRencontre::Reporte) {
             $rencontre->statut = StatutRencontre::Planifie;
@@ -48,13 +63,14 @@ class Resultats
     public static function demarrer(Rencontre $rencontre): void
     {
         self::verifierTournoiEnCours($rencontre);
-        self::verifierTableauModifiable($rencontre);
+        self::verifierPhaseModifiable($rencontre);
 
         if (! in_array($rencontre->statut, [StatutRencontre::Planifie, StatutRencontre::Reporte], true)) {
             throw new RegleTournoiEnfreinte('Ce match ne peut pas commencer : il est '.mb_strtolower($rencontre->statut->getLabel()).'.');
         }
 
         $rencontre->forceFill(['statut' => StatutRencontre::EnCours, 'score_domicile' => 0, 'score_exterieur' => 0])->save();
+        EvenementRencontre::noter($rencontre, 'debut');
     }
 
     /**
@@ -65,7 +81,7 @@ class Resultats
     public static function enregistrerScore(Rencontre $rencontre, int $domicile, int $exterieur, bool $terminer, ?int $tabDomicile = null, ?int $tabExterieur = null): void
     {
         self::verifierTournoiEnCours($rencontre);
-        self::verifierTableauModifiable($rencontre);
+        self::verifierPhaseModifiable($rencontre);
 
         if ($rencontre->statut === StatutRencontre::Annule || $rencontre->forfait) {
             throw new RegleTournoiEnfreinte('Ce match est '.($rencontre->forfait ? 'perdu par forfait : annulez d’abord le forfait.' : 'annulé.'));
@@ -75,7 +91,14 @@ class Resultats
             throw new RegleTournoiEnfreinte('Un score va de 0 à 99.');
         }
 
-        $fin = $terminer || $rencontre->statut === StatutRencontre::Termine;
+        $buts = FeuilleDeMatch::scoreDesButs($rencontre);
+
+        if ($buts !== null && $buts !== [$domicile, $exterieur]) {
+            throw new RegleTournoiEnfreinte('Le score suit la feuille de match ('.$buts[0].' – '.$buts[1].') : corrigez les buts.');
+        }
+
+        $dejaTermine = $rencontre->statut === StatutRencontre::Termine;
+        $fin = $terminer || $dejaTermine;
         $tirs = $rencontre->exigeVainqueur() && $domicile === $exterieur && $tabDomicile !== null && $tabExterieur !== null;
 
         if ($fin && $rencontre->exigeVainqueur() && $domicile === $exterieur && ! $rencontre->vainqueur_designe_id) {
@@ -96,6 +119,10 @@ class Resultats
             'vainqueur_designe_id' => $domicile === $exterieur ? $rencontre->vainqueur_designe_id : null,
             'statut' => $fin ? StatutRencontre::Termine : StatutRencontre::EnCours,
         ])->save();
+
+        if ($fin && ! $dejaTermine) {
+            EvenementRencontre::noter($rencontre, 'fin', ['details' => $rencontre->score()]);
+        }
     }
 
     /**
@@ -106,10 +133,10 @@ class Resultats
     public static function designerVainqueur(Rencontre $rencontre, int $equipeId): void
     {
         self::verifierTournoiEnCours($rencontre);
-        self::verifierTableauModifiable($rencontre);
+        self::verifierPhaseModifiable($rencontre);
 
         if (! $rencontre->exigeVainqueur() || $rencontre->statut !== StatutRencontre::Termine) {
-            throw new RegleTournoiEnfreinte('Seul un match terminé du tableau final peut recevoir un vainqueur désigné.');
+            throw new RegleTournoiEnfreinte('Seul un match terminé du tableau final ou d’un barrage peut recevoir un vainqueur désigné.');
         }
 
         if (! in_array($equipeId, [(int) $rencontre->equipe_domicile_id, (int) $rencontre->equipe_exterieur_id], true)) {
@@ -147,8 +174,10 @@ class Resultats
         self::verifierTournoiOuvert($rencontre);
 
         if ($rencontre->exigeVainqueur()) {
-            throw new RegleTournoiEnfreinte('Un match du tableau final ne s’annule pas : il doit désigner un vainqueur (déclarez un forfait si besoin).');
+            throw new RegleTournoiEnfreinte($rencontre->libellePhase().' : ce match ne s’annule pas, il doit désigner un vainqueur (déclarez un forfait si besoin).');
         }
+
+        self::verifierPhaseModifiable($rencontre);
 
         $rencontre->forceFill([
             'statut' => StatutRencontre::Annule,
@@ -167,7 +196,11 @@ class Resultats
     public static function remettreAVenir(Rencontre $rencontre): void
     {
         self::verifierTournoiOuvert($rencontre);
-        self::verifierTableauModifiable($rencontre);
+        self::verifierPhaseModifiable($rencontre);
+
+        if (FeuilleDeMatch::aDesSaisies($rencontre)) {
+            throw new RegleTournoiEnfreinte('Des buts ou des cartons sont inscrits sur la feuille de match : annulez-les d’abord.');
+        }
 
         $rencontre->forceFill([
             'statut' => StatutRencontre::Planifie,
@@ -180,6 +213,8 @@ class Resultats
             'tab_exterieur' => null,
             'vainqueur_designe_id' => null,
         ])->save();
+
+        EvenementRencontre::noter($rencontre, 'remise');
     }
 
     /**
@@ -191,7 +226,7 @@ class Resultats
     public static function declarerForfait(Rencontre $rencontre, string $qui, ?int $vainqueurId = null): void
     {
         self::verifierTournoiEnCours($rencontre);
-        self::verifierTableauModifiable($rencontre);
+        self::verifierPhaseModifiable($rencontre);
 
         if ($qui === 'double' && ! $vainqueurId && $rencontre->exigeVainqueur()) {
             throw new RegleTournoiEnfreinte('Ce match doit avoir un vainqueur : désignez l’équipe qui se qualifie.');
@@ -221,16 +256,53 @@ class Resultats
             'score_exterieur' => $exterieur,
             'statut' => StatutRencontre::Termine,
         ])->save();
+
+        EvenementRencontre::noter($rencontre, 'forfait', ['details' => $rencontre->texteForfait()]);
     }
 
     /**
-     * Un match du tableau en brouillon attend sa publication ; une fois le tour suivant créé, ses résultats sont figés.
+     * Toute saisie sur un match (score, buts, cartons) : tournoi en cours, phase non figée, feuille non validée.
      *
      * @throws RegleTournoiEnfreinte
      */
-    private static function verifierTableauModifiable(Rencontre $rencontre, bool $horaireSeulement = false): void
+    public static function verifierModifiable(Rencontre $rencontre): void
     {
-        if (! $rencontre->estDuTableau()) {
+        self::verifierTournoiEnCours($rencontre);
+        self::verifierPhaseModifiable($rencontre);
+    }
+
+    /**
+     * Chaque phase fige la précédente : un match de poule ne change plus une fois les barrages ou le tableau créés,
+     * un barrage une fois le tableau préparé. Un match du tableau en brouillon attend sa publication ; une fois le
+     * tour suivant créé, ses résultats sont figés. L'horaire, lui, peut toujours être réglé.
+     *
+     * @throws RegleTournoiEnfreinte
+     */
+    private static function verifierPhaseModifiable(Rencontre $rencontre, bool $horaireSeulement = false): void
+    {
+        if (! $horaireSeulement) {
+            PriseDeMain::verifierLibre($rencontre);
+        }
+
+        $tournoi = $rencontre->tournoi;
+
+        if (! $horaireSeulement && FeuilleDeMatch::estValidee($rencontre)) {
+            throw new RegleTournoiEnfreinte('La feuille de ce match est validée : rouvrez-la pour corriger.');
+        }
+
+        if ($rencontre->estDePoule()) {
+            if (! $horaireSeulement && $tournoi->rencontres()->where('phase', '!=', Rencontre::PHASE_GROUPES)->exists()) {
+                throw new RegleTournoiEnfreinte('La phase finale est commencée (barrages ou tableau) : supprimez-la pour corriger un match de poule.');
+            }
+
+            return;
+        }
+
+        if ($rencontre->estDuBarrage()) {
+            if (! $horaireSeulement && $tournoi->rencontres()->duTableau()->exists()) {
+                throw new RegleTournoiEnfreinte('Le tableau final est préparé : ce barrage ne peut plus changer.');
+            }
+
             return;
         }
 

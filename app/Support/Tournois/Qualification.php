@@ -6,6 +6,7 @@ use App\Enums\ChoixRepechage;
 use App\Enums\StatutRencontre;
 use App\Exceptions\RegleTournoiEnfreinte;
 use App\Models\Poule;
+use App\Models\Rencontre;
 use App\Models\Tournoi;
 use Illuminate\Support\Collection;
 
@@ -14,7 +15,8 @@ use Illuminate\Support\Collection;
  *  1. qualifiés directs : les N premiers de chaque poule ;
  *  2. le tableau est complété à 2, 4, 8, 16 ou 32 places : les places libres vont aux suivants (rang N+1 de chaque
  *     poule, puis N+2…), départagés selon le choix du tournoi, en moyenne par match ;
- *  3. égalité parfaite à la limite : le tirage au sort conservé du tournoi tranche, et c'est expliqué.
+ *  3. égalité parfaite à la limite : le tirage au sort conservé du tournoi tranche, et c'est expliqué ;
+ *  4. choix « barrage » : les places libres reviennent aux vainqueurs des matchs de barrage (voir Barrages).
  */
 final class Qualification
 {
@@ -24,6 +26,64 @@ final class Qualification
      * @throws RegleTournoiEnfreinte
      */
     public static function calculer(Tournoi $tournoi): array
+    {
+        $classements = self::classements($tournoi);
+        $parPoule = (int) $tournoi->qualifies_par_poule;
+
+        $places = [];
+        foreach ($classements as $classement) {
+            foreach (array_slice($classement['lignes'], 0, $parPoule) as $ligne) {
+                $places[] = self::place($classement, $ligne, $ligne['rang'].$classement['poule']->lettre(), 'direct',
+                    self::rang($ligne['rang']).' de la '.$classement['poule']->nom);
+            }
+        }
+
+        $libres = max(0, (int) $tournoi->formatDuTableau()->tailleTableau - count($places));
+
+        if ($libres > 0) {
+            $places = [...$places, ...self::placesLibres($tournoi, $classements, $parPoule, $libres)];
+        }
+
+        if (count($places) < 2) {
+            throw new RegleTournoiEnfreinte('Pas assez de qualifiés pour former un tableau final.');
+        }
+
+        return $places;
+    }
+
+    /**
+     * Places du tableau qui ne reviennent pas aux qualifiés directs.
+     */
+    public static function nombreDePlacesLibres(Tournoi $tournoi): int
+    {
+        if (! $tournoi->format?->aDesPoules()) {
+            return 0;
+        }
+
+        $parPoule = (int) $tournoi->qualifies_par_poule;
+        $directs = $tournoi->poules()->withCount('equipes')->get()->sum(fn (Poule $poule): int => min($parPoule, (int) $poule->equipes_count));
+
+        return max(0, (int) $tournoi->formatDuTableau()->tailleTableau - $directs);
+    }
+
+    /**
+     * Les meilleures équipes classées juste après les qualifiés directs (rang N+1 de chaque poule, puis N+2…).
+     *
+     * @return list<array{0: array<string, mixed>, 1: array<string, mixed>, 2: ?string}>
+     *
+     * @throws RegleTournoiEnfreinte
+     */
+    public static function suivants(Tournoi $tournoi, int $nombre, ChoixRepechage $choix = ChoixRepechage::MeilleursSuivants): array
+    {
+        return self::selectionner($tournoi, self::classements($tournoi), (int) $tournoi->qualifies_par_poule, $nombre, $choix);
+    }
+
+    /**
+     * @return Collection<int, array{poule: Poule, ordre: int, lignes: list<array<string, mixed>>}>
+     *
+     * @throws RegleTournoiEnfreinte
+     */
+    private static function classements(Tournoi $tournoi): Collection
     {
         if (! $tournoi->format?->aDesPoules()) {
             throw new RegleTournoiEnfreinte('Ce tournoi se joue sans poules.');
@@ -41,33 +101,11 @@ final class Qualification
             throw new RegleTournoiEnfreinte('Il reste '.$restants.' match'.($restants > 1 ? 's' : '').' de poule à jouer (ou à annuler) avant de connaître les qualifiés.');
         }
 
-        $format = $tournoi->formatDuTableau();
-        $parPoule = (int) $tournoi->qualifies_par_poule;
-        $classements = $tournoi->poules()->get()->map(fn (Poule $poule, int $ordre): array => [
+        return $tournoi->poules()->get()->map(fn (Poule $poule, int $ordre): array => [
             'poule' => $poule,
             'ordre' => $ordre,
             'lignes' => Classement::dePoule($poule),
         ]);
-
-        $places = [];
-        foreach ($classements as $classement) {
-            foreach (array_slice($classement['lignes'], 0, $parPoule) as $ligne) {
-                $places[] = self::place($classement, $ligne, $ligne['rang'].$classement['poule']->lettre(), 'direct',
-                    ($ligne['rang'] === 1 ? '1er' : $ligne['rang'].'e').' de la '.$classement['poule']->nom);
-            }
-        }
-
-        $libres = max(0, (int) $format->tailleTableau - count($places));
-
-        if ($libres > 0) {
-            $places = [...$places, ...self::placesLibres($tournoi, $classements, $parPoule, $libres)];
-        }
-
-        if (count($places) < 2) {
-            throw new RegleTournoiEnfreinte('Pas assez de qualifiés pour former un tableau final.');
-        }
-
-        return $places;
     }
 
     /**
@@ -81,12 +119,74 @@ final class Qualification
         $choix = $tournoi->choix_repechage ?? ChoixRepechage::MeilleursSuivants;
 
         if ($choix === ChoixRepechage::Barrage) {
-            throw new RegleTournoiEnfreinte('Les places libres de ce tournoi se jouent en barrage : cette étape arrive dans un prochain lot. En attendant, composez le tableau avec le système « libre ».');
+            return self::vainqueursDesBarrages($tournoi, $classements, $libres);
         }
 
+        $places = [];
+
+        foreach (self::selectionner($tournoi, $classements, $parPoule, $libres, $choix) as $i => [$classement, $ligne, $raison]) {
+            $places[] = self::place($classement, $ligne, 'R'.($i + 1), 'repeche',
+                self::rang($ligne['rang']).' de la '.$classement['poule']->nom.', repêché ('.$choix->court().')'.($raison ? ' : '.$raison : ''));
+        }
+
+        return $places;
+    }
+
+    /**
+     * Les vainqueurs des barrages prennent les places libres, dans l'ordre des barrages.
+     *
+     * @param  Collection<int, array{poule: Poule, ordre: int, lignes: list<array<string, mixed>>}>  $classements
+     * @return list<array<string, mixed>>
+     *
+     * @throws RegleTournoiEnfreinte
+     */
+    private static function vainqueursDesBarrages(Tournoi $tournoi, Collection $classements, int $libres): array
+    {
+        $barrages = Barrages::liste($tournoi);
+
+        if ($barrages->isEmpty()) {
+            throw new RegleTournoiEnfreinte('Les places libres se jouent en barrage : créez d’abord les matchs de barrage.');
+        }
+
+        if ($barrages->count() !== $libres) {
+            throw new RegleTournoiEnfreinte('Il faut '.$libres.' barrage'.($libres > 1 ? 's' : '').' pour les places libres : supprimez les barrages et recréez-les.');
+        }
+
+        $sansVainqueur = $barrages->filter(fn (Rencontre $barrage): bool => $barrage->vainqueurId() === null)->count();
+
+        if ($sansVainqueur > 0) {
+            throw new RegleTournoiEnfreinte($sansVainqueur.' barrage'.($sansVainqueur > 1 ? 's' : '').' sans vainqueur : terminez-'.($sansVainqueur > 1 ? 'les' : 'le').' (tirs au but en cas de nul) avant de composer le tableau.');
+        }
+
+        return $barrages->values()->map(function (Rencontre $barrage, int $i) use ($classements): array {
+            $vainqueur = $barrage->vainqueurId();
+            $perdant = $vainqueur === (int) $barrage->equipe_domicile_id ? $barrage->equipeExterieur : $barrage->equipeDomicile;
+
+            foreach ($classements as $classement) {
+                foreach ($classement['lignes'] as $ligne) {
+                    if ((int) $ligne['equipe']->id === $vainqueur) {
+                        return self::place($classement, $ligne, 'R'.($i + 1), 'repeche',
+                            self::rang($ligne['rang']).' de la '.$classement['poule']->nom.', vainqueur du barrage contre '.$perdant->nom);
+                    }
+                }
+            }
+
+            throw new RegleTournoiEnfreinte('Le vainqueur d’un barrage n’est plus dans une poule.');
+        })->all();
+    }
+
+    /**
+     * Rang N+1 de chaque poule d'abord, puis N+2… tant qu'il reste des places ; chaque rang trié selon le choix.
+     *
+     * @param  Collection<int, array{poule: Poule, ordre: int, lignes: list<array<string, mixed>>}>  $classements
+     * @return list<array{0: array<string, mixed>, 1: array<string, mixed>, 2: ?string}>
+     *
+     * @throws RegleTournoiEnfreinte
+     */
+    private static function selectionner(Tournoi $tournoi, Collection $classements, int $parPoule, int $libres, ChoixRepechage $choix): array
+    {
         $retenus = [];
 
-        // Rang N+1 de chaque poule d'abord, puis N+2… tant qu'il reste des places.
         for ($rang = $parPoule + 1; count($retenus) < $libres; $rang++) {
             $candidats = $classements
                 ->map(fn (array $classement): ?array => isset($classement['lignes'][$rang - 1]) ? [$classement, $classement['lignes'][$rang - 1]] : null)
@@ -99,13 +199,12 @@ final class Qualification
 
             $tries = self::trierCandidats($tournoi, $choix, $candidats->all());
 
-            foreach ($tries as $i => [$classement, $ligne, $raison]) {
+            foreach ($tries as $trie) {
                 if (count($retenus) === $libres) {
                     break;
                 }
 
-                $retenus[] = self::place($classement, $ligne, 'R'.(count($retenus) + 1), 'repeche',
-                    ($rang === 1 ? '1er' : $rang.'e').' de la '.$classement['poule']->nom.', repêché ('.$choix->court().')'.($raison ? ' : '.$raison : ''));
+                $retenus[] = $trie;
             }
         }
 
@@ -114,6 +213,11 @@ final class Qualification
         }
 
         return $retenus;
+    }
+
+    private static function rang(int $rang): string
+    {
+        return $rang === 1 ? '1er' : $rang.'e';
     }
 
     /**
@@ -135,7 +239,7 @@ final class Qualification
                 ChoixRepechage::MeilleureAttaque => [$moyenne('buts_marques'), $moyenne('difference_buts'), $moyenne('points')],
                 ChoixRepechage::MeilleureDefense => [-$moyenne('buts_encaisses'), $moyenne('points'), $moyenne('difference_buts')],
                 ChoixRepechage::PlusDeVictoires => [$moyenne('victoires'), $moyenne('difference_buts'), $moyenne('buts_marques')],
-                ChoixRepechage::FairPlay => [$moyenne('points'), $moyenne('difference_buts')],   // cartons : feuille de match à venir
+                ChoixRepechage::FairPlay => [-$moyenne('fair_play'), $moyenne('points'), $moyenne('difference_buts')],
                 default => [],
             };
             $cles[$i][] = -$tirage[(int) $ligne['equipe']->id];

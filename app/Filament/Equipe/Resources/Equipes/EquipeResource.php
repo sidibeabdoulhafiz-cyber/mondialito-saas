@@ -176,7 +176,7 @@ class EquipeResource extends Resource
             ->publies()
             ->orderByRaw('case when tour is null then 0 else 1 end')->orderBy('journee')->orderBy('tour')->orderBy('numero')
             ->get()
-            ->map(fn (Rencontre $rencontre): string => ($rencontre->estDuTableau() ? $rencontre->libellePhase().' · ' : ($rencontre->journee ? 'J'.$rencontre->journee.' · ' : ''))
+            ->map(fn (Rencontre $rencontre): string => (! $rencontre->estDePoule() ? $rencontre->libellePhase().' · ' : ($rencontre->journee ? 'J'.$rencontre->journee.' · ' : ''))
                 .$rencontre->equipeDomicile->nom.' '.($rencontre->score() ?? 'contre').' '.$rencontre->equipeExterieur->nom
                 .' · '.($rencontre->texteForfait() ?? ($rencontre->statut->aCommence() || ! $rencontre->date_heure
                     ? $rencontre->statut->getLabel()

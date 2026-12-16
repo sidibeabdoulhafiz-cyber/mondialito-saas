@@ -277,6 +277,10 @@ final class TournoiForm
                     TextInput::make('bareme_fair_play.jaune_rouge')->label('2e jaune (exclusion)')->integer()->minValue(0)->maxValue(20)->default(Criteres::BAREME_DEFAUT['jaune_rouge'])->suffix('pts'),
                     TextInput::make('bareme_fair_play.rouge')->label('Carton rouge direct')->integer()->minValue(0)->maxValue(20)->default(Criteres::BAREME_DEFAUT['rouge'])->suffix('pts'),
                 ]),
+                Select::make('jaunes_avant_suspension')->label('Suspension au cumul de cartons jaunes')
+                    ->options([2 => 'Après 2 jaunes', 3 => 'Après 3 jaunes', 4 => 'Après 4 jaunes', 5 => 'Après 5 jaunes'])
+                    ->placeholder('Jamais (seule l’exclusion suspend)')->native(false)
+                    ->helperText('Un joueur exclu manque toujours le match suivant de son équipe. Ici, vous pouvez aussi suspendre un match le joueur qui cumule ce nombre de jaunes (puis le double, etc.).'),
                 Repeater::make('regles_phases')->label('Règles particulières par phase (facultatif)')
                     ->schema([
                         Grid::make(['default' => 1, 'sm' => 2])->schema([

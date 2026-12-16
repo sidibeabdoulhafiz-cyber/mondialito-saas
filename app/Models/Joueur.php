@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Joueur de l'effectif d'une équipe, saisi par son président ou par l'organisation.
@@ -54,11 +55,27 @@ class Joueur extends Model
     }
 
     /**
-     * Le joueur a déjà marqué ou reçu un carton : on ne le supprime plus, on le désactive.
-     * Buts et cartons arrivent avec les matchs : d'ici là, aucun joueur n'a d'historique.
+     * @return HasMany<But, $this>
+     */
+    public function buts(): HasMany
+    {
+        return $this->hasMany(But::class);
+    }
+
+    /**
+     * @return HasMany<Carton, $this>
+     */
+    public function cartons(): HasMany
+    {
+        return $this->hasMany(Carton::class);
+    }
+
+    /**
+     * Le joueur figure sur une feuille de match (même une saisie annulée) : on ne le supprime plus, on le désactive.
      */
     public function aUnHistorique(): bool
     {
-        return false;
+        return $this->buts()->withoutGlobalScope('valide')->exists()
+            || $this->cartons()->withoutGlobalScope('valide')->exists();
     }
 }

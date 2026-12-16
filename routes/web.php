@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\EspacePublicController;
+use App\Http\Controllers\FeuilleDeMatchPdfController;
 use App\Http\Middleware\ResoudreOrganisationParSousDomaine;
 use Illuminate\Support\Facades\Route;
 
@@ -15,7 +16,19 @@ Route::domain('{organisation}.'.config('app.domaine'))
         Route::get('/', [EspacePublicController::class, 'accueil'])->name('accueil');
         Route::get('/tournois/{tournoi:slug}', [EspacePublicController::class, 'tournoi'])->name('tournoi');
         Route::get('/tournois/{tournoi:slug}/comment-se-joue', [EspacePublicController::class, 'commentSeJoue'])->name('tournoi.comment-se-joue');
+        Route::get('/licence/{numero}', [EspacePublicController::class, 'licence'])->where('numero', '[A-Za-z0-9\-]{4,30}')
+            ->middleware('throttle:60,1')->name('licence');
     });
+
+// Liste des équipes inscrites d'un tournoi (PDF), pour l'organisation.
+Route::middleware('throttle:20,1')->get('/organisateur/{organisation:slug}/tournois/{tournoi}/equipes-inscrites.pdf', [FeuilleDeMatchPdfController::class, 'equipes'])
+    ->name('tournoi.equipes.pdf');
+
+// Documents imprimables d'un match (PDF), pour l'organisation.
+Route::middleware('throttle:20,1')->prefix('/organisateur/{organisation:slug}/matchs/{rencontre}')->group(function (): void {
+    Route::get('/feuille.pdf', [FeuilleDeMatchPdfController::class, 'feuille'])->name('rencontre.feuille.pdf');
+    Route::get('/fiche-a-cocher.pdf', [FeuilleDeMatchPdfController::class, 'fiche'])->name('rencontre.fiche.pdf');
+});
 
 Route::get('/', function () {
     return view('welcome');

@@ -2,21 +2,33 @@
 
 namespace App\Filament\Organisateur\Resources\Rencontres;
 
+use App\Enums\RoleOrganisation;
 use App\Enums\StatutRencontre;
 use App\Exceptions\RegleTournoiEnfreinte;
+use App\Filament\Organisateur\Resources\Rencontres\Pages\FeuilleDuMatch;
 use App\Filament\Organisateur\Resources\Rencontres\Pages\ListRencontres;
+use App\Filament\Organisateur\Resources\Rencontres\Pages\VerifierLaFiche;
+use App\Models\Arbitre;
 use App\Models\Rencontre;
+use App\Support\Tournois\FeuilleDeMatch;
+use App\Support\Tournois\Programmation;
 use App\Support\Tournois\Resultats;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Actions\BulkAction;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\CheckboxList;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
@@ -24,6 +36,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 /**
  * Matchs et résultats : programmer, coup d'envoi, score, report, forfait.
@@ -57,7 +70,7 @@ class RencontreResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['tournoi', 'poule', 'equipeDomicile', 'equipeExterieur']))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['tournoi', 'poule', 'equipeDomicile', 'equipeExterieur', 'arbitre']))
             ->defaultSort(fn (Builder $query) => $query
                 ->orderByRaw("case statut when 'en_cours' then 0 when 'planifie' then 1 when 'reporte' then 2 else 3 end")
                 ->orderBy('journee')
@@ -71,7 +84,7 @@ class RencontreResource extends Resource
                     ->description(fn (Rencontre $record): string => $record->texteForfait()
                         ?? collect([
                             $record->est_publie ? null : 'Brouillon',
-                            $record->estDuTableau() ? $record->libellePhase() : $record->numero,
+                            ! $record->estDePoule() ? $record->libellePhase() : $record->numero,
                             $record->poule?->nom,
                             $record->journee ? 'J'.$record->journee : null,
                         ])->filter()->implode(' · '))
@@ -81,7 +94,8 @@ class RencontreResource extends Resource
                     ->weight('bold'),
                 TextColumn::make('date_heure')->label('Date')->placeholder('À programmer')
                     ->dateTime('D d/m à H\hi')
-                    ->description(fn (Rencontre $record): ?string => $record->terrain ?? $record->motif_report)
+                    ->description(fn (Rencontre $record): ?string => collect([$record->terrain ?? $record->motif_report,
+                        $record->arbitre ? 'Arbitre : '.$record->arbitre->nomComplet() : null])->filter()->implode(' · ') ?: null)
                     ->visibleFrom('md'),
                 TextColumn::make('statut')->label('Statut')->badge()->visibleFrom('sm'),
                 TextColumn::make('tournoi.nom')->label('Tournoi')->toggleable(isToggledHiddenByDefault: true),
@@ -94,6 +108,9 @@ class RencontreResource extends Resource
             ->recordActions([
                 static::actionScore(),
                 ActionGroup::make([
+                    static::action('feuille', 'Feuille de match', Heroicon::OutlinedClipboardDocumentList)
+                        ->visible(fn (Rencontre $record): bool => $record->est_publie)
+                        ->url(fn (Rencontre $record): string => FeuilleDuMatch::getUrl(['record' => $record])),
                     static::actionDesignerVainqueur(),
                     static::actionProgrammer(),
                     static::action('demarrer', 'Coup d’envoi', Heroicon::OutlinedPlay)
@@ -116,6 +133,14 @@ class RencontreResource extends Resource
                         ->action(fn (Rencontre $record) => static::appliquer(fn () => Resultats::annuler($record), 'Match annulé.')),
                 ]),
             ])
+            ->toolbarActions([
+                BulkAction::make('programmerLaSelection')->label('Programmer la sélection')->icon(Heroicon::OutlinedCalendarDays)
+                    ->schema(fn (): array => static::champsDeProgrammation())
+                    ->modalDescription('Les matchs choisis qui sont à venir reçoivent une date, dans leur ordre, sur les jours, heures et terrains choisis.')
+                    ->action(fn (Collection $records, array $data, BulkAction $action) => static::programmerEnMasse(
+                        $records->filter(fn (Rencontre $rencontre): bool => static::peutGerer($rencontre)), $data, $action))
+                    ->deselectRecordsAfterCompletion(),
+            ])
             ->poll('60s')
             ->emptyStateHeading('Aucun match')
             ->emptyStateDescription('Les matchs de poule se créent en une fois depuis « Poules et tirage » → « Générer les matchs ».');
@@ -127,7 +152,10 @@ class RencontreResource extends Resource
             ->button()
             ->visible(fn (Rencontre $record): bool => static::peutGerer($record) && ! $record->forfait && $record->statut !== StatutRencontre::Annule && $record->est_publie)
             ->modalHeading(fn (Rencontre $record): string => $record->affiche())
-            ->modalDescription(fn (Rencontre $record): ?string => $record->exigeVainqueur() ? $record->libellePhase().' : remplissez les tirs au but seulement en cas de nul.' : null)
+            ->modalDescription(fn (Rencontre $record): ?string => collect([
+                FeuilleDeMatch::aDesSaisies($record) ? 'Le score suit les buts de la feuille de match.' : null,
+                $record->exigeVainqueur() ? $record->libellePhase().' : remplissez les tirs au but seulement en cas de nul.' : null,
+            ])->filter()->implode(' ') ?: null)
             ->fillForm(fn (Rencontre $record): array => [
                 'domicile' => $record->score_domicile ?? 0,
                 'exterieur' => $record->score_exterieur ?? 0,
@@ -183,13 +211,15 @@ class RencontreResource extends Resource
     {
         return static::action('programmer', 'Programmer (date, terrain)', Heroicon::OutlinedCalendarDays)
             ->visible(fn (Rencontre $record): bool => static::peutGerer($record) && ! $record->statut->aCommence() && $record->statut !== StatutRencontre::Annule)
-            ->fillForm(fn (Rencontre $record): array => ['date_heure' => $record->date_heure, 'terrain' => $record->terrain])
+            ->fillForm(fn (Rencontre $record): array => ['date_heure' => $record->date_heure, 'terrain' => $record->terrain, 'arbitre_id' => $record->arbitre_id])
             ->schema([
                 DateTimePicker::make('date_heure')->label('Date et heure')->seconds(false)->required(),
                 TextInput::make('terrain')->label('Terrain')->maxLength(120),
+                Select::make('arbitre_id')->label('Arbitre')->searchable()->placeholder('Pas encore désigné')
+                    ->options(fn (): array => Arbitre::query()->actifs()->orderBy('nom')->get()->mapWithKeys(fn (Arbitre $arbitre): array => [$arbitre->id => $arbitre->nomComplet()])->all()),
             ])
             ->action(fn (Rencontre $record, array $data) => static::appliquer(
-                fn () => Resultats::programmer($record, $data['date_heure'], $data['terrain'] ?? null),
+                fn () => Resultats::programmer($record, $data['date_heure'], $data['terrain'] ?? null, filled($data['arbitre_id'] ?? null) ? (int) $data['arbitre_id'] : null),
                 'Match programmé.',
             ));
     }
@@ -220,6 +250,60 @@ class RencontreResource extends Resource
             ));
     }
 
+    /**
+     * Propriétaire, administrateurs et gestionnaires de match de l'organisation courante.
+     */
+    public static function peutProgrammer(): bool
+    {
+        $role = Filament::getTenant()?->roleDe(Filament::auth()->user());
+
+        return ($role?->peutAdministrer() ?? false) || $role === RoleOrganisation::GestionnaireMatch;
+    }
+
+    /**
+     * Champs communs à la programmation en masse (liste des matchs et sélection).
+     *
+     * @return list<Component>
+     */
+    public static function champsDeProgrammation(): array
+    {
+        return [
+            Grid::make(2)->schema([
+                DatePicker::make('du')->label('Premier jour')->required()->default(now()->addDay()),
+                DatePicker::make('au')->label('Dernier jour')->required()->afterOrEqual('du'),
+            ]),
+            CheckboxList::make('jours')->label('Jours de match')->required()->columns(4)->default([6, 7])
+                ->options([1 => 'Lundi', 2 => 'Mardi', 3 => 'Mercredi', 4 => 'Jeudi', 5 => 'Vendredi', 6 => 'Samedi', 7 => 'Dimanche']),
+            TagsInput::make('heures')->label('Heures des matchs')->required()->default(['15:00', '17:00'])
+                ->placeholder('Ajouter une heure (16:30)')->helperText('Plusieurs heures : plusieurs matchs par jour et par terrain.'),
+            TagsInput::make('terrains')->label('Terrains (facultatif)')->placeholder('Ajouter un terrain')
+                ->helperText('Plusieurs terrains : plusieurs matchs à la même heure, jamais deux pour la même équipe.'),
+            Toggle::make('unMatchParJour')->label('Une équipe joue au plus un match par jour')->default(true),
+        ];
+    }
+
+    /**
+     * @param  Collection<int, Rencontre>  $rencontres
+     * @param  array<string, mixed>  $data
+     */
+    public static function programmerEnMasse(Collection $rencontres, array $data, Action $fenetre): void
+    {
+        if ($rencontres->isEmpty()) {
+            Notification::make()->warning()->title('Aucun match à venir à programmer.')->send();
+            $fenetre->halt();
+        }
+
+        static::appliquer(function () use ($rencontres, $data): void {
+            $resultat = Programmation::programmer($rencontres, $data['du'], $data['au'], array_map('intval', (array) $data['jours']),
+                (array) $data['heures'], (array) ($data['terrains'] ?? []), (bool) ($data['unMatchParJour'] ?? true));
+
+            Notification::make()->success()
+                ->title($resultat['programmes'].' match'.($resultat['programmes'] > 1 ? 's' : '').' programmé'.($resultat['programmes'] > 1 ? 's' : '').'.')
+                ->body($resultat['restants'] > 0 ? $resultat['restants'].' sans créneau : allongez la période, ajoutez des heures ou des terrains.' : null)
+                ->send();
+        }, null, $fenetre);
+    }
+
     private static function action(string $nom, string $libelle, Heroicon $icone): Action
     {
         return Action::make($nom)->label($libelle)->icon($icone);
@@ -241,7 +325,7 @@ class RencontreResource extends Resource
     /**
      * Applique une règle ; son refus s'affiche, et une fenêtre de saisie reste ouverte pour corriger.
      */
-    private static function appliquer(callable $traitement, string $succes, ?Action $fenetre = null): void
+    private static function appliquer(callable $traitement, ?string $succes, ?Action $fenetre = null): void
     {
         try {
             $traitement();
@@ -253,13 +337,17 @@ class RencontreResource extends Resource
             return;
         }
 
-        Notification::make()->success()->title($succes)->send();
+        if ($succes !== null) {
+            Notification::make()->success()->title($succes)->send();
+        }
     }
 
     public static function getPages(): array
     {
         return [
             'index' => ListRencontres::route('/'),
+            'feuille' => FeuilleDuMatch::route('/{record}/feuille'),
+            'verifierFiche' => VerifierLaFiche::route('/{record}/verifier-fiche'),
         ];
     }
 }

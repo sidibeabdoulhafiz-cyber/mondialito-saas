@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Match d'un tournoi (repris de Mondialito Sports : Fixture). En poule, un nul ne demande rien.
@@ -25,6 +26,9 @@ class Rencontre extends Model
 
     /** Tableau final : les tours (1 = premier tour) se suivent jusqu'à la finale. */
     public const PHASE_TABLEAU = 'tableau';
+
+    /** Barrage pour une place libre du tableau final. */
+    public const PHASE_BARRAGE = 'barrage';
 
     /** @var array<string, mixed> */
     protected $attributes = [
@@ -62,6 +66,8 @@ class Rencontre extends Model
             'tab_exterieur' => 'integer',
             'est_petite_finale' => 'boolean',
             'est_publie' => 'boolean',
+            'feuille_validee_at' => 'datetime',
+            'operateur_jusqu_au' => 'datetime',
         ];
     }
 
@@ -98,6 +104,30 @@ class Rencontre extends Model
     }
 
     /**
+     * @return HasMany<But, $this>
+     */
+    public function buts(): HasMany
+    {
+        return $this->hasMany(But::class);
+    }
+
+    /**
+     * @return HasMany<Carton, $this>
+     */
+    public function cartons(): HasMany
+    {
+        return $this->hasMany(Carton::class);
+    }
+
+    /**
+     * @return HasMany<EvenementRencontre, $this>
+     */
+    public function evenements(): HasMany
+    {
+        return $this->hasMany(EvenementRencontre::class);
+    }
+
+    /**
      * @param  Builder<Rencontre>  $query
      */
     public function scopeDePoule(Builder $query): void
@@ -111,6 +141,14 @@ class Rencontre extends Model
     public function scopeDuTableau(Builder $query): void
     {
         $query->where('phase', self::PHASE_TABLEAU);
+    }
+
+    /**
+     * @param  Builder<Rencontre>  $query
+     */
+    public function scopeDuBarrage(Builder $query): void
+    {
+        $query->where('phase', self::PHASE_BARRAGE);
     }
 
     /**
@@ -128,19 +166,33 @@ class Rencontre extends Model
         return $this->phase === self::PHASE_TABLEAU;
     }
 
-    /**
-     * Un match du tableau doit avoir un vainqueur : un nul se tranche aux tirs au but (ou par l'organisation).
-     */
-    public function exigeVainqueur(): bool
+    public function estDuBarrage(): bool
     {
-        return $this->estDuTableau();
+        return $this->phase === self::PHASE_BARRAGE;
+    }
+
+    public function estDePoule(): bool
+    {
+        return $this->phase === self::PHASE_GROUPES;
     }
 
     /**
-     * « Poule A », « Quart de finale », « Finale », « Match pour la 3e place ».
+     * Un match du tableau ou de barrage doit avoir un vainqueur : un nul se tranche aux tirs au but (ou par l'organisation).
+     */
+    public function exigeVainqueur(): bool
+    {
+        return $this->estDuTableau() || $this->estDuBarrage();
+    }
+
+    /**
+     * « Poule A », « Barrage », « Quart de finale », « Finale », « Match pour la 3e place ».
      */
     public function libellePhase(): string
     {
+        if ($this->estDuBarrage()) {
+            return 'Barrage';
+        }
+
         if (! $this->estDuTableau()) {
             return $this->poule?->nom ?? 'Match';
         }
@@ -245,5 +297,23 @@ class Rencontre extends Model
             'double' => 'Double forfait',
             default => null,
         };
+    }
+
+    /**
+     * Personne qui a la main sur la feuille (verrou à durée limitée, voir PriseDeMain).
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function operateur(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'operateur_id');
+    }
+
+    /**
+     * @return BelongsTo<Arbitre, $this>
+     */
+    public function arbitre(): BelongsTo
+    {
+        return $this->belongsTo(Arbitre::class);
     }
 }

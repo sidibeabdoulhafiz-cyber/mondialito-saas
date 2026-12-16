@@ -6,10 +6,14 @@ use App\Enums\FormatTournoi;
 use App\Enums\StatutEquipe;
 use App\Enums\StatutTournoi;
 use App\Filament\Equipe\Pages\MonEspace;
+use App\Models\Licence;
 use App\Models\Poule;
 use App\Models\Tournoi;
 use App\Support\OrganisationCourante;
+use App\Support\QrPng;
+use App\Support\Tournois\Barrages;
 use App\Support\Tournois\Classement;
+use App\Support\Tournois\FeuilleDeMatch;
 use App\Support\Tournois\ParcoursPrevu;
 use App\Support\Tournois\PhaseFinale;
 use App\Support\Tournois\Regles;
@@ -54,8 +58,28 @@ class EspacePublicController extends Controller
                 ? $tournoi->poules()->get()->mapWithKeys(fn (Poule $poule): array => [$poule->id => Classement::dePoule($poule)])
                 : collect(),
             'tableau' => PhaseFinale::tours($tournoi, publiesSeulement: true),
+            'barrages' => Barrages::liste($tournoi),
+            'buteurs' => FeuilleDeMatch::meilleursButeurs($tournoi),
             'rencontres' => $tournoi->rencontres()->dePoule()->with(['equipeDomicile', 'equipeExterieur', 'poule'])
                 ->orderBy('journee')->orderBy('numero')->get()->groupBy('journee'),
+        ]);
+    }
+
+    /**
+     * Carte de licence publique (reprise de Mondialito Sports) : un arbitre ou un adversaire vérifie qu'un joueur
+     * est bien licencié en scannant le QR code. Non indexée : ce sont des données personnelles.
+     */
+    public function licence(OrganisationCourante $organisationCourante, string $numero): View
+    {
+        $licence = Licence::query()->with(['joueur', 'equipe', 'tournoi'])->where('numero_licence', strtoupper($numero))->firstOrFail();
+        $qr = QrPng::donnees(url()->current(), 280);
+
+        return view('organisation.licence', [
+            'organisation' => $organisationCourante->get(),
+            'licence' => $licence,
+            'joueur' => $licence->joueur,
+            'valide' => $licence->estValide(),
+            'qr' => $qr ? 'data:image/png;base64,'.base64_encode($qr) : null,
         ]);
     }
 

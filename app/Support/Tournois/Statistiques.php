@@ -2,13 +2,15 @@
 
 namespace App\Support\Tournois;
 
+use App\Enums\TypeCarton;
+use App\Models\Carton;
 use App\Models\Rencontre;
 use Illuminate\Support\Collection;
 
 /**
  * Statistiques des équipes sur un ensemble de matchs (repris de Mondialito Sports : Competition\Statistiques).
  * Victoire 3 points, nul 1, défaite 0 ; double forfait : les deux perdent, sauf vainqueur désigné.
- * Les cartons arriveront avec la feuille de match : d'ici là, ils valent 0.
+ * Cartons de la feuille de match (annulés exclus) ; fair-play selon le barème du tournoi.
  */
 final class Statistiques
 {
@@ -59,6 +61,29 @@ final class Statistiques
 
         foreach ($this->equipes as $id => $stats) {
             $this->equipes[$id]['difference_buts'] = $stats['buts_marques'] - $stats['buts_encaisses'];
+        }
+
+        $this->compterLesCartons();
+    }
+
+    private function compterLesCartons(): void
+    {
+        $premier = $this->rencontres->first();
+
+        if (! $premier || $this->equipes === []) {
+            return;
+        }
+
+        $bareme = Regles::bareme($premier->tournoi);
+        $cartons = Carton::query()
+            ->whereIn('rencontre_id', $this->rencontres->pluck('id'))
+            ->whereIn('equipe_id', array_keys($this->equipes))
+            ->get(['equipe_id', 'type']);
+
+        foreach ($cartons as $carton) {
+            $id = (int) $carton->equipe_id;
+            $this->equipes[$id][$carton->type === TypeCarton::Jaune ? 'cartons_jaunes' : 'cartons_rouges']++;
+            $this->equipes[$id]['fair_play'] += $bareme[$carton->type->value] ?? 0;
         }
     }
 

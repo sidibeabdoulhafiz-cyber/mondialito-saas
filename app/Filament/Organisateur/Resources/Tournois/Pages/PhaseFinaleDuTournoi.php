@@ -9,6 +9,7 @@ use App\Filament\Organisateur\Resources\Rencontres\RencontreResource;
 use App\Filament\Organisateur\Resources\Tournois\TournoiResource;
 use App\Models\Rencontre;
 use App\Models\Tournoi;
+use App\Support\Tournois\Barrages;
 use App\Support\Tournois\PhaseFinale;
 use App\Support\Tournois\Qualification;
 use Filament\Actions\Action;
@@ -70,11 +71,25 @@ class PhaseFinaleDuTournoi extends Page
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('creerBarrages')
+                ->label('Créer les barrages')
+                ->icon(Heroicon::OutlinedArrowsRightLeft)
+                ->color('success')
+                ->visible(fn (): bool => $this->peutModifier() && Barrages::necessaires($this->record) > 0 && ! Barrages::existent($this->record))
+                ->requiresConfirmation()
+                ->modalHeading('Matchs de barrage')
+                ->modalDescription(fn (): string => ($n = Barrages::necessaires($this->record)).' place'.($n > 1 ? 's' : '').' libre'.($n > 1 ? 's' : '')
+                    .' : les '.(2 * $n).' meilleures équipes classées juste après les qualifiés s’affrontent, la meilleure contre la moins bonne. Les vainqueurs prennent les places.')
+                ->action(fn () => $this->appliquer(
+                    fn () => Barrages::creer($this->record),
+                    fn (int $nombre): string => $nombre.' barrage'.($nombre > 1 ? 's' : '').' créé'.($nombre > 1 ? 's' : '').' : programmez-'.($nombre > 1 ? 'les' : 'le').' dans les matchs.',
+                )),
             Action::make('preparer')
                 ->label('Générer les croisements')
                 ->icon(Heroicon::OutlinedSquares2x2)
                 ->color('success')
-                ->visible(fn (): bool => $this->peutModifier() && PhaseFinale::tours($this->record)->isEmpty())
+                ->visible(fn (): bool => $this->peutModifier() && PhaseFinale::tours($this->record)->isEmpty()
+                    && (Barrages::necessaires($this->record) === 0 || Barrages::existent($this->record)))
                 ->modalHeading('Croisements du premier tour')
                 ->modalDescription(fn (): string => ($this->record->systeme_croisement ?? SystemeCroisement::Rotation)->getLabel()
                     .'. Le tableau est préparé en brouillon : vérifiez-le, puis publiez-le.')
@@ -117,6 +132,13 @@ class PhaseFinaleDuTournoi extends Page
                 ->requiresConfirmation()
                 ->modalDescription('Les matchs du tableau final sont supprimés ; les poules et leurs résultats sont conservés.')
                 ->action(fn () => $this->appliquer(fn () => PhaseFinale::supprimer($this->record), 'Phase finale supprimée.')),
+            Action::make('supprimerBarrages')
+                ->label('Supprimer les barrages')
+                ->icon(Heroicon::OutlinedTrash)
+                ->color('danger')
+                ->visible(fn (): bool => $this->peutModifier() && Barrages::existent($this->record) && PhaseFinale::tours($this->record)->isEmpty())
+                ->requiresConfirmation()
+                ->action(fn () => $this->appliquer(fn () => Barrages::supprimer($this->record), 'Barrages supprimés.')),
         ];
     }
 
@@ -126,6 +148,7 @@ class PhaseFinaleDuTournoi extends Page
 
         return $schema->components([
             ...$this->bandeau($tours),
+            ...$this->barrages(),
             $this->qualifies(),
             ...$tours->map(fn (Collection $matchs, int $tour): Component => Section::make(PhaseFinale::nomDuTour($matchs))
                 ->key('tour'.$tour)
@@ -156,6 +179,26 @@ class PhaseFinaleDuTournoi extends Page
         }
 
         return [];
+    }
+
+    /**
+     * @return list<Component>
+     */
+    private function barrages(): array
+    {
+        $barrages = Barrages::liste($this->record);
+
+        if ($barrages->isEmpty()) {
+            return [];
+        }
+
+        return [Section::make('Barrages')
+            ->key('barrages')
+            ->description('Les vainqueurs prennent les places libres du tableau final.')
+            ->compact()
+            ->schema([
+                Grid::make(['default' => 1, 'md' => 2])->schema($barrages->map(fn (Rencontre $rencontre): Component => $this->carteDuMatch($rencontre))->all()),
+            ])];
     }
 
     private function qualifies(): Component
