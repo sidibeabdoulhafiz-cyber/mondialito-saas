@@ -5,6 +5,7 @@ namespace App\Filament\Partage;
 use App\Enums\PosteJoueur;
 use App\Models\Equipe;
 use App\Models\Joueur;
+use App\Models\Licence;
 use App\Support\Equipes\Effectif;
 use App\Support\Tournois\Suspensions;
 use Filament\Actions\Action;
@@ -24,6 +25,7 @@ use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use Illuminate\Support\HtmlString;
 use Illuminate\Validation\ValidationException;
 
@@ -39,6 +41,11 @@ abstract class JoueursDeLEquipe extends RelationManager
     protected static ?string $title = 'Effectif';
 
     protected static ?string $modelLabel = 'joueur';
+
+    /**
+     * @var Collection<int, Licence>|null
+     */
+    protected ?Collection $licencesDuTournoi = null;
 
     /** Dossier provisoire des photos envoyées, avant leur réenregistrement. */
     private const DOSSIER_ENVOIS = 'joueurs/envois';
@@ -62,6 +69,27 @@ abstract class JoueursDeLEquipe extends RelationManager
      */
     abstract protected function actionsDeLEspace(): array;
 
+    /**
+     * Actions d'en-tête propres à chaque espace.
+     *
+     * @return list<Action>
+     */
+    protected function actionsDEnTete(): array
+    {
+        return [];
+    }
+
+    /**
+     * Licences des joueurs pour le tournoi de l'équipe, par joueur.
+     *
+     * @return Collection<int, Licence>
+     */
+    protected function licences(): Collection
+    {
+        return $this->licencesDuTournoi ??= Licence::query()->where('tournoi_id', $this->ownerRecord->tournoi_id)
+            ->where('equipe_id', $this->ownerRecord->id)->get()->keyBy('joueur_id');
+    }
+
     public function table(Table $table): Table
     {
         return $table
@@ -76,6 +104,9 @@ abstract class JoueursDeLEquipe extends RelationManager
                 TextColumn::make('date_naissance')->label('Âge')->placeholder('-')
                     ->formatStateUsing(fn (Joueur $record): string => $record->date_naissance->age.' ans')
                     ->visibleFrom('md'),
+                TextColumn::make('licence')->label('Licence')->badge()->placeholder('Sans licence')
+                    ->state(fn (Joueur $record): ?string => $this->licences()->get($record->id)?->numero_licence)
+                    ->color(fn (Joueur $record): string => $this->licences()->get($record->id)?->statut->getColor() ?? 'gray'),
                 TextColumn::make('retrait_demande_at')->label('Retrait')->badge()->color('warning')->placeholder('')
                     ->formatStateUsing(fn (): string => 'Retrait demandé')
                     ->tooltip(fn (Joueur $record): ?string => $record->retrait_motif),
@@ -83,7 +114,7 @@ abstract class JoueursDeLEquipe extends RelationManager
                     ->formatStateUsing(fn (bool $state): string => $state ? '' : 'Désactivé')
                     ->visible(fn (): bool => $this->ownerRecord->joueurs()->where('est_actif', false)->exists()),
             ])
-            ->headerActions([$this->actionAjouter()])
+            ->headerActions([$this->actionAjouter(), ...$this->actionsDEnTete()])
             ->recordActions([
                 $this->actionModifier(),
                 ...$this->actionsDeLEspace(),

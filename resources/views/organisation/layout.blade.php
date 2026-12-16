@@ -4,6 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    @stack('meta')
     <title>@yield('titre') · {{ $organisation->nom }}</title>
 </head>
 <body>
