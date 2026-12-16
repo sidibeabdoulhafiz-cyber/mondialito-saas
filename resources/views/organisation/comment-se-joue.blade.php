@@ -97,6 +97,12 @@
             Barème du fair-play : carton jaune {{ $bareme['jaune'] }} point(s),
             deuxième jaune {{ $bareme['jaune_rouge'] }}, carton rouge direct {{ $bareme['rouge'] }}.
         </p>
+        <p>
+            Suspensions : un joueur exclu (carton rouge ou deuxième jaune) manque le match suivant de son équipe.
+            @if ($tournoi->jaunes_avant_suspension)
+                Un joueur qui cumule {{ $tournoi->jaunes_avant_suspension }} cartons jaunes manque aussi le match suivant.
+            @endif
+        </p>
         <p>Match nul dans un match à élimination : {{ mb_strtolower(\App\Support\Tournois\Regles::NULS[$tournoi->regle_nul ?: 'tirs_au_but'] ?? 'tirs au but') }}.</p>
         @if ($tournoi->score_forfait)
             <p>Une équipe qui déclare forfait perd {{ $tournoi->score_forfait }}-0.</p>

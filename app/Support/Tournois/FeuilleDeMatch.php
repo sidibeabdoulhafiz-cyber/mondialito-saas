@@ -376,8 +376,8 @@ final class FeuilleDeMatch
             throw new RegleTournoiEnfreinte('Ce joueur ne fait partie d’aucune des deux équipes du match.');
         }
 
-        if ($origine = Suspensions::origine($rencontre, $joueur->id)) {
-            throw new RegleTournoiEnfreinte($joueur->nomComplet().' est suspendu pour ce match (exclu lors du match '.$origine->numero.').');
+        if ($raison = Suspensions::raison($rencontre, $joueur->id)) {
+            throw new RegleTournoiEnfreinte($joueur->nomComplet().' est suspendu pour ce match ('.$raison.').');
         }
 
         return $joueur;

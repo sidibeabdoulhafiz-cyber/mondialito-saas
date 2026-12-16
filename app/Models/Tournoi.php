@@ -29,7 +29,7 @@ use Illuminate\Support\Str;
     'nom', 'slug', 'description', 'lieu', 'parrain', 'date_debut', 'date_fin', 'motif_report', 'numero_edition',
     'format', 'max_equipes', 'equipes_par_poule', 'qualifies_par_poule', 'choix_repechage',
     'systeme_croisement', 'tableau_final', 'etapes', 'petite_finale', 'regles_elimination',
-    'regle_impair', 'regle_nul', 'criteres', 'bareme_fair_play', 'regles_phases',
+    'regle_impair', 'regle_nul', 'criteres', 'bareme_fair_play', 'jaunes_avant_suspension', 'regles_phases',
     'tirage_at', 'tirage_lieu', 'tirage_infos', 'tirage_rappel_auto',
     'montant_inscription', 'max_joueurs_equipe', 'licences_gratuites', 'prix_licence',
     'licences_supplementaires_max', 'score_forfait',
@@ -56,7 +56,7 @@ class Tournoi extends Model
      * @var list<string>
      */
     public const CHAMPS_DU_REGLEMENT = [
-        'regle_nul', 'criteres', 'bareme_fair_play', 'regles_phases', 'regles_elimination',
+        'regle_nul', 'criteres', 'bareme_fair_play', 'jaunes_avant_suspension', 'regles_phases', 'regles_elimination',
     ];
 
     protected $table = 'tournois';
@@ -102,6 +102,7 @@ class Tournoi extends Model
             'etapes' => 'array',
             'criteres' => 'array',
             'bareme_fair_play' => 'array',
+            'jaunes_avant_suspension' => 'integer',
             'regles_phases' => 'array',
             'tirage_at' => 'datetime',
             'tirage_rappel_auto' => 'boolean',

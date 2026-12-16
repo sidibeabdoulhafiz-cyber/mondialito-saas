@@ -19,6 +19,7 @@ use App\Support\Tournois\MatchsDePoule;
 use App\Support\Tournois\Poules;
 use App\Support\Tournois\Resultats;
 use App\Support\Tournois\Suspensions;
+use Illuminate\Support\Collection;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -130,4 +131,55 @@ test('depuis la page : incident inscrit puis annulé, la trace reste au journal'
 
     Livewire::test(FeuilleDuMatch::class, ['record' => $this->premier->ulid])
         ->assertDontSee('75’ · Incident');
+});
+
+/**
+ * Matchs de l'équipe dans l'ordre du calendrier.
+ *
+ * @return Collection<int, Rencontre>
+ */
+function matchsDeLEquipe(Tournoi $tournoi, Equipe $equipe)
+{
+    return dansOrganisation($tournoi->organisation, fn () => $tournoi->rencontres()
+        ->where(fn ($q) => $q->where('equipe_domicile_id', $equipe->id)->orWhere('equipe_exterieur_id', $equipe->id))
+        ->orderBy('id')->get());
+}
+
+test('cumul de jaunes : suspendu au match qui suit le 2e jaune, si le règlement le prévoit', function () {
+    $joueur = $this->joueurs[0];
+    $matchs = matchsDeLEquipe($this->tournoi, $this->equipe);
+
+    dansOrganisation($this->organisation, function () use ($joueur, $matchs): void {
+        FeuilleDeMatch::ajouterCarton($matchs[0]->fresh(), $joueur->id, 10, TypeCarton::Jaune);
+        Resultats::enregistrerScore($matchs[0]->fresh(), 1, 0, true);
+        Resultats::demarrer($matchs[1]->fresh());
+        FeuilleDeMatch::ajouterCarton($matchs[1]->fresh(), $joueur->id, 20, TypeCarton::Jaune);
+        Resultats::enregistrerScore($matchs[1]->fresh(), 1, 0, true);
+    });
+
+    // Sans règle de cumul : pas de suspension.
+    expect(dansOrganisation($this->organisation, fn () => Suspensions::pour($matchs[2]->fresh())->isEmpty()))->toBeTrue();
+
+    dansOrganisation($this->organisation, fn () => Tournoi::query()->whereKey($this->tournoi->id)->update(['jaunes_avant_suspension' => 2]));
+
+    expect(dansOrganisation($this->organisation, fn () => Suspensions::raison($matchs[2]->fresh(), $joueur->id)))
+        ->toBe('2 cartons jaunes cumulés, le dernier au match '.$matchs[1]->numero)
+        // Après le match 1, il n'avait qu'un jaune : pas suspendu au match 2.
+        ->and(dansOrganisation($this->organisation, fn () => Suspensions::pour($matchs[1]->fresh())->has($joueur->id)))->toBeFalse();
+
+    $this->get('http://'.$this->organisation->slug.'.'.config('app.domaine').'/tournois/'.$this->tournoi->slug.'/comment-se-joue')
+        ->assertSee('Un joueur qui cumule 2 cartons jaunes manque aussi le match suivant.');
+});
+
+test('le jaune suivi d\'une exclusion dans le même match ne compte pas au cumul', function () {
+    $joueur = $this->joueurs[0];
+    dansOrganisation($this->organisation, function () use ($joueur): void {
+        Tournoi::query()->whereKey($this->tournoi->id)->update(['jaunes_avant_suspension' => 2]);
+        FeuilleDeMatch::ajouterCarton($this->premier->fresh(), $joueur->id, 10, TypeCarton::Jaune);
+        FeuilleDeMatch::ajouterCarton($this->premier->fresh(), $joueur->id, 60, TypeCarton::DeuxiemeJaune);
+    });
+
+    expect(dansOrganisation($this->organisation, fn () => Suspensions::jaunesCumules($this->premier, $joueur->id)))->toBe(0)
+        ->and(dansOrganisation($this->organisation, fn () => Suspensions::raison($this->second->fresh(), $joueur->id)))
+        ->toBe('exclu lors du match '.$this->premier->numero);
 });

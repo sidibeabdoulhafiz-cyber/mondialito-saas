@@ -11,19 +11,23 @@ use App\Models\Rencontre;
 use Illuminate\Support\Collection;
 
 /**
- * Suspensions : un joueur exclu (carton rouge ou deuxième jaune) ne joue pas le match suivant de son équipe,
- * dans l'ordre du calendrier du tournoi (numéros des matchs). Annuler le carton lève la suspension.
+ * Suspensions d'un match :
+ * - un joueur exclu (carton rouge ou deuxième jaune) ne joue pas le match suivant de son équipe ;
+ * - si le règlement le prévoit, un joueur qui atteint N cartons jaunes cumulés (2N, 3N…) ne joue pas le suivant.
+ * L'ordre est celui du calendrier du tournoi (numéros des matchs) ; les matchs annulés ne comptent pas.
+ * Annuler le carton lève la suspension.
  */
 final class Suspensions
 {
     /**
-     * Joueurs suspendus pour ce match, avec le match où ils ont été exclus.
+     * Joueurs suspendus pour ce match, avec le match en cause et la raison.
      *
-     * @return Collection<int, array{joueur: Joueur, origine: Rencontre}>
+     * @return Collection<int, array{joueur: Joueur, origine: Rencontre, raison: string}>
      */
     public static function pour(Rencontre $rencontre): Collection
     {
         $suspendus = collect();
+        $seuil = (int) $rencontre->tournoi->jaunes_avant_suspension;
 
         foreach ([(int) $rencontre->equipe_domicile_id, (int) $rencontre->equipe_exterieur_id] as $equipeId) {
             $precedent = self::matchPrecedent($rencontre, $equipeId);
@@ -32,15 +36,49 @@ final class Suspensions
                 continue;
             }
 
-            Carton::query()->with('joueur')
+            $cartons = Carton::query()->with('joueur')
                 ->where('rencontre_id', $precedent->id)
                 ->where('equipe_id', $equipeId)
-                ->whereIn('type', [TypeCarton::Rouge->value, TypeCarton::DeuxiemeJaune->value])
-                ->get()
-                ->each(fn (Carton $carton) => $suspendus->put((int) $carton->joueur_id, ['joueur' => $carton->joueur, 'origine' => $precedent]));
+                ->get();
+
+            $exclus = $cartons->filter(fn (Carton $carton): bool => $carton->type->exclut());
+
+            foreach ($exclus as $carton) {
+                $suspendus->put((int) $carton->joueur_id, ['joueur' => $carton->joueur, 'origine' => $precedent,
+                    'raison' => 'exclu lors du match '.$precedent->numero]);
+            }
+
+            if ($seuil < 1) {
+                continue;
+            }
+
+            $jaunesDuMatch = $cartons->where('type', TypeCarton::Jaune)->whereNotIn('joueur_id', $exclus->pluck('joueur_id'))->groupBy('joueur_id');
+
+            foreach ($jaunesDuMatch as $joueurId => $jaunes) {
+                $total = self::jaunesCumules($precedent, (int) $joueurId);
+
+                if (intdiv($total, $seuil) > intdiv($total - $jaunes->count(), $seuil) && ! $suspendus->has((int) $joueurId)) {
+                    $suspendus->put((int) $joueurId, ['joueur' => $jaunes->first()->joueur, 'origine' => $precedent,
+                        'raison' => $total.' cartons jaunes cumulés, le dernier au match '.$precedent->numero]);
+                }
+            }
         }
 
         return $suspendus;
+    }
+
+    /**
+     * Jaunes du joueur dans le tournoi jusqu'à ce match inclus, sans ceux des matchs où il a été exclu.
+     */
+    public static function jaunesCumules(Rencontre $jusquA, int $joueurId): int
+    {
+        $matchs = Rencontre::query()->where('tournoi_id', $jusquA->tournoi_id)->where('id', '<=', $jusquA->id)
+            ->where('statut', '!=', StatutRencontre::Annule->value)->pluck('id');
+
+        $cartons = Carton::query()->where('joueur_id', $joueurId)->whereIn('rencontre_id', $matchs)->get(['rencontre_id', 'type']);
+        $matchsExclu = $cartons->filter(fn (Carton $carton): bool => $carton->type->exclut())->pluck('rencontre_id')->all();
+
+        return $cartons->where('type', TypeCarton::Jaune)->whereNotIn('rencontre_id', $matchsExclu)->count();
     }
 
     /**
@@ -65,11 +103,11 @@ final class Suspensions
     }
 
     /**
-     * Le match où le joueur a été exclu, s'il est suspendu pour celui-ci.
+     * La raison de la suspension du joueur pour ce match, s'il est suspendu.
      */
-    public static function origine(Rencontre $rencontre, int $joueurId): ?Rencontre
+    public static function raison(Rencontre $rencontre, int $joueurId): ?string
     {
-        return self::pour($rencontre)->get($joueurId)['origine'] ?? null;
+        return self::pour($rencontre)->get($joueurId)['raison'] ?? null;
     }
 
     /**

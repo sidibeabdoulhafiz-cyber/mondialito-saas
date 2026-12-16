@@ -302,7 +302,7 @@ class FeuilleDuMatch extends Page
         if ($suspendus->isNotEmpty()) {
             $bandeaux[] = Callout::make('Suspendus pour ce match')
                 ->description($suspendus->map(fn (array $suspension): string => $suspension['joueur']->nomComplet()
-                    .' ('.$suspension['joueur']->equipe->nom.'), exclu lors du match '.$suspension['origine']->numero)->implode(' ; ').'.')
+                    .' ('.$suspension['joueur']->equipe->nom.'), '.$suspension['raison'])->implode(' ; ').'.')
                 ->warning();
         }
 
