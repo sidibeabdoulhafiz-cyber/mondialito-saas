@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\EspacePublicController;
+use App\Http\Controllers\FeuilleDeMatchPdfController;
 use App\Http\Middleware\ResoudreOrganisationParSousDomaine;
 use Illuminate\Support\Facades\Route;
 
@@ -16,6 +17,11 @@ Route::domain('{organisation}.'.config('app.domaine'))
         Route::get('/tournois/{tournoi:slug}', [EspacePublicController::class, 'tournoi'])->name('tournoi');
         Route::get('/tournois/{tournoi:slug}/comment-se-joue', [EspacePublicController::class, 'commentSeJoue'])->name('tournoi.comment-se-joue');
     });
+
+// Feuille de match imprimable (PDF), pour l'organisation.
+Route::get('/organisateur/{organisation:slug}/matchs/{rencontre}/feuille.pdf', FeuilleDeMatchPdfController::class)
+    ->middleware('throttle:20,1')
+    ->name('rencontre.feuille.pdf');
 
 Route::get('/', function () {
     return view('welcome');

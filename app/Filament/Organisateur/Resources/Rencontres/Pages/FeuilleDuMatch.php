@@ -231,6 +231,11 @@ class FeuilleDuMatch extends Page
                 ->modalSubmitActionLabel('Rouvrir')
                 ->schema([TextInput::make('motif')->label('Motif de la réouverture')->required()->minLength(5)->maxLength(250)])
                 ->action(fn (array $data, Action $action) => $this->appliquer(fn () => FeuilleDeMatch::rouvrir($this->record, $data['motif']), 'Feuille rouverte.', $action)),
+            Action::make('imprimer')
+                ->label('Feuille à imprimer')
+                ->icon(Heroicon::OutlinedPrinter)
+                ->color('gray')
+                ->url(fn (): string => route('rencontre.feuille.pdf', ['organisation' => $this->record->tournoi->organisation, 'rencontre' => $this->record]), shouldOpenInNewTab: true),
             Action::make('matchs')
                 ->label('Tous les matchs')
                 ->icon(Heroicon::OutlinedArrowLeft)
