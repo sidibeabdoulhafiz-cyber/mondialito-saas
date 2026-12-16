@@ -16,6 +16,8 @@ Route::domain('{organisation}.'.config('app.domaine'))
         Route::get('/', [EspacePublicController::class, 'accueil'])->name('accueil');
         Route::get('/tournois/{tournoi:slug}', [EspacePublicController::class, 'tournoi'])->name('tournoi');
         Route::get('/tournois/{tournoi:slug}/comment-se-joue', [EspacePublicController::class, 'commentSeJoue'])->name('tournoi.comment-se-joue');
+        Route::get('/{page}', [EspacePublicController::class, 'pageLegale'])->whereIn('page', ['confidentialite', 'conditions-utilisation', 'cookies'])
+            ->name('legal');
         Route::get('/licence/{numero}', [EspacePublicController::class, 'licence'])->where('numero', '[A-Za-z0-9\-]{4,30}')
             ->middleware('throttle:60,1')->name('licence');
     });
