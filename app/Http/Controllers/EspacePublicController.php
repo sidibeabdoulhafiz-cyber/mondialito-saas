@@ -7,6 +7,7 @@ use App\Enums\StatutEquipe;
 use App\Enums\StatutTournoi;
 use App\Filament\Equipe\Pages\MonEspace;
 use App\Filament\Organisateur\Resources\PagesLegales\PageLegaleResource;
+use App\Models\Distinction;
 use App\Models\Licence;
 use App\Models\PageLegale;
 use App\Models\Poule;
@@ -62,6 +63,7 @@ class EspacePublicController extends Controller
             'tableau' => PhaseFinale::tours($tournoi, publiesSeulement: true),
             'barrages' => Barrages::liste($tournoi),
             'buteurs' => FeuilleDeMatch::meilleursButeurs($tournoi),
+            'palmares' => Distinction::query()->validees()->where('tournoi_id', $tournoi->id)->with(['equipe', 'joueur'])->orderBy('ordre')->get(),
             'rencontres' => $tournoi->rencontres()->dePoule()->with(['equipeDomicile', 'equipeExterieur', 'poule'])
                 ->orderBy('journee')->orderBy('numero')->get()->groupBy('journee'),
         ]);
