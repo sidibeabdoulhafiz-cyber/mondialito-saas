@@ -236,6 +236,11 @@ class FeuilleDuMatch extends Page
                 ->icon(Heroicon::OutlinedPrinter)
                 ->color('gray')
                 ->url(fn (): string => route('rencontre.feuille.pdf', ['organisation' => $this->record->tournoi->organisation, 'rencontre' => $this->record]), shouldOpenInNewTab: true),
+            Action::make('ficheACocher')
+                ->label('Fiche à cocher')
+                ->icon(Heroicon::OutlinedClipboardDocumentCheck)
+                ->color('gray')
+                ->url(fn (): string => route('rencontre.fiche.pdf', ['organisation' => $this->record->tournoi->organisation, 'rencontre' => $this->record]), shouldOpenInNewTab: true),
             Action::make('matchs')
                 ->label('Tous les matchs')
                 ->icon(Heroicon::OutlinedArrowLeft)

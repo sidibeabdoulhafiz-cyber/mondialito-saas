@@ -5,6 +5,7 @@ use App\Enums\StatutOrganisation;
 use App\Enums\StatutTournoi;
 use App\Enums\TypeCarton;
 use App\Models\Equipe;
+use App\Models\FicheCochee;
 use App\Models\Joueur;
 use App\Models\Organisation;
 use App\Models\Tournoi;
@@ -72,4 +73,32 @@ test('un match d\'une autre organisation est introuvable', function () {
     $this->actingAs($this->admin)
         ->get(route('rencontre.feuille.pdf', ['organisation' => $autre, 'rencontre' => $this->rencontre]))
         ->assertNotFound();
+});
+
+test('la fiche à cocher tient sur une page et garde la position de ses cases ; la même fiche garde son code', function () {
+    $url = route('rencontre.fiche.pdf', ['organisation' => $this->organisation, 'rencontre' => $this->rencontre]);
+
+    $reponse = $this->actingAs($this->admin)->get($url);
+    $reponse->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    expect($reponse->getContent())->toStartWith('%PDF-1.4')
+        ->and(substr_count($reponse->getContent(), '/Type /Page '))->toBe(1);
+
+    $fiche = dansOrganisation($this->organisation, fn () => FicheCochee::query()->sole());
+    $joueurs = dansOrganisation($this->organisation, fn () => Joueur::query()->whereIn('equipe_id', [$this->rencontre->equipe_domicile_id, $this->rencontre->equipe_exterieur_id])->count());
+
+    // Par joueur : 5 cases de buts, 2 de penalty, 1 contre son camp, jaune, deuxième jaune, rouge.
+    expect($fiche->organisation_id)->toBe($this->organisation->id)
+        ->and($fiche->cree_par)->toBe($this->admin->id)
+        ->and($fiche->layout['cases'])->toHaveCount($joueurs * 11)
+        ->and($fiche->layout['marqueurs'])->toHaveCount(4);
+
+    $this->get($url)->assertOk();
+    expect(dansOrganisation($this->organisation, fn () => FicheCochee::query()->count()))->toBe(1);
+
+    // Un joueur de plus : nouvelle fiche, nouveau code.
+    dansOrganisation($this->organisation, fn () => Joueur::factory()->create(['equipe_id' => $this->rencontre->equipe_domicile_id]));
+    $this->get($url)->assertOk();
+    expect(dansOrganisation($this->organisation, fn () => FicheCochee::query()->pluck('code')->unique()->count()))->toBe(2);
+
+    $this->actingAs($this->controleur)->get($url)->assertForbidden();
 });

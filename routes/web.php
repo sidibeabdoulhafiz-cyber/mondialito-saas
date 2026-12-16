@@ -18,10 +18,11 @@ Route::domain('{organisation}.'.config('app.domaine'))
         Route::get('/tournois/{tournoi:slug}/comment-se-joue', [EspacePublicController::class, 'commentSeJoue'])->name('tournoi.comment-se-joue');
     });
 
-// Feuille de match imprimable (PDF), pour l'organisation.
-Route::get('/organisateur/{organisation:slug}/matchs/{rencontre}/feuille.pdf', FeuilleDeMatchPdfController::class)
-    ->middleware('throttle:20,1')
-    ->name('rencontre.feuille.pdf');
+// Documents imprimables d'un match (PDF), pour l'organisation.
+Route::middleware('throttle:20,1')->prefix('/organisateur/{organisation:slug}/matchs/{rencontre}')->group(function (): void {
+    Route::get('/feuille.pdf', [FeuilleDeMatchPdfController::class, 'feuille'])->name('rencontre.feuille.pdf');
+    Route::get('/fiche-a-cocher.pdf', [FeuilleDeMatchPdfController::class, 'fiche'])->name('rencontre.fiche.pdf');
+});
 
 Route::get('/', function () {
     return view('welcome');
