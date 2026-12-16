@@ -3,7 +3,6 @@
 namespace App\Support\Equipes;
 
 use App\Enums\RoleOrganisation;
-use App\Enums\StatutTournoi;
 use App\Models\Equipe;
 use App\Models\Joueur;
 use App\Models\User;
@@ -64,10 +63,79 @@ class Effectif
             || ($role === RoleOrganisation::PresidentEquipe && (int) $equipe->president_id === (int) $user->getKey());
     }
 
-    public static function peutModifier(Equipe $equipe): bool
+    /**
+     * L'équipe doit être en lice. Tournoi fermé (brouillon, terminé, annulé) : seule l'organisation modifie,
+     * ou le président pendant une autorisation exceptionnelle.
+     */
+    public static function peutModifier(Equipe $equipe, ?User $par = null): bool
     {
-        return $equipe->estEnLice()
-            && ! in_array($equipe->tournoi->statut, [StatutTournoi::Termine, StatutTournoi::Annule], true);
+        $par ??= auth()->user();
+
+        if (! $equipe->estEnLice()) {
+            return false;
+        }
+
+        return ! $equipe->estVerrouillee() || ($par && ($equipe->organisation->roleDe($par)?->peutAdministrer() ?? false));
+    }
+
+    /**
+     * Message montré au président quand le tournoi est fermé.
+     */
+    public static function messageVerrou(Equipe $equipe): string
+    {
+        return 'Le tournoi « '.$equipe->tournoi->nom.' » est fermé : les joueurs ne peuvent plus être modifiés. '
+            .'Pour un changement indispensable, faites une demande exceptionnelle à l’organisation.';
+    }
+
+    /**
+     * Tournoi fermé : le président demande une modification exceptionnelle.
+     *
+     * @throws ValidationException
+     */
+    public static function demanderDeverrouillage(User $par, Equipe $equipe, string $motif): void
+    {
+        abort_unless(self::peutGerer($par, $equipe), 403);
+        $motif = trim($motif);
+
+        if (! $equipe->estVerrouillee()) {
+            throw ValidationException::withMessages(['motif' => 'L’effectif de cette équipe peut déjà être modifié.']);
+        }
+
+        if (mb_strlen($motif) < 10) {
+            throw ValidationException::withMessages(['motif' => 'Expliquez en une phrase ce que vous devez modifier et pourquoi.']);
+        }
+
+        if ($equipe->deverrouillage_demande_at) {
+            throw ValidationException::withMessages(['motif' => 'Une demande est déjà en cours d’étude.']);
+        }
+
+        $equipe->forceFill(['deverrouillage_demande_at' => now(), 'deverrouillage_motif' => mb_substr($motif, 0, 500), 'deverrouillage_reponse' => null])->save();
+    }
+
+    /**
+     * L'organisation autorise les modifications pour quelques jours (avec ou sans demande du président).
+     */
+    public static function accorderDeverrouillage(Equipe $equipe, int $jours): void
+    {
+        $equipe->forceFill([
+            'deverrouillage_demande_at' => null,
+            'deverrouille_jusqu_au' => now()->addDays(max(1, min(30, $jours)))->endOfDay(),
+            'deverrouillage_reponse' => 'Accordée',
+        ])->save();
+    }
+
+    public static function refuserDeverrouillage(Equipe $equipe, ?string $reponse = null): void
+    {
+        $equipe->forceFill([
+            'deverrouillage_demande_at' => null,
+            'deverrouille_jusqu_au' => null,
+            'deverrouillage_reponse' => filled($reponse) ? mb_substr(trim($reponse), 0, 300) : 'Refusée',
+        ])->save();
+    }
+
+    public static function retirerDeverrouillage(Equipe $equipe): void
+    {
+        $equipe->forceFill(['deverrouille_jusqu_au' => null])->save();
     }
 
     /**
@@ -313,8 +381,10 @@ class Effectif
     {
         abort_unless(self::peutGerer($par, $equipe), 403);
 
-        if (! self::peutModifier($equipe)) {
-            throw ValidationException::withMessages(['nom' => 'L’effectif de cette équipe ne peut plus être modifié (équipe refusée ou disqualifiée, ou tournoi terminé).']);
+        if (! self::peutModifier($equipe, $par)) {
+            throw ValidationException::withMessages(['nom' => $equipe->estEnLice() && $equipe->estVerrouillee()
+                ? self::messageVerrou($equipe)
+                : 'L’effectif de cette équipe ne peut plus être modifié (équipe refusée ou disqualifiée).']);
         }
     }
 
