@@ -4,16 +4,18 @@ namespace App\Http\Controllers;
 
 use App\Models\Organisation;
 use App\Models\Rencontre;
+use App\Models\Tournoi;
 use App\Support\OrganisationCourante;
 use App\Support\Tournois\FeuilleDeMatchPdf;
 use App\Support\Tournois\FicheACocherPdf;
+use App\Support\Tournois\ListeEquipesPdf;
 use App\Support\Tournois\Resultats;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * Documents imprimables d'un match : feuille de match (3 pages) et fiche à cocher (1 page). Propriétaire,
+ * Documents imprimables d'un match, et liste des équipes d'un tournoi. Match : feuille de match (3 pages) et fiche à cocher (1 page). Propriétaire,
  * administrateurs et gestionnaires de match de l'organisation (repris de Mondialito Sports : routes
  * gestion.match.pdf et gestion.match.fiche).
  */
@@ -36,6 +38,23 @@ class FeuilleDeMatchPdfController extends Controller
     }
 
     /**
+     * Liste des équipes inscrites d'un tournoi (reprise de Mondialito Sports : ListeEquipesPdf), pour le staff.
+     */
+    public function equipes(Request $request, Organisation $organisation, string $tournoi, ListeEquipesPdf $liste): Response|RedirectResponse
+    {
+        if (! $request->user()) {
+            return redirect()->guest(route('filament.organisateur.auth.login'));
+        }
+
+        return $this->organisationCourante->pour($organisation, function () use ($request, $tournoi, $liste): Response {
+            $leTournoi = Tournoi::query()->where('ulid', $tournoi)->firstOrFail();
+            abort_unless($request->user()->can('view', $leTournoi), 403);
+
+            return $this->reponse($request, $liste->pdf($leTournoi), $liste->nomFichier($leTournoi));
+        });
+    }
+
+    /**
      * @param  callable(Rencontre): array{0: ?string, 1: string}  $generer
      */
     private function document(Request $request, Organisation $organisation, string $rencontre, callable $generer): Response|RedirectResponse
@@ -49,13 +68,19 @@ class FeuilleDeMatchPdfController extends Controller
             abort_unless(Resultats::peutGerer($request->user(), $match), 403);
 
             [$contenu, $nomFichier] = $generer($match);
-            abort_unless($contenu !== null, 503, 'La création du PDF est indisponible sur ce serveur (extension GD).');
 
-            return response($contenu, 200, [
-                'Content-Type' => 'application/pdf',
-                'Content-Disposition' => ($request->boolean('telecharger') ? 'attachment' : 'inline').'; filename="'.$nomFichier.'.pdf"',
-                'Cache-Control' => 'private, no-store',
-            ]);
+            return $this->reponse($request, $contenu, $nomFichier);
         });
+    }
+
+    private function reponse(Request $request, ?string $contenu, string $nomFichier): Response
+    {
+        abort_unless($contenu !== null, 503, 'La création du PDF est indisponible sur ce serveur (extension GD).');
+
+        return response($contenu, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => ($request->boolean('telecharger') ? 'attachment' : 'inline').'; filename="'.$nomFichier.'.pdf"',
+            'Cache-Control' => 'private, no-store',
+        ]);
     }
 }

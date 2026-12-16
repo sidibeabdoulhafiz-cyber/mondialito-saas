@@ -20,6 +20,10 @@ Route::domain('{organisation}.'.config('app.domaine'))
             ->middleware('throttle:60,1')->name('licence');
     });
 
+// Liste des équipes inscrites d'un tournoi (PDF), pour l'organisation.
+Route::middleware('throttle:20,1')->get('/organisateur/{organisation:slug}/tournois/{tournoi}/equipes-inscrites.pdf', [FeuilleDeMatchPdfController::class, 'equipes'])
+    ->name('tournoi.equipes.pdf');
+
 // Documents imprimables d'un match (PDF), pour l'organisation.
 Route::middleware('throttle:20,1')->prefix('/organisateur/{organisation:slug}/matchs/{rencontre}')->group(function (): void {
     Route::get('/feuille.pdf', [FeuilleDeMatchPdfController::class, 'feuille'])->name('rencontre.feuille.pdf');

@@ -29,6 +29,11 @@ class EditTournoi extends EditRecord
                 ->color('gray')
                 ->visible(fn (Tournoi $record): bool => PhaseFinaleDuTournoi::canAccess(['record' => $record]) && $record->statut !== StatutTournoi::Brouillon)
                 ->url(fn (Tournoi $record): string => PhaseFinaleDuTournoi::getUrl(['record' => $record])),
+            Action::make('listeEquipes')
+                ->label('Liste des équipes (PDF)')
+                ->icon(Heroicon::OutlinedPrinter)
+                ->color('gray')
+                ->url(fn (Tournoi $record): string => route('tournoi.equipes.pdf', ['organisation' => $record->organisation, 'tournoi' => $record->ulid]), shouldOpenInNewTab: true),
             ActionGroup::make(TournoiResource::actionsDeStatut())
                 ->label('Statut')
                 ->button(),
