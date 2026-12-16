@@ -2,23 +2,31 @@
 
 namespace App\Filament\Organisateur\Resources\Rencontres;
 
+use App\Enums\RoleOrganisation;
 use App\Enums\StatutRencontre;
 use App\Exceptions\RegleTournoiEnfreinte;
 use App\Filament\Organisateur\Resources\Rencontres\Pages\FeuilleDuMatch;
 use App\Filament\Organisateur\Resources\Rencontres\Pages\ListRencontres;
 use App\Models\Rencontre;
 use App\Support\Tournois\FeuilleDeMatch;
+use App\Support\Tournois\Programmation;
 use App\Support\Tournois\Resultats;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Actions\BulkAction;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\CheckboxList;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
@@ -26,6 +34,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 /**
  * Matchs et résultats : programmer, coup d'envoi, score, report, forfait.
@@ -120,6 +129,14 @@ class RencontreResource extends Resource
                         ->modalDescription('Le match ne comptera pas au classement.')
                         ->action(fn (Rencontre $record) => static::appliquer(fn () => Resultats::annuler($record), 'Match annulé.')),
                 ]),
+            ])
+            ->toolbarActions([
+                BulkAction::make('programmerLaSelection')->label('Programmer la sélection')->icon(Heroicon::OutlinedCalendarDays)
+                    ->schema(fn (): array => static::champsDeProgrammation())
+                    ->modalDescription('Les matchs choisis qui sont à venir reçoivent une date, dans leur ordre, sur les jours, heures et terrains choisis.')
+                    ->action(fn (Collection $records, array $data, BulkAction $action) => static::programmerEnMasse(
+                        $records->filter(fn (Rencontre $rencontre): bool => static::peutGerer($rencontre)), $data, $action))
+                    ->deselectRecordsAfterCompletion(),
             ])
             ->poll('60s')
             ->emptyStateHeading('Aucun match')
@@ -228,6 +245,60 @@ class RencontreResource extends Resource
             ));
     }
 
+    /**
+     * Propriétaire, administrateurs et gestionnaires de match de l'organisation courante.
+     */
+    public static function peutProgrammer(): bool
+    {
+        $role = Filament::getTenant()?->roleDe(Filament::auth()->user());
+
+        return ($role?->peutAdministrer() ?? false) || $role === RoleOrganisation::GestionnaireMatch;
+    }
+
+    /**
+     * Champs communs à la programmation en masse (liste des matchs et sélection).
+     *
+     * @return list<Component>
+     */
+    public static function champsDeProgrammation(): array
+    {
+        return [
+            Grid::make(2)->schema([
+                DatePicker::make('du')->label('Premier jour')->required()->default(now()->addDay()),
+                DatePicker::make('au')->label('Dernier jour')->required()->afterOrEqual('du'),
+            ]),
+            CheckboxList::make('jours')->label('Jours de match')->required()->columns(4)->default([6, 7])
+                ->options([1 => 'Lundi', 2 => 'Mardi', 3 => 'Mercredi', 4 => 'Jeudi', 5 => 'Vendredi', 6 => 'Samedi', 7 => 'Dimanche']),
+            TagsInput::make('heures')->label('Heures des matchs')->required()->default(['15:00', '17:00'])
+                ->placeholder('Ajouter une heure (16:30)')->helperText('Plusieurs heures : plusieurs matchs par jour et par terrain.'),
+            TagsInput::make('terrains')->label('Terrains (facultatif)')->placeholder('Ajouter un terrain')
+                ->helperText('Plusieurs terrains : plusieurs matchs à la même heure, jamais deux pour la même équipe.'),
+            Toggle::make('unMatchParJour')->label('Une équipe joue au plus un match par jour')->default(true),
+        ];
+    }
+
+    /**
+     * @param  Collection<int, Rencontre>  $rencontres
+     * @param  array<string, mixed>  $data
+     */
+    public static function programmerEnMasse(Collection $rencontres, array $data, Action $fenetre): void
+    {
+        if ($rencontres->isEmpty()) {
+            Notification::make()->warning()->title('Aucun match à venir à programmer.')->send();
+            $fenetre->halt();
+        }
+
+        static::appliquer(function () use ($rencontres, $data): void {
+            $resultat = Programmation::programmer($rencontres, $data['du'], $data['au'], array_map('intval', (array) $data['jours']),
+                (array) $data['heures'], (array) ($data['terrains'] ?? []), (bool) ($data['unMatchParJour'] ?? true));
+
+            Notification::make()->success()
+                ->title($resultat['programmes'].' match'.($resultat['programmes'] > 1 ? 's' : '').' programmé'.($resultat['programmes'] > 1 ? 's' : '').'.')
+                ->body($resultat['restants'] > 0 ? $resultat['restants'].' sans créneau : allongez la période, ajoutez des heures ou des terrains.' : null)
+                ->send();
+        }, null, $fenetre);
+    }
+
     private static function action(string $nom, string $libelle, Heroicon $icone): Action
     {
         return Action::make($nom)->label($libelle)->icon($icone);
@@ -249,7 +320,7 @@ class RencontreResource extends Resource
     /**
      * Applique une règle ; son refus s'affiche, et une fenêtre de saisie reste ouverte pour corriger.
      */
-    private static function appliquer(callable $traitement, string $succes, ?Action $fenetre = null): void
+    private static function appliquer(callable $traitement, ?string $succes, ?Action $fenetre = null): void
     {
         try {
             $traitement();
@@ -261,7 +332,9 @@ class RencontreResource extends Resource
             return;
         }
 
-        Notification::make()->success()->title($succes)->send();
+        if ($succes !== null) {
+            Notification::make()->success()->title($succes)->send();
+        }
     }
 
     public static function getPages(): array
