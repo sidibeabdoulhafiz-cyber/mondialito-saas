@@ -241,6 +241,12 @@ class FeuilleDuMatch extends Page
                 ->icon(Heroicon::OutlinedClipboardDocumentCheck)
                 ->color('gray')
                 ->url(fn (): string => route('rencontre.fiche.pdf', ['organisation' => $this->record->tournoi->organisation, 'rencontre' => $this->record]), shouldOpenInNewTab: true),
+            Action::make('verifierFiche')
+                ->label('Vérifier la fiche (photo)')
+                ->icon(Heroicon::OutlinedCamera)
+                ->color('gray')
+                ->visible(fn (): bool => Resultats::peutGerer(Filament::auth()->user(), $this->record))
+                ->url(fn (): string => RencontreResource::getUrl('verifierFiche', ['record' => $this->record])),
             Action::make('matchs')
                 ->label('Tous les matchs')
                 ->icon(Heroicon::OutlinedArrowLeft)

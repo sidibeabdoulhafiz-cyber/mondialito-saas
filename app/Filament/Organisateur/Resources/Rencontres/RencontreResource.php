@@ -7,6 +7,7 @@ use App\Enums\StatutRencontre;
 use App\Exceptions\RegleTournoiEnfreinte;
 use App\Filament\Organisateur\Resources\Rencontres\Pages\FeuilleDuMatch;
 use App\Filament\Organisateur\Resources\Rencontres\Pages\ListRencontres;
+use App\Filament\Organisateur\Resources\Rencontres\Pages\VerifierLaFiche;
 use App\Models\Arbitre;
 use App\Models\Rencontre;
 use App\Support\Tournois\FeuilleDeMatch;
@@ -346,6 +347,7 @@ class RencontreResource extends Resource
         return [
             'index' => ListRencontres::route('/'),
             'feuille' => FeuilleDuMatch::route('/{record}/feuille'),
+            'verifierFiche' => VerifierLaFiche::route('/{record}/verifier-fiche'),
         ];
     }
 }
