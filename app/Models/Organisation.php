@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\RoleOrganisation;
 use App\Enums\StatutOrganisation;
+use App\Support\Marque;
 use Database\Factories\OrganisationFactory;
 use Filament\Models\Contracts\HasName;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -12,13 +13,14 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Espace isolé d'un organisateur de tournois.
  *
  * Elle n'est pas elle-même filtrée par organisation : c'est elle qui sert de filtre aux données métier.
  */
-#[Fillable(['nom', 'slug', 'statut', 'email', 'telephone'])]
+#[Fillable(['nom', 'slug', 'statut', 'email', 'telephone', 'logo', 'couleur'])]
 class Organisation extends Model implements HasName
 {
     /** @use HasFactory<OrganisationFactory> */
@@ -40,6 +42,17 @@ class Organisation extends Model implements HasName
     public function uniqueIds(): array
     {
         return ['ulid'];
+    }
+
+    /**
+     * Pose le logo de l'organisation et en tire sa couleur : son espace prend alors les couleurs de son logo.
+     * Le chemin est celui du fichier sur le disque public.
+     */
+    public function definirLogo(?string $chemin): void
+    {
+        $this->logo = $chemin;
+        $this->couleur = $chemin ? Marque::couleurDominante(Storage::disk('public')->path($chemin)) : null;
+        $this->save();
     }
 
     /**

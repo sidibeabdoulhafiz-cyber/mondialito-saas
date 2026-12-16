@@ -3,8 +3,12 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Organisateur\Tenancy\CreerOrganisation;
+use App\Filament\Organisateur\Tenancy\ProfilOrganisation;
+use App\Http\Middleware\AppliquerLaCharte;
 use App\Http\Middleware\DefinirOrganisationCouranteFilament;
 use App\Models\Organisation;
+use App\Support\Marque;
+use Filament\Facades\Filament;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -12,7 +16,6 @@ use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
-use Filament\Support\Colors\Color;
 use Filament\Widgets\AccountWidget;
 use Filament\Widgets\FilamentInfoWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -36,12 +39,16 @@ class OrganisateurPanelProvider extends PanelProvider
             ->emailVerification()
             ->tenant(Organisation::class, slugAttribute: 'slug')
             ->tenantRegistration(CreerOrganisation::class)
+            ->tenantProfile(ProfilOrganisation::class)
             ->tenantMiddleware([
                 DefinirOrganisationCouranteFilament::class,
+                AppliquerLaCharte::class,
             ], isPersistent: true)
-            ->colors([
-                'primary' => Color::Amber,
-            ])
+            ->brandName(Marque::nom())
+            ->colors(['primary' => Marque::palette(Marque::couleur())])
+            ->brandLogo(fn (): ?string => Marque::logoDe(Filament::getTenant()) ?? Marque::logo())
+            ->darkModeBrandLogo(fn (): ?string => Marque::logo(sombre: true))
+            ->favicon(Marque::favicon())
             ->discoverResources(in: app_path('Filament/Organisateur/Resources'), for: 'App\Filament\Organisateur\Resources')
             ->discoverPages(in: app_path('Filament/Organisateur/Pages'), for: 'App\Filament\Organisateur\Pages')
             ->pages([
