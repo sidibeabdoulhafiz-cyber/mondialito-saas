@@ -12,6 +12,7 @@ use App\Models\Carton;
 use App\Models\EvenementRencontre;
 use App\Models\Rencontre;
 use App\Support\Tournois\FeuilleDeMatch;
+use App\Support\Tournois\PriseDeMain;
 use App\Support\Tournois\Resultats;
 use App\Support\Tournois\Suspensions;
 use Filament\Actions\Action;
@@ -80,6 +81,35 @@ class FeuilleDuMatch extends Page
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('rendreLaMain')
+                ->label('Rendre la main')
+                ->icon(Heroicon::OutlinedHandRaised)
+                ->color('gray')
+                ->visible(fn (): bool => PriseDeMain::operateur($this->record)?->is(Filament::auth()->user()) ?? false)
+                ->action(function (): void {
+                    PriseDeMain::rendre($this->record, Filament::auth()->user());
+                    unset($this->cachedSchemas['content']);
+                    Notification::make()->success()->title('Main rendue : un autre opérateur peut tenir la feuille.')->send();
+                }),
+            Action::make('reprendreLaMain')
+                ->label('Reprendre la main')
+                ->icon(Heroicon::OutlinedHandRaised)
+                ->color('warning')
+                ->visible(fn (): bool => ($operateur = PriseDeMain::operateur($this->record)) !== null
+                    && ! $operateur->is(Filament::auth()->user()) && PriseDeMain::peutReprendre(Filament::auth()->user(), $this->record))
+                ->requiresConfirmation()
+                ->modalDescription(fn (): string => PriseDeMain::operateur($this->record)?->name.' ne pourra plus saisir sur cette feuille. La reprise est notée au journal.')
+                ->action(function (Action $action): void {
+                    try {
+                        PriseDeMain::prendre($this->record, Filament::auth()->user(), reprise: true);
+                    } catch (RegleTournoiEnfreinte $exception) {
+                        Notification::make()->danger()->title($exception->getMessage())->send();
+                        $action->halt();
+                    }
+
+                    unset($this->cachedSchemas['content']);
+                    Notification::make()->success()->title('Vous avez la main sur cette feuille.')->send();
+                }),
             Action::make('demarrer')
                 ->label('Coup d’envoi')
                 ->icon(Heroicon::OutlinedPlay)
@@ -191,7 +221,7 @@ class FeuilleDuMatch extends Page
                 ->modalDescription('Validation officielle : la feuille est ensuite verrouillée. Une correction demandera de la rouvrir, avec un motif.')
                 ->modalSubmitActionLabel('Valider')
                 ->schema([Textarea::make('rapport')->label('Rapport (facultatif)')->rows(3)->maxLength(5000)])
-                ->action(fn (array $data) => $this->appliquer(fn () => FeuilleDeMatch::valider($this->record, $data['rapport'] ?? null), 'Feuille validée.')),
+                ->action(fn (array $data) => $this->appliquer(fn () => FeuilleDeMatch::valider($this->record, $data['rapport'] ?? null), 'Feuille validée.', prendreLaMain: false)),
             Action::make('rouvrir')
                 ->label('Rouvrir la feuille')
                 ->icon(Heroicon::OutlinedLockOpen)
@@ -258,16 +288,25 @@ class FeuilleDuMatch extends Page
             return [Callout::make('Ce match fait partie d’un tableau en brouillon : il se jouera une fois le tableau publié.')->info()];
         }
 
+        $bandeaux = [];
+        $operateur = PriseDeMain::operateur($rencontre);
+
+        if ($operateur && ! $operateur->is(Filament::auth()->user())) {
+            $bandeaux[] = Callout::make($operateur->name.' tient cette feuille')
+                ->description('Jusqu’à '.$rencontre->operateur_jusqu_au->format('H\hi').' (renouvelé à chaque saisie). Vous ne pouvez rien saisir tant que la main n’est pas rendue.')
+                ->warning();
+        }
+
         $suspendus = Suspensions::pour($rencontre);
 
         if ($suspendus->isNotEmpty()) {
-            return [Callout::make('Suspendus pour ce match')
+            $bandeaux[] = Callout::make('Suspendus pour ce match')
                 ->description($suspendus->map(fn (array $suspension): string => $suspension['joueur']->nomComplet()
                     .' ('.$suspension['joueur']->equipe->nom.'), exclu lors du match '.$suspension['origine']->numero)->implode(' ; ').'.')
-                ->warning()];
+                ->warning();
         }
 
-        return [];
+        return $bandeaux;
     }
 
     /**
@@ -362,11 +401,18 @@ class FeuilleDuMatch extends Page
         return FeuilleDeMatch::peutValider(Filament::auth()->user(), $this->record);
     }
 
-    private function appliquer(callable $traitement, string $succes, ?Action $fenetre = null): void
+    /**
+     * Toute saisie prend (ou renouvelle) la main ; la validation, réservée à l'administration, la libère sans la prendre.
+     */
+    private function appliquer(callable $traitement, string $succes, ?Action $fenetre = null, bool $prendreLaMain = true): void
     {
         abort_unless(Filament::auth()->user()?->can('update', $this->record), 403);
 
         try {
+            if ($prendreLaMain) {
+                PriseDeMain::prendre($this->record, Filament::auth()->user());
+            }
+
             $traitement();
         } catch (RegleTournoiEnfreinte $exception) {
             Notification::make()->danger()->title($exception->getMessage())->send();

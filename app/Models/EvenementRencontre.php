@@ -18,7 +18,7 @@ class EvenementRencontre extends Model
 
     public const LIBELLES = [
         'debut' => 'Coup d’envoi', 'fin' => 'Fin du match', 'but' => 'But', 'carton' => 'Carton',
-        'correction' => 'Correction', 'remplacement' => 'Remplacement', 'incident' => 'Incident', 'forfait' => 'Forfait', 'remise' => 'Remis à venir',
+        'correction' => 'Correction', 'remplacement' => 'Remplacement', 'incident' => 'Incident', 'main' => 'Main', 'forfait' => 'Forfait', 'remise' => 'Remis à venir',
         'validation' => 'Feuille validée', 'reouverture' => 'Feuille rouverte',
     ];
 

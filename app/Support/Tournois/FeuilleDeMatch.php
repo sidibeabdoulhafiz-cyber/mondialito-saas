@@ -236,6 +236,7 @@ final class FeuilleDeMatch
         }
 
         DB::transaction(function () use ($rencontre, $rapport): void {
+            PriseDeMain::liberer($rencontre);
             $rencontre->forceFill([
                 'feuille_validee_at' => now(),
                 'feuille_validee_par_id' => auth()->id(),

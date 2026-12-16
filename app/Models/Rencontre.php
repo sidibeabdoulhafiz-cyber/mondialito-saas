@@ -67,6 +67,7 @@ class Rencontre extends Model
             'est_petite_finale' => 'boolean',
             'est_publie' => 'boolean',
             'feuille_validee_at' => 'datetime',
+            'operateur_jusqu_au' => 'datetime',
         ];
     }
 
@@ -296,5 +297,15 @@ class Rencontre extends Model
             'double' => 'Double forfait',
             default => null,
         };
+    }
+
+    /**
+     * Personne qui a la main sur la feuille (verrou à durée limitée, voir PriseDeMain).
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function operateur(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'operateur_id');
     }
 }

@@ -266,6 +266,10 @@ class Resultats
      */
     private static function verifierPhaseModifiable(Rencontre $rencontre, bool $horaireSeulement = false): void
     {
+        if (! $horaireSeulement) {
+            PriseDeMain::verifierLibre($rencontre);
+        }
+
         $tournoi = $rencontre->tournoi;
 
         if (! $horaireSeulement && FeuilleDeMatch::estValidee($rencontre)) {
