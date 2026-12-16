@@ -7,6 +7,7 @@ use App\Enums\StatutRencontre;
 use App\Exceptions\RegleTournoiEnfreinte;
 use App\Filament\Organisateur\Resources\Rencontres\Pages\FeuilleDuMatch;
 use App\Filament\Organisateur\Resources\Rencontres\Pages\ListRencontres;
+use App\Models\Arbitre;
 use App\Models\Rencontre;
 use App\Support\Tournois\FeuilleDeMatch;
 use App\Support\Tournois\Programmation;
@@ -68,7 +69,7 @@ class RencontreResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['tournoi', 'poule', 'equipeDomicile', 'equipeExterieur']))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['tournoi', 'poule', 'equipeDomicile', 'equipeExterieur', 'arbitre']))
             ->defaultSort(fn (Builder $query) => $query
                 ->orderByRaw("case statut when 'en_cours' then 0 when 'planifie' then 1 when 'reporte' then 2 else 3 end")
                 ->orderBy('journee')
@@ -92,7 +93,8 @@ class RencontreResource extends Resource
                     ->weight('bold'),
                 TextColumn::make('date_heure')->label('Date')->placeholder('À programmer')
                     ->dateTime('D d/m à H\hi')
-                    ->description(fn (Rencontre $record): ?string => $record->terrain ?? $record->motif_report)
+                    ->description(fn (Rencontre $record): ?string => collect([$record->terrain ?? $record->motif_report,
+                        $record->arbitre ? 'Arbitre : '.$record->arbitre->nomComplet() : null])->filter()->implode(' · ') ?: null)
                     ->visibleFrom('md'),
                 TextColumn::make('statut')->label('Statut')->badge()->visibleFrom('sm'),
                 TextColumn::make('tournoi.nom')->label('Tournoi')->toggleable(isToggledHiddenByDefault: true),
@@ -208,13 +210,15 @@ class RencontreResource extends Resource
     {
         return static::action('programmer', 'Programmer (date, terrain)', Heroicon::OutlinedCalendarDays)
             ->visible(fn (Rencontre $record): bool => static::peutGerer($record) && ! $record->statut->aCommence() && $record->statut !== StatutRencontre::Annule)
-            ->fillForm(fn (Rencontre $record): array => ['date_heure' => $record->date_heure, 'terrain' => $record->terrain])
+            ->fillForm(fn (Rencontre $record): array => ['date_heure' => $record->date_heure, 'terrain' => $record->terrain, 'arbitre_id' => $record->arbitre_id])
             ->schema([
                 DateTimePicker::make('date_heure')->label('Date et heure')->seconds(false)->required(),
                 TextInput::make('terrain')->label('Terrain')->maxLength(120),
+                Select::make('arbitre_id')->label('Arbitre')->searchable()->placeholder('Pas encore désigné')
+                    ->options(fn (): array => Arbitre::query()->actifs()->orderBy('nom')->get()->mapWithKeys(fn (Arbitre $arbitre): array => [$arbitre->id => $arbitre->nomComplet()])->all()),
             ])
             ->action(fn (Rencontre $record, array $data) => static::appliquer(
-                fn () => Resultats::programmer($record, $data['date_heure'], $data['terrain'] ?? null),
+                fn () => Resultats::programmer($record, $data['date_heure'], $data['terrain'] ?? null, filled($data['arbitre_id'] ?? null) ? (int) $data['arbitre_id'] : null),
                 'Match programmé.',
             ));
     }

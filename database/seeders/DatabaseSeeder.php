@@ -9,6 +9,7 @@ use App\Enums\RoleOrganisation;
 use App\Enums\StatutOrganisation;
 use App\Enums\StatutTournoi;
 use App\Enums\SystemeCroisement;
+use App\Models\Arbitre;
 use App\Models\DemandePresidence;
 use App\Models\Equipe;
 use App\Models\Joueur;
@@ -179,6 +180,11 @@ class DatabaseSeeder extends Seeder
         }
 
         Equipe::factory()->create(['tournoi_id' => $coupe->id, 'nom' => 'Étoile de Broukro', 'ville' => 'Broukro']);
+
+        // Arbitres de l'organisation, à désigner sur les matchs.
+        foreach ([['Moussa', 'Traoré'], ['Aya', 'Kouassi'], ['Ibrahim', 'Bamba']] as [$prenom, $nom]) {
+            Arbitre::factory()->create(['prenom' => $prenom, 'nom' => $nom]);
+        }
 
         // Poules tirées, tournoi en cours et matchs de poule joués : la phase finale est prête à être préparée.
         Poules::creer($coupe, Poules::nombreConseille($coupe));

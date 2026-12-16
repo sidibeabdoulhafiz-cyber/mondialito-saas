@@ -308,4 +308,12 @@ class Rencontre extends Model
     {
         return $this->belongsTo(User::class, 'operateur_id');
     }
+
+    /**
+     * @return BelongsTo<Arbitre, $this>
+     */
+    public function arbitre(): BelongsTo
+    {
+        return $this->belongsTo(Arbitre::class);
+    }
 }

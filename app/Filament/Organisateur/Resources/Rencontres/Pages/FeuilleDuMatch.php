@@ -75,6 +75,7 @@ class FeuilleDuMatch extends Page
             $this->record->libellePhase(),
             $this->record->texteForfait() ?? $this->record->statut->getLabel(),
             $this->record->score(),
+            $this->record->arbitre ? 'Arbitre : '.$this->record->arbitre->nomComplet() : null,
         ])->filter()->implode(' · ');
     }
 

@@ -6,6 +6,7 @@ use App\Enums\RoleOrganisation;
 use App\Enums\StatutRencontre;
 use App\Enums\StatutTournoi;
 use App\Exceptions\RegleTournoiEnfreinte;
+use App\Models\Arbitre;
 use App\Models\EvenementRencontre;
 use App\Models\Rencontre;
 use App\Models\User;
@@ -26,12 +27,25 @@ class Resultats
         return ($role?->peutAdministrer() ?? false) || $role === RoleOrganisation::GestionnaireMatch;
     }
 
-    public static function programmer(Rencontre $rencontre, mixed $dateHeure, ?string $terrain): void
+    /**
+     * Date, terrain et, si donné, arbitre (false : on ne touche pas à l'arbitre).
+     *
+     * @throws RegleTournoiEnfreinte
+     */
+    public static function programmer(Rencontre $rencontre, mixed $dateHeure, ?string $terrain, int|false|null $arbitreId = false): void
     {
         self::verifierTournoiOuvert($rencontre);
         self::verifierPhaseModifiable($rencontre, horaireSeulement: true);
 
         $rencontre->fill(['date_heure' => $dateHeure, 'terrain' => filled($terrain) ? trim($terrain) : null]);
+
+        if ($arbitreId !== false) {
+            if ($arbitreId !== null && ! Arbitre::query()->actifs()->whereKey($arbitreId)->exists()) {
+                throw new RegleTournoiEnfreinte('Choisissez un arbitre disponible de l’organisation.');
+            }
+
+            $rencontre->arbitre_id = $arbitreId;
+        }
 
         if ($rencontre->statut === StatutRencontre::Reporte) {
             $rencontre->statut = StatutRencontre::Planifie;
