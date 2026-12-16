@@ -13,6 +13,7 @@ use App\Models\EvenementRencontre;
 use App\Models\Rencontre;
 use App\Support\Tournois\FeuilleDeMatch;
 use App\Support\Tournois\Resultats;
+use App\Support\Tournois\Suspensions;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Hidden;
@@ -126,6 +127,41 @@ class FeuilleDuMatch extends Page
                     'Carton enregistré.',
                     $action,
                 )),
+            Action::make('remplacement')
+                ->label('Remplacement')
+                ->icon(Heroicon::OutlinedArrowsRightLeft)
+                ->color('gray')
+                ->visible(fn (): bool => $this->peutSaisirEnJeu())
+                ->schema([
+                    Select::make('sortant')->label('Joueur qui sort')->required()->searchable()->options(fn (): array => FeuilleDeMatch::joueursDuMatch($this->record)),
+                    Select::make('entrant')->label('Joueur qui entre')->required()->searchable()->different('sortant')->options(fn (): array => FeuilleDeMatch::joueursDuMatch($this->record)),
+                    $this->champMinute(),
+                    Hidden::make('uuid')->default(fn (): string => (string) Str::uuid()),
+                ])
+                ->modalSubmitActionLabel('Enregistrer le remplacement')
+                ->action(fn (array $data, Action $action) => $this->appliquer(
+                    fn () => FeuilleDeMatch::remplacement($this->record, (int) $data['sortant'], (int) $data['entrant'], $this->minute($data), $data['uuid'] ?? null),
+                    'Remplacement enregistré.',
+                    $action,
+                )),
+            Action::make('incident')
+                ->label('Incident')
+                ->icon(Heroicon::OutlinedExclamationTriangle)
+                ->color('gray')
+                ->visible(fn (): bool => $this->peutSaisir() && ! $this->record->forfait)
+                ->schema([
+                    Textarea::make('details')->label('Que s’est-il passé ?')->required()->minLength(3)->maxLength(500)->rows(3),
+                    Select::make('equipe')->label('Équipe concernée (facultatif)')
+                        ->options(fn (): array => [$this->record->equipe_domicile_id => $this->record->equipeDomicile->nom, $this->record->equipe_exterieur_id => $this->record->equipeExterieur->nom]),
+                    $this->champMinute(),
+                    Hidden::make('uuid')->default(fn (): string => (string) Str::uuid()),
+                ])
+                ->modalSubmitActionLabel('Inscrire l’incident')
+                ->action(fn (array $data, Action $action) => $this->appliquer(
+                    fn () => FeuilleDeMatch::incident($this->record, $data['details'], $this->minute($data), filled($data['equipe'] ?? null) ? (int) $data['equipe'] : null, $data['uuid'] ?? null),
+                    'Incident inscrit.',
+                    $action,
+                )),
             Action::make('fin')
                 ->label('Fin du match')
                 ->icon(Heroicon::OutlinedFlag)
@@ -184,7 +220,7 @@ class FeuilleDuMatch extends Page
                 ->compact()
                 ->schema($saisies->isEmpty()
                     ? [Text::make($rencontre->statut->aCommence() ? 'Aucun but ni carton pour l’instant.' : 'Buts et cartons se saisissent après le coup d’envoi.')->color('gray')]
-                    : $saisies->map(fn (But|Carton $saisie): Component => $this->ligneDeSaisie($saisie))->all()),
+                    : $saisies->map(fn (But|Carton|EvenementRencontre $saisie): Component => $this->ligneDeSaisie($saisie))->all()),
             Section::make('Journal')
                 ->key('journal')
                 ->collapsible()
@@ -222,36 +258,50 @@ class FeuilleDuMatch extends Page
             return [Callout::make('Ce match fait partie d’un tableau en brouillon : il se jouera une fois le tableau publié.')->info()];
         }
 
+        $suspendus = Suspensions::pour($rencontre);
+
+        if ($suspendus->isNotEmpty()) {
+            return [Callout::make('Suspendus pour ce match')
+                ->description($suspendus->map(fn (array $suspension): string => $suspension['joueur']->nomComplet()
+                    .' ('.$suspension['joueur']->equipe->nom.'), exclu lors du match '.$suspension['origine']->numero)->implode(' ; ').'.')
+                ->warning()];
+        }
+
         return [];
     }
 
     /**
-     * Buts et cartons en vigueur, dans l'ordre du match.
+     * Buts, cartons, remplacements et incidents en vigueur, dans l'ordre du match.
      *
-     * @return Collection<int, But|Carton>
+     * @return Collection<int, But|Carton|EvenementRencontre>
      */
     private function saisies(): Collection
     {
         return $this->record->buts()->with('joueur')->get()
             ->concat($this->record->cartons()->with('joueur')->get())
-            ->sortBy(fn (But|Carton $saisie): array => [$saisie->minute ?? 999, $saisie->created_at->timestamp])
+            ->concat($this->record->evenements()->whereIn('type', ['remplacement', 'incident'])->whereNull('annule_at')->with('equipe')->get())
+            ->sortBy(fn (But|Carton|EvenementRencontre $saisie): array => [$saisie->minute ?? 999, $saisie->created_at->timestamp])
             ->values();
     }
 
-    private function ligneDeSaisie(But|Carton $saisie): Component
+    private function ligneDeSaisie(But|Carton|EvenementRencontre $saisie): Component
     {
         $rencontre = $this->record;
-        $estBut = $saisie instanceof But;
-        $equipe = (int) $saisie->equipe_id === (int) $rencontre->equipe_domicile_id ? $rencontre->equipeDomicile : $rencontre->equipeExterieur;
-        $libelle = $estBut
-            ? ($saisie->type === TypeBut::Normal ? 'But' : $saisie->type->getLabel())
-            : $saisie->type->getLabel();
-        $cle = ($estBut ? 'but' : 'carton').$saisie->id;
+        $equipe = match ((int) $saisie->equipe_id) {
+            (int) $rencontre->equipe_domicile_id => $rencontre->equipeDomicile,
+            (int) $rencontre->equipe_exterieur_id => $rencontre->equipeExterieur,
+            default => null,
+        };
+
+        [$libelle, $texte, $couleur, $cle] = match (true) {
+            $saisie instanceof But => [$saisie->type === TypeBut::Normal ? 'But' : $saisie->type->getLabel(), $saisie->joueur->nomComplet(), null, 'but'.$saisie->id],
+            $saisie instanceof Carton => [$saisie->type->getLabel(), $saisie->joueur->nomComplet().($saisie->raison ? ' · '.$saisie->raison : ''), $saisie->type->getColor(), 'carton'.$saisie->id],
+            default => [$saisie->libelle(), (string) $saisie->details, 'gray', 'evenement'.$saisie->id],
+        };
 
         return Flex::make([
-            Text::make(($saisie->minute !== null ? $saisie->minute.'’ · ' : '').$libelle.' · '.$saisie->joueur->nomComplet().' ('.$equipe->nom.')'
-                .($saisie instanceof Carton && $saisie->raison ? ' · '.$saisie->raison : ''))
-                ->color($estBut ? null : $saisie->type->getColor()),
+            Text::make(($saisie->minute !== null ? $saisie->minute.'’ · ' : '').$libelle.' · '.$texte.($equipe ? ' ('.$equipe->nom.')' : ''))
+                ->color($couleur),
             Actions::make([
                 Action::make('annuler'.$cle)
                     ->label('Annuler')
@@ -260,14 +310,19 @@ class FeuilleDuMatch extends Page
                     ->icon(Heroicon::OutlinedXMark)
                     ->color('gray')
                     ->visible(fn (): bool => $this->peutSaisir())
-                    ->modalHeading('Annuler : '.mb_strtolower($libelle).' de '.$saisie->joueur->nomComplet())
+                    ->modalHeading('Annuler : '.mb_strtolower($libelle))
+                    ->modalDescription($texte)
                     ->schema([
                         TextInput::make('motif')->label('Motif')->maxLength(250)
                             ->required($rencontre->statut === StatutRencontre::Termine)
                             ->placeholder('Erreur de saisie'),
                     ])
                     ->modalSubmitActionLabel('Annuler la saisie')
-                    ->action(fn (array $data, Action $action) => $this->appliquer(fn () => FeuilleDeMatch::annuler($saisie, $data['motif'] ?? null), 'Saisie annulée.', $action)),
+                    ->action(fn (array $data, Action $action) => $this->appliquer(
+                        fn () => $saisie instanceof EvenementRencontre ? FeuilleDeMatch::annulerEvenement($saisie, $data['motif'] ?? null) : FeuilleDeMatch::annuler($saisie, $data['motif'] ?? null),
+                        'Saisie annulée.',
+                        $action,
+                    )),
             ])->key($cle)->grow(false),
         ])->verticallyAlignCenter();
     }

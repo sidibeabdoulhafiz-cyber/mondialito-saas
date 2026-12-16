@@ -18,7 +18,7 @@ class EvenementRencontre extends Model
 
     public const LIBELLES = [
         'debut' => 'Coup d’envoi', 'fin' => 'Fin du match', 'but' => 'But', 'carton' => 'Carton',
-        'correction' => 'Correction', 'forfait' => 'Forfait', 'remise' => 'Remis à venir',
+        'correction' => 'Correction', 'remplacement' => 'Remplacement', 'incident' => 'Incident', 'forfait' => 'Forfait', 'remise' => 'Remis à venir',
         'validation' => 'Feuille validée', 'reouverture' => 'Feuille rouverte',
     ];
 
@@ -27,7 +27,7 @@ class EvenementRencontre extends Model
      */
     protected function casts(): array
     {
-        return ['minute' => 'integer'];
+        return ['minute' => 'integer', 'annule_at' => 'datetime'];
     }
 
     public function libelle(): string
@@ -38,7 +38,7 @@ class EvenementRencontre extends Model
     /**
      * Ajoute une ligne au journal ; l'auteur est l'utilisateur connecté s'il n'est pas donné.
      *
-     * @param  array{equipe_id?: ?int, joueur_id?: ?int, minute?: ?int, details?: ?string, motif?: ?string}  $infos
+     * @param  array{equipe_id?: ?int, joueur_id?: ?int, joueur_entrant_id?: ?int, minute?: ?int, details?: ?string, motif?: ?string, uuid?: ?string}  $infos
      */
     public static function noter(Rencontre $rencontre, string $type, array $infos = [], ?User $auteur = null): self
     {
@@ -48,6 +48,8 @@ class EvenementRencontre extends Model
             'type' => $type,
             'equipe_id' => $infos['equipe_id'] ?? null,
             'joueur_id' => $infos['joueur_id'] ?? null,
+            'joueur_entrant_id' => $infos['joueur_entrant_id'] ?? null,
+            'uuid' => $infos['uuid'] ?? null,
             'minute' => $infos['minute'] ?? null,
             'details' => isset($infos['details']) ? mb_substr($infos['details'], 0, 500) : null,
             'motif' => isset($infos['motif']) ? mb_substr($infos['motif'], 0, 250) : null,
@@ -79,5 +81,21 @@ class EvenementRencontre extends Model
     public function joueur(): BelongsTo
     {
         return $this->belongsTo(Joueur::class);
+    }
+
+    /**
+     * @return BelongsTo<Joueur, $this>
+     */
+    public function joueurEntrant(): BelongsTo
+    {
+        return $this->belongsTo(Joueur::class, 'joueur_entrant_id');
+    }
+
+    /**
+     * @return BelongsTo<Equipe, $this>
+     */
+    public function equipe(): BelongsTo
+    {
+        return $this->belongsTo(Equipe::class);
     }
 }

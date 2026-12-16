@@ -112,6 +112,83 @@ final class FeuilleDeMatch
     }
 
     /**
+     * Remplacement : deux joueurs différents de la même équipe ; le joueur qui entre ne doit pas être suspendu.
+     *
+     * @throws RegleTournoiEnfreinte
+     */
+    public static function remplacement(Rencontre $rencontre, int $sortantId, int $entrantId, ?int $minute, ?string $uuid = null): EvenementRencontre
+    {
+        self::verifierSaisie($rencontre, $minute);
+        $sortant = self::joueurDuMatch($rencontre, $sortantId);
+        $entrant = self::joueurDuMatch($rencontre, $entrantId);
+
+        if ($sortant->id === $entrant->id || $sortant->equipe_id !== $entrant->equipe_id) {
+            throw new RegleTournoiEnfreinte('Le joueur qui entre doit être un autre joueur de la même équipe.');
+        }
+
+        if ($uuid && ($deja = EvenementRencontre::query()->where('uuid', $uuid)->first())) {
+            return $deja;
+        }
+
+        return EvenementRencontre::noter($rencontre, 'remplacement', ['equipe_id' => $sortant->equipe_id, 'joueur_id' => $sortant->id,
+            'joueur_entrant_id' => $entrant->id, 'minute' => $minute, 'uuid' => $uuid,
+            'details' => $entrant->nomComplet().' remplace '.$sortant->nomComplet()]);
+    }
+
+    /**
+     * Incident (bagarre, blessure, envahissement, retard…) : un texte libre au journal.
+     *
+     * @throws RegleTournoiEnfreinte
+     */
+    public static function incident(Rencontre $rencontre, string $details, ?int $minute, ?int $equipeId = null, ?string $uuid = null): EvenementRencontre
+    {
+        Resultats::verifierModifiable($rencontre);
+        $details = trim($details);
+
+        if (mb_strlen($details) < 3) {
+            throw new RegleTournoiEnfreinte('Décrivez l’incident.');
+        }
+
+        if ($minute !== null && ($minute < 0 || $minute > self::MINUTE_MAX)) {
+            throw new RegleTournoiEnfreinte('La minute va de 0 à '.self::MINUTE_MAX.'.');
+        }
+
+        if ($uuid && ($deja = EvenementRencontre::query()->where('uuid', $uuid)->first())) {
+            return $deja;
+        }
+
+        $equipeId = in_array($equipeId, [(int) $rencontre->equipe_domicile_id, (int) $rencontre->equipe_exterieur_id], true) ? $equipeId : null;
+
+        return EvenementRencontre::noter($rencontre, 'incident', ['equipe_id' => $equipeId, 'minute' => $minute, 'details' => $details, 'uuid' => $uuid]);
+    }
+
+    /**
+     * Annule un remplacement ou un incident : la ligne reste au journal, marquée annulée, avec la correction.
+     *
+     * @throws RegleTournoiEnfreinte
+     */
+    public static function annulerEvenement(EvenementRencontre $evenement, ?string $motif = null): void
+    {
+        if (! in_array($evenement->type, ['remplacement', 'incident'], true) || $evenement->annule_at) {
+            throw new RegleTournoiEnfreinte('Seul un remplacement ou un incident en vigueur s’annule ici.');
+        }
+
+        $rencontre = $evenement->rencontre()->firstOrFail();
+        Resultats::verifierModifiable($rencontre);
+        $motif = filled($motif) ? mb_substr(trim($motif), 0, 250) : null;
+
+        if ($rencontre->statut === StatutRencontre::Termine && ! $motif) {
+            throw new RegleTournoiEnfreinte('Match terminé : indiquez le motif de la correction.');
+        }
+
+        DB::transaction(function () use ($evenement, $rencontre, $motif): void {
+            $evenement->forceFill(['annule_at' => now()])->save();
+            EvenementRencontre::noter($rencontre, 'correction', ['equipe_id' => $evenement->equipe_id, 'minute' => $evenement->minute,
+                'details' => $evenement->libelle().' annulé : '.$evenement->details, 'motif' => $motif ?? 'Erreur de saisie']);
+        });
+    }
+
+    /**
      * Annule un but ou un carton (jamais d'effacement) : le motif est obligatoire une fois le match terminé.
      *
      * @throws RegleTournoiEnfreinte
@@ -226,16 +303,17 @@ final class FeuilleDeMatch
     }
 
     /**
-     * Joueurs actifs des deux équipes, pour les listes de saisie : [nom de l'équipe => [id => « 10 · Nom »]].
+     * Joueurs actifs et non suspendus des deux équipes, pour les listes de saisie : [nom de l'équipe => [id => « 10 · Nom »]].
      *
      * @return array<string, array<int, string>>
      */
     public static function joueursDuMatch(Rencontre $rencontre): array
     {
         $options = [];
+        $suspendus = Suspensions::pour($rencontre)->keys()->all();
 
         foreach ([$rencontre->equipeDomicile, $rencontre->equipeExterieur] as $equipe) {
-            $options[$equipe->nom] = $equipe->joueurs()->actifs()->orderBy('numero')->orderBy('nom')->get()
+            $options[$equipe->nom] = $equipe->joueurs()->actifs()->whereNotIn('id', $suspendus)->orderBy('numero')->orderBy('nom')->get()
                 ->mapWithKeys(fn (Joueur $joueur): array => [$joueur->id => ($joueur->numero !== null ? $joueur->numero.' · ' : '').$joueur->nomComplet()])
                 ->all();
         }
@@ -295,6 +373,10 @@ final class FeuilleDeMatch
 
         if (! $joueur) {
             throw new RegleTournoiEnfreinte('Ce joueur ne fait partie d’aucune des deux équipes du match.');
+        }
+
+        if ($origine = Suspensions::origine($rencontre, $joueur->id)) {
+            throw new RegleTournoiEnfreinte($joueur->nomComplet().' est suspendu pour ce match (exclu lors du match '.$origine->numero.').');
         }
 
         return $joueur;

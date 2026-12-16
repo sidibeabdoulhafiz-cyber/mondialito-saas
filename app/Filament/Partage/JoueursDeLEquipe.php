@@ -6,6 +6,7 @@ use App\Enums\PosteJoueur;
 use App\Models\Equipe;
 use App\Models\Joueur;
 use App\Support\Equipes\Effectif;
+use App\Support\Tournois\Suspensions;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\DatePicker;
@@ -140,6 +141,13 @@ abstract class JoueursDeLEquipe extends RelationManager
             e($actifs.' joueur'.($actifs > 1 ? 's' : '').($plafond ? ' sur '.$plafond.' au maximum' : '')),
             ...array_map(fn (string $regle): string => '• '.e($regle), Effectif::regles($equipe)),
         ];
+
+        $suspensions = Suspensions::auProchainMatch($equipe);
+
+        if ($suspensions['joueurs']->isNotEmpty()) {
+            $lignes[] = '<strong>'.e('Suspendu'.($suspensions['joueurs']->count() > 1 ? 's' : '').' pour le prochain match ('.$suspensions['match']->numero.') : '
+                .$suspensions['joueurs']->map(fn (Joueur $joueur): string => $joueur->nomComplet())->implode(', ').'.').'</strong>';
+        }
 
         return new HtmlString(implode('<br>', $lignes));
     }
