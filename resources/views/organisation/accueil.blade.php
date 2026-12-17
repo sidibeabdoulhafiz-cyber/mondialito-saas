@@ -34,4 +34,5 @@
     @empty
         <p>Aucun tournoi pour le moment.</p>
     @endforelse
+    @include('organisation.partials.annonces')
 @endsection

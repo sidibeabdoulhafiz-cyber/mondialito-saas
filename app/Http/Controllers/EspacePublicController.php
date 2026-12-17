@@ -10,6 +10,7 @@ use App\Filament\Equipe\Pages\MonEspace;
 use App\Filament\Equipe\Pages\Votes as PageVotes;
 use App\Filament\Organisateur\Resources\PagesLegales\PageLegaleResource;
 use App\Models\Actualite;
+use App\Models\Annonce;
 use App\Models\Club;
 use App\Models\Distinction;
 use App\Models\Licence;
@@ -30,6 +31,8 @@ use App\Support\Tournois\Regles;
 use App\Support\Tournois\SchemaTournoi;
 use App\Support\Votes\Votes;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
@@ -48,6 +51,7 @@ class EspacePublicController extends Controller
             ->get();
 
         return view('organisation.accueil', [
+            'annonces' => $this->annonces($organisationCourante, 'accueil', null),
             'organisation' => $organisationCourante->get(),
             'tournois' => $tournois,
             'actualites' => $organisationCourante->get()->aLaFonction(Fonction::PagePublique)
@@ -64,6 +68,7 @@ class EspacePublicController extends Controller
         $categorie = $request->string('categorie')->limit(60, '')->toString() ?: null;
 
         return view('organisation.actualites', [
+            'annonces' => $this->annonces($organisationCourante, 'actualites', null),
             'organisation' => $organisationCourante->get(),
             'categorie' => $categorie,
             'categories' => Actualite::query()->publiees()->whereNotNull('categorie')->distinct()->orderBy('categorie')->pluck('categorie'),
@@ -78,6 +83,7 @@ class EspacePublicController extends Controller
             && $actualite->est_publie && (! $actualite->published_at || $actualite->published_at->isPast()), 404);
 
         return view('organisation.actualite', [
+            'annonces' => $this->annonces($organisationCourante, 'actualites', null),
             'organisation' => $organisationCourante->get(),
             'actualite' => $actualite->load('tournoi'),
             'autres' => Actualite::query()->publiees()->whereKeyNot($actualite->id)->latest('published_at')->limit(3)->get(),
@@ -89,6 +95,7 @@ class EspacePublicController extends Controller
         abort_unless($tournoi->statut->estPublic(), 404);
 
         return view('organisation.tournoi', [
+            'annonces' => $this->annonces($organisationCourante, 'tournoi', $tournoi),
             'organisation' => $organisationCourante->get(),
             'tournoi' => $tournoi,
             'inscriptionsOuvertes' => $tournoi->statut === StatutTournoi::Ouvert,
@@ -161,6 +168,28 @@ class EspacePublicController extends Controller
             'saisons' => $bilan['saisons'],
             'totaux' => $bilan['totaux'],
         ]);
+    }
+
+    /**
+     * Clic sur une annonce (repris de Mondialito Sports) : compté puis redirigé vers le site du partenaire.
+     */
+    public function clicAnnonce(OrganisationCourante $organisationCourante, Annonce $annonce): RedirectResponse
+    {
+        abort_unless($organisationCourante->get()->aLaFonction(Fonction::GrandsOrganisateurs)
+            && $annonce->estEnLigne() && $annonce->lien && preg_match('#^https?://#i', $annonce->lien), 404);
+        $annonce->increment('clics');
+
+        return redirect()->away($annonce->lien);
+    }
+
+    /**
+     * @return Collection<int, Annonce>
+     */
+    private function annonces(OrganisationCourante $organisationCourante, string $emplacement, ?Tournoi $tournoi = null): Collection
+    {
+        return $organisationCourante->get()->aLaFonction(Fonction::GrandsOrganisateurs)
+            ? Annonce::query()->visibles($emplacement, $tournoi)->limit(3)->get()
+            : new Collection;
     }
 
     /**

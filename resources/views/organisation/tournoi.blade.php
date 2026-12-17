@@ -187,4 +187,5 @@
             </ul>
         @endforeach
     @endif
+    @include('organisation.partials.annonces')
 @endsection

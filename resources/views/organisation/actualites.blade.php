@@ -26,4 +26,5 @@
     @endforelse
 
     {{ $actualites->links() }}
+    @include('organisation.partials.annonces')
 @endsection

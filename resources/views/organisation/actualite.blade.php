@@ -28,4 +28,5 @@
             @endforeach
         </ul>
     @endif
+    @include('organisation.partials.annonces')
 @endsection
