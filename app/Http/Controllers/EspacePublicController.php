@@ -195,6 +195,22 @@ class EspacePublicController extends Controller
     }
 
     /**
+     * Visuel d'un article publié (repris de Mondialito Sports) ; ?telecharger=1 pour le télécharger.
+     */
+    public function visuelActualite(OrganisationCourante $organisationCourante, Actualite $actualite, string $format): BinaryFileResponse
+    {
+        abort_unless($organisationCourante->get()->aLaFonction(Fonction::PartageWhatsapp)
+            && Actualite::query()->publiees()->whereKey($actualite->id)->exists(), 404);
+        $chemin = VisuelPartage::actualite($actualite, $format);
+        abort_unless($chemin !== null, 503, 'La création des visuels est indisponible sur ce serveur (extension GD).');
+        $entetes = ['Content-Type' => 'image/jpeg', 'Cache-Control' => 'public, max-age=3600'];
+
+        return request()->boolean('telecharger')
+            ? response()->download($chemin, 'actualite-'.Str::limit($actualite->slug, 60, '').'-'.$format.'.jpg', $entetes)
+            : response()->file($chemin, $entetes);
+    }
+
+    /**
      * Affiche « Calendrier des matchs de poules » (repris de Mondialito Sports) : une page en image (?page=2…),
      * ?poule= pour une seule poule, ?telecharger=1 pour la télécharger.
      */
