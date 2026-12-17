@@ -3,6 +3,7 @@
 use App\Enums\StatutOrganisation;
 use App\Enums\StatutTournoi;
 use App\Filament\Plateforme\Resources\Carrieres\Pages\ManageSportifs;
+use App\Models\Club;
 use App\Models\Equipe;
 use App\Models\Joueur;
 use App\Models\Organisation;
@@ -87,4 +88,20 @@ test('la plateforme fusionne un doublon puis détache une fiche', function () {
         ->callTableAction('detacher', $garde, ['joueur' => $b->id])->assertNotified('Fiche détachée.');
 
     expect(Sportif::query()->count())->toBe(2)->and(Sportif::query()->find($doublon->id))->toBeNull();
+});
+
+test('une équipe du même président garde son club d\'un tournoi à l\'autre, avec son bilan', function () {
+    $president = User::factory()->create();
+    $creer = fn (Organisation $organisation, string $nom) => dansOrganisation($organisation, fn () => Equipe::factory()
+        ->for(Tournoi::factory()->create(['statut' => StatutTournoi::EnCours]))->create(['nom' => $nom, 'president_id' => $president->id]));
+
+    $premiere = $creer($this->toumodi, 'AS Résidentiel');
+    $suite = $creer($this->bouake, 'as residentiel');
+    $autrePresident = dansOrganisation($this->bouake, fn () => Equipe::factory()->for(Tournoi::factory()->create())->create(['nom' => 'AS Résidentiel']));
+
+    $club = Club::query()->findOrFail($premiere->fresh()->club_id);
+    expect($suite->fresh()->club_id)->toBe($club->id)->and($autrePresident->fresh()->club_id)->not->toBe($club->id);
+
+    $this->get('http://toumodi.'.config('app.domaine').'/clubs/'.$club->slug)->assertOk()
+        ->assertSee('AS Résidentiel')->assertSee('2 tournois')->assertSee('(Coupe de Bouaké)');
 });

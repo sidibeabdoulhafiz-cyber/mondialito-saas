@@ -8,13 +8,16 @@ use App\Enums\TypeBut;
 use App\Enums\TypeCarton;
 use App\Models\But;
 use App\Models\Carton;
+use App\Models\Club;
 use App\Models\Distinction;
+use App\Models\Equipe;
 use App\Models\Joueur;
 use App\Models\Rencontre;
 use App\Models\Sportif;
 use App\Support\Equipes\Effectif;
 use App\Support\OrganisationCourante;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -39,14 +42,96 @@ final class Carrieres
 
     private static function slug(string $texte): string
     {
-        $base = Str::slug($texte) ?: 'sportif';
+        return self::slugLibre(Sportif::class, $texte);
+    }
+
+    /**
+     * @param  class-string<Model>  $modele
+     */
+    private static function slugLibre(string $modele, string $texte): string
+    {
+        $base = Str::slug($texte) ?: 'fiche';
         $slug = $base;
 
-        for ($i = 2; Sportif::query()->where('slug', $slug)->exists(); $i++) {
+        for ($i = 2; $modele::query()->where('slug', $slug)->exists(); $i++) {
             $slug = $base.'-'.$i;
         }
 
         return $slug;
+    }
+
+    /**
+     * Club d'une inscription : même président et même nom (sans accents ni majuscules), sinon un nouveau club.
+     */
+    public static function rattacherClub(Equipe $equipe): Club
+    {
+        return self::sansFiltre(function () use ($equipe): Club {
+            $cle = Effectif::normaliser($equipe->nom);
+
+            if ($equipe->club_id && ($club = Club::query()->find($equipe->club_id)) && $club->cle === $cle) {
+                return $club;
+            }
+
+            $club = Club::query()->where('cle', $cle)
+                ->when($equipe->president_id, fn (Builder $query) => $query->where('president_id', $equipe->president_id), fn (Builder $query) => $query->whereNull('president_id'))
+                ->first()
+                ?? Club::query()->create(['nom' => $equipe->nom, 'cle' => $cle, 'president_id' => $equipe->president_id, 'slug' => self::slugLibre(Club::class, $equipe->nom)]);
+
+            if ($equipe->club_id !== $club->id) {
+                $equipe->forceFill(['club_id' => $club->id])->saveQuietly();
+            }
+
+            return $club;
+        });
+    }
+
+    /**
+     * Bilan d'un club : une ligne par inscription dans un tournoi public, et les totaux.
+     *
+     * @return array{saisons: Collection<int, array<string, mixed>>, totaux: array<string, int|null>}
+     */
+    public static function bilanClub(Club $club): array
+    {
+        return self::sansFiltre(function () use ($club): array {
+            $equipes = Equipe::query()->with(['tournoi', 'organisation'])->where('club_id', $club->id)->get()
+                ->filter(fn (Equipe $equipe): bool => $equipe->tournoi !== null && ! in_array($equipe->tournoi->statut, [StatutTournoi::Brouillon, StatutTournoi::Annule], true));
+            $ids = $equipes->pluck('id');
+            $matchs = Rencontre::query()->publies()->where('statut', StatutRencontre::Termine)
+                ->where(fn (Builder $query) => $query->whereIn('equipe_domicile_id', $ids)->orWhereIn('equipe_exterieur_id', $ids))->get();
+
+            $saisons = $equipes->map(function (Equipe $equipe) use ($matchs): array {
+                $ligne = ['equipe' => $equipe, 'tournoi' => $equipe->tournoi, 'organisation' => $equipe->organisation, 'joues' => 0, 'gagnes' => 0, 'nuls' => 0, 'perdus' => 0, 'bp' => 0, 'bc' => 0];
+
+                foreach ($matchs as $match) {
+                    $domicile = $match->equipe_domicile_id === $equipe->id;
+
+                    if (! $domicile && $match->equipe_exterieur_id !== $equipe->id) {
+                        continue;
+                    }
+
+                    $ligne['joues']++;
+                    $ligne['bp'] += (int) ($domicile ? $match->score_domicile : $match->score_exterieur);
+                    $ligne['bc'] += (int) ($domicile ? $match->score_exterieur : $match->score_domicile);
+                    $vainqueur = $match->vainqueurId();
+                    // Un nul gagné aux tirs au but compte comme victoire, comme dans Mondialito Sports.
+                    $ligne[$vainqueur === $equipe->id ? 'gagnes' : ($vainqueur !== null ? 'perdus' : 'nuls')]++;
+                }
+
+                $ligne['resultat'] = $equipe->tournoi->champion_id === $equipe->id ? 'Champion' : null;
+
+                return $ligne;
+            })->sortByDesc(fn (array $ligne) => $ligne['tournoi']->date_debut ?? $ligne['tournoi']->created_at)->values();
+
+            $totaux = ['tournois' => $saisons->count(), 'titres' => $saisons->where('resultat', 'Champion')->count()];
+
+            foreach (['joues', 'gagnes', 'nuls', 'perdus', 'bp', 'bc'] as $cle) {
+                $totaux[$cle] = $saisons->sum($cle);
+            }
+
+            $totaux['pct_victoires'] = $totaux['joues'] ? (int) round(100 * $totaux['gagnes'] / $totaux['joues']) : null;
+
+            return ['saisons' => $saisons, 'totaux' => $totaux];
+        });
     }
 
     public static function rattacher(Joueur $joueur): Sportif
@@ -159,6 +244,10 @@ final class Carrieres
     {
         return self::sansFiltre(function (): int {
             $nombre = 0;
+            Equipe::query()->whereNull('club_id')->orderBy('id')->each(function (Equipe $equipe) use (&$nombre): void {
+                self::rattacherClub($equipe);
+                $nombre++;
+            });
             Joueur::query()->with('equipe')->whereNull('sportif_id')->orderBy('id')->each(function (Joueur $joueur) use (&$nombre): void {
                 self::rattacher($joueur);
                 $nombre++;

@@ -10,6 +10,7 @@ use App\Filament\Equipe\Pages\MonEspace;
 use App\Filament\Equipe\Pages\Votes as PageVotes;
 use App\Filament\Organisateur\Resources\PagesLegales\PageLegaleResource;
 use App\Models\Actualite;
+use App\Models\Club;
 use App\Models\Distinction;
 use App\Models\Licence;
 use App\Models\PageLegale;
@@ -95,9 +96,9 @@ class EspacePublicController extends Controller
             'enDirect' => $tournoi->statut === StatutTournoi::EnCours,
             // L'inscription se fait dans l'espace équipe, sur le domaine principal.
             'lienInscription' => MonEspace::getUrl(panel: 'equipe', tenant: $organisationCourante->get()),
-            'equipesInscrites' => $tournoi->equipes()->where('statut', StatutEquipe::Inscrite)->orderBy('nom')->get(),
+            'equipesInscrites' => $tournoi->equipes()->with('club')->where('statut', StatutEquipe::Inscrite)->orderBy('nom')->get(),
             // Les poules ne sont publiées qu'une fois le tirage fait.
-            'poules' => $tournoi->tirageFait() ? $tournoi->poules()->with('equipes')->get() : collect(),
+            'poules' => $tournoi->tirageFait() ? $tournoi->poules()->with('equipes.club')->get() : collect(),
             'classements' => $tournoi->rencontres()->dePoule()->exists()
                 ? $tournoi->poules()->get()->mapWithKeys(fn (Poule $poule): array => [$poule->id => Classement::dePoule($poule)])
                 : collect(),
@@ -127,6 +128,22 @@ class EspacePublicController extends Controller
             'resultats' => $vote->resultats_publics ? Votes::resultats($vote) : null,
             'candidats' => $vote->candidats()->get(),
             'lienVoter' => PageVotes::getUrl(panel: 'equipe', tenant: $organisation),
+        ]);
+    }
+
+    /**
+     * Bilan d'un club (repris de Mondialito Sports), commun à toutes les organisations.
+     */
+    public function club(OrganisationCourante $organisationCourante, Club $club): View
+    {
+        $bilan = Carrieres::bilanClub($club);
+        abort_if($bilan['saisons']->isEmpty(), 404);
+
+        return view('organisation.club', [
+            'organisation' => $organisationCourante->get(),
+            'club' => $club,
+            'saisons' => $bilan['saisons'],
+            'totaux' => $bilan['totaux'],
         ]);
     }
 

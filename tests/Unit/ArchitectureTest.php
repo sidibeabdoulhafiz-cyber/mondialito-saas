@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Club;
 use App\Models\Concerns\AppartientAOrganisation;
 use App\Models\Forfait;
 use App\Models\Membre;
@@ -24,6 +25,7 @@ arch('chaque modèle métier appartient à une organisation')
         Forfait::class,
         // Carrières : communes à toutes les organisations.
         Sportif::class,
+        Club::class,
         'App\Models\Concerns',
         'App\Models\Scopes',
     ]);

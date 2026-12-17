@@ -152,7 +152,7 @@
             @else
                 <ul>
                     @forelse ($poule->equipes as $equipe)
-                        <li>{{ $equipe->nom }}</li>
+                        <li>@if ($equipe->club)<a href="/clubs/{{ $equipe->club->slug }}">{{ $equipe->nom }}</a>@else{{ $equipe->nom }}@endif</li>
                     @empty
                         <li>Aucune équipe</li>
                     @endforelse
@@ -163,7 +163,7 @@
         <h2>Équipes inscrites</h2>
         <ul>
             @foreach ($equipesInscrites as $equipe)
-                <li>{{ $equipe->nom }}@if ($equipe->ville) ({{ $equipe->ville }})@endif</li>
+                <li>@if ($equipe->club)<a href="/clubs/{{ $equipe->club->slug }}">{{ $equipe->nom }}</a>@else{{ $equipe->nom }}@endif@if ($equipe->ville) ({{ $equipe->ville }})@endif</li>
             @endforeach
         </ul>
     @endif

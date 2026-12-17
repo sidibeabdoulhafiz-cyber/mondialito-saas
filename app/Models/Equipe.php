@@ -6,6 +6,7 @@ use App\Enums\StatutEquipe;
 use App\Enums\StatutTournoi;
 use App\Exceptions\RegleTournoiEnfreinte;
 use App\Models\Concerns\AppartientAOrganisation;
+use App\Support\Carrieres\Carrieres;
 use Database\Factories\EquipeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -71,6 +72,24 @@ class Equipe extends Model
     public function estVerrouillee(): bool
     {
         return $this->tournoiFerme() && ! $this->estDeverrouillee();
+    }
+
+    protected static function booted(): void
+    {
+        // Club commun à toute la plateforme (repris de Mondialito Sports).
+        static::saved(function (Equipe $equipe): void {
+            if (! $equipe->club_id || $equipe->wasChanged(['nom', 'president_id'])) {
+                Carrieres::rattacherClub($equipe);
+            }
+        });
+    }
+
+    /**
+     * @return BelongsTo<Club, $this>
+     */
+    public function club(): BelongsTo
+    {
+        return $this->belongsTo(Club::class);
     }
 
     /**
