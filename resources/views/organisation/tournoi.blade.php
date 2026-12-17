@@ -82,7 +82,7 @@
         <h2>Meilleurs buteurs</h2>
         <ol>
             @foreach ($buteurs as $ligne)
-                <li>@if ($ligne['joueur']->sportif)<a href="/joueurs/{{ $ligne['joueur']->sportif->slug }}">{{ $ligne['joueur']->nomComplet() }}</a>@else{{ $ligne['joueur']->nomComplet() }}@endif ({{ $ligne['joueur']->equipe->nom }}) : {{ $ligne['buts'] }} but{{ $ligne['buts'] > 1 ? 's' : '' }}</li>
+                <li>@if ($ligne['joueur']->sportif)<a href="/joueurs/{{ $ligne['joueur']->sportif->slug }}">{{ $ligne['joueur']->nomComplet() }}</a>@else{{ $ligne['joueur']->nomComplet() }}@endif{{ ' ('.$ligne['joueur']->equipe->nom.')' }} : {{ $ligne['buts'] }} but{{ $ligne['buts'] > 1 ? 's' : '' }}</li>
             @endforeach
         </ol>
     @endif
