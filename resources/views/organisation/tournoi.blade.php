@@ -2,8 +2,14 @@
 
 @section('titre', $tournoi->nom)
 
+@if ($enDirect)
+    @push('scripts')
+        @vite('resources/js/direct.js')
+    @endpush
+@endif
+
 @section('contenu')
-    <h1>{{ $tournoi->nom }}</h1>
+    <h1 @if ($enDirect) data-direct-tournoi="{{ $tournoi->id }}" @endif>{{ $tournoi->nom }}</h1>
 
     <p>{{ $tournoi->statut->getLabel() }}</p>
 
@@ -78,9 +84,9 @@
             @foreach ($barrages as $rencontre)
                 <li>
                     {{ $rencontre->equipeDomicile->nom }}
-                    <strong>{{ $rencontre->score() ?? 'contre' }}</strong>
+                    <strong data-score="{{ $rencontre->ulid }}">{{ $rencontre->score() ?? 'contre' }}</strong>
                     {{ $rencontre->equipeExterieur->nom }}
-                    · {{ $rencontre->texteForfait() ?? $rencontre->statut->getLabel() }}
+                    · <span data-etat="{{ $rencontre->ulid }}" data-en-direct="{{ $rencontre->statut === \App\Enums\StatutRencontre::EnCours ? 1 : 0 }}">{{ $rencontre->texteForfait() ?? $rencontre->statut->getLabel() }}</span>
                     @if ($rencontre->date_heure && ! $rencontre->statut->aCommence())
                         · {{ $rencontre->date_heure->translatedFormat('l j F à H\hi') }}@if ($rencontre->terrain), {{ $rencontre->terrain }}@endif
                     @endif
@@ -98,9 +104,9 @@
                     <li>
                         @if ($rencontre->est_petite_finale)Match pour la 3e place · @endif
                         {{ $rencontre->equipeDomicile->nom }}
-                        <strong>{{ $rencontre->score() ?? 'contre' }}</strong>
+                        <strong data-score="{{ $rencontre->ulid }}">{{ $rencontre->score() ?? 'contre' }}</strong>
                         {{ $rencontre->equipeExterieur->nom }}
-                        · {{ $rencontre->texteForfait() ?? $rencontre->statut->getLabel() }}
+                        · <span data-etat="{{ $rencontre->ulid }}" data-en-direct="{{ $rencontre->statut === \App\Enums\StatutRencontre::EnCours ? 1 : 0 }}">{{ $rencontre->texteForfait() ?? $rencontre->statut->getLabel() }}</span>
                         @if ($rencontre->date_heure && ! $rencontre->statut->aCommence())
                             · {{ $rencontre->date_heure->translatedFormat('l j F à H\hi') }}@if ($rencontre->terrain), {{ $rencontre->terrain }}@endif
                         @endif
@@ -161,9 +167,9 @@
                 @foreach ($matchs as $rencontre)
                     <li>
                         {{ $rencontre->poule?->nom }} · {{ $rencontre->equipeDomicile->nom }}
-                        <strong>{{ $rencontre->score() ?? 'contre' }}</strong>
+                        <strong data-score="{{ $rencontre->ulid }}">{{ $rencontre->score() ?? 'contre' }}</strong>
                         {{ $rencontre->equipeExterieur->nom }}
-                        · {{ $rencontre->texteForfait() ?? $rencontre->statut->getLabel() }}
+                        · <span data-etat="{{ $rencontre->ulid }}" data-en-direct="{{ $rencontre->statut === \App\Enums\StatutRencontre::EnCours ? 1 : 0 }}">{{ $rencontre->texteForfait() ?? $rencontre->statut->getLabel() }}</span>
                         @if ($rencontre->date_heure && ! $rencontre->statut->aCommence())
                             · {{ $rencontre->date_heure->translatedFormat('l j F à H\hi') }}@if ($rencontre->terrain), {{ $rencontre->terrain }}@endif
                         @endif

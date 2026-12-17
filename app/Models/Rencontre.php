@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\StatutRencontre;
+use App\Events\RencontreMiseAJour;
 use App\Models\Concerns\AppartientAOrganisation;
 use Database\Factories\RencontreFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -35,6 +36,11 @@ class Rencontre extends Model
         'statut' => 'planifie',
         'phase' => self::PHASE_GROUPES,
     ];
+
+    protected static function booted(): void
+    {
+        static::saved(fn (Rencontre $rencontre) => RencontreMiseAJour::siNecessaire($rencontre));
+    }
 
     public function getRouteKeyName(): string
     {

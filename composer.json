@@ -11,6 +11,7 @@
         "laravel/fortify": "^1.45",
         "laravel/framework": "^13.17",
         "laravel/pennant": "^1.28",
+        "laravel/reverb": "^1.15",
         "laravel/tinker": "^3.0",
         "livewire/livewire": "^4.4",
         "openspout/openspout": "^4.23"
