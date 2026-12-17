@@ -2,6 +2,7 @@
 
 namespace App\Filament\Equipe\Resources\Equipes\RelationManagers;
 
+use App\Enums\Fonction;
 use App\Enums\StatutEquipe;
 use App\Filament\Partage\JoueursDeLEquipe;
 use App\Models\Joueur;
@@ -62,6 +63,7 @@ class JoueursRelationManager extends JoueursDeLEquipe
     private function peutObtenir(): bool
     {
         return $this->ownerRecord->statut === StatutEquipe::Inscrite && Effectif::peutGerer(Filament::auth()->user(), $this->ownerRecord)
-            && Effectif::peutModifier($this->ownerRecord, Filament::auth()->user());
+            && Effectif::peutModifier($this->ownerRecord, Filament::auth()->user())
+            && $this->ownerRecord->organisation->aLaFonction(Fonction::Licences);
     }
 }

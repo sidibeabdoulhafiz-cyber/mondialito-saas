@@ -70,6 +70,8 @@ test('un organisateur crée son organisation et en devient propriétaire', funct
 
     $organisation = Organisation::where('slug', 'toumodi')->sole();
 
+    expect($organisation->forfait?->slug)->toBe('gratuit');
+
     expect($organisation->statut)->toBe(StatutOrganisation::EnAttente)
         ->and($organisation->roleDe($user))->toBe(RoleOrganisation::Proprietaire);
 });

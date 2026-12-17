@@ -4,6 +4,7 @@ namespace App\Filament\Organisateur\Tenancy;
 
 use App\Enums\RoleOrganisation;
 use App\Enums\StatutOrganisation;
+use App\Models\Forfait;
 use App\Models\Organisation;
 use Filament\Forms\Components\TextInput;
 use Filament\Pages\Tenancy\RegisterTenant;
@@ -73,6 +74,8 @@ class CreerOrganisation extends RegisterTenant
                 'email' => auth()->user()->email,
             ]);
 
+            // Toute nouvelle organisation part du forfait par défaut (Gratuit), réglé dans la console plateforme.
+            $organisation->forceFill(['forfait_id' => Forfait::parDefaut()?->id])->save();
             $organisation->ajouterMembre(auth()->user(), RoleOrganisation::Proprietaire);
 
             return $organisation;

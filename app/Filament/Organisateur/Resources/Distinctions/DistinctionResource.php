@@ -2,6 +2,7 @@
 
 namespace App\Filament\Organisateur\Resources\Distinctions;
 
+use App\Enums\Fonction;
 use App\Filament\Organisateur\Resources\Distinctions\Pages\ManageDistinctions;
 use App\Models\Distinction;
 use App\Models\Equipe;
@@ -46,12 +47,17 @@ class DistinctionResource extends Resource
 
     public static function peutGerer(): bool
     {
-        return Filament::getTenant()?->roleDe(auth()->user())?->peutAdministrer() ?? false;
+        return static::canViewAny() && (Filament::getTenant()?->roleDe(auth()->user())?->peutAdministrer() ?? false);
     }
 
+    /**
+     * Tout le staff consulte, si le forfait de l'organisation comprend le palmarès.
+     */
     public static function canViewAny(): bool
     {
-        return Filament::getTenant()?->roleDe(auth()->user())?->estStaff() ?? false;
+        $organisation = Filament::getTenant();
+
+        return ($organisation?->roleDe(auth()->user())?->estStaff() ?? false) && $organisation->aLaFonction(Fonction::Palmares);
     }
 
     public static function canCreate(): bool

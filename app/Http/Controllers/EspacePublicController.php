@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Fonction;
 use App\Enums\FormatTournoi;
 use App\Enums\StatutEquipe;
 use App\Enums\StatutTournoi;
@@ -65,7 +66,7 @@ class EspacePublicController extends Controller
             'tableau' => PhaseFinale::tours($tournoi, publiesSeulement: true),
             'barrages' => Barrages::liste($tournoi),
             'buteurs' => FeuilleDeMatch::meilleursButeurs($tournoi),
-            'palmares' => Distinction::query()->validees()->where('tournoi_id', $tournoi->id)->with(['equipe', 'joueur'])->orderBy('ordre')->get(),
+            'palmares' => ! $organisationCourante->get()->aLaFonction(Fonction::Palmares) ? collect() : Distinction::query()->validees()->where('tournoi_id', $tournoi->id)->with(['equipe', 'joueur'])->orderBy('ordre')->get(),
             'rencontres' => $tournoi->rencontres()->dePoule()->with(['equipeDomicile', 'equipeExterieur', 'poule'])
                 ->orderBy('journee')->orderBy('numero')->get()->groupBy('journee'),
         ]);

@@ -55,6 +55,12 @@ final class Staff
             throw ValidationException::withMessages(['email' => 'Cette personne fait déjà partie du staff ('.$actuel->libelle().').']);
         }
 
+        $limite = $organisation->forfait?->max_staff;
+
+        if ($limite !== null && $organisation->membres()->wherePivotIn('role', array_map(fn (RoleOrganisation $role): string => $role->value, RoleOrganisation::rolesStaff()))->count() >= $limite) {
+            throw ValidationException::withMessages(['email' => 'Votre forfait '.$organisation->forfait->nom.' permet '.$limite.' membres du staff, propriétaire compris. Retirez un membre ou changez de forfait.']);
+        }
+
         $organisation->ajouterMembre($user, $role);
 
         return $user;

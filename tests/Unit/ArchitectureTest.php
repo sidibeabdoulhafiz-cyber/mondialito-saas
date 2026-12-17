@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Concerns\AppartientAOrganisation;
+use App\Models\Forfait;
 use App\Models\Membre;
 use App\Models\Organisation;
 use App\Models\User;
@@ -8,7 +9,7 @@ use App\Models\User;
 /*
  * Tout modèle métier doit être filtré par organisation.
  * Un nouveau modèle qui oublie le trait fait échouer ce test.
- * Seuls les modèles de plateforme (comptes, organisations, appartenances) en sont exemptés.
+ * Seuls les modèles de plateforme (comptes, organisations, appartenances, forfaits) en sont exemptés.
  */
 arch('chaque modèle métier appartient à une organisation')
     ->expect('App\Models')
@@ -18,6 +19,8 @@ arch('chaque modèle métier appartient à une organisation')
         User::class,
         Organisation::class,
         Membre::class,
+        // Forfaits : réglés par la plateforme, communs à toutes les organisations.
+        Forfait::class,
         'App\Models\Concerns',
         'App\Models\Scopes',
     ]);

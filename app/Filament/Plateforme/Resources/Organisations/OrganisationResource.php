@@ -1,0 +1,142 @@
+<?php
+
+namespace App\Filament\Plateforme\Resources\Organisations;
+
+use App\Enums\StatutOrganisation;
+use App\Filament\Plateforme\Resources\Organisations\Pages\ManageOrganisations;
+use App\Models\Forfait;
+use App\Models\Organisation;
+use App\Support\Organisations\Moderation;
+use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Notifications\Notification;
+use Filament\Resources\Resource;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Organisations de la plateforme : validation des nouvelles, suspension et réactivation (console plateforme).
+ */
+class OrganisationResource extends Resource
+{
+    protected static ?string $model = Organisation::class;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingOffice2;
+
+    protected static ?string $modelLabel = 'organisation';
+
+    protected static ?string $pluralModelLabel = 'organisations';
+
+    protected static ?string $recordTitleAttribute = 'nom';
+
+    public static function canCreate(): bool
+    {
+        return false;
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        return false;
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        return false;
+    }
+
+    public static function getNavigationBadge(): ?string
+    {
+        $enAttente = Organisation::query()->where('statut', StatutOrganisation::EnAttente)->count();
+
+        return $enAttente > 0 ? (string) $enAttente : null;
+    }
+
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return 'À valider';
+    }
+
+    public static function urlPublique(Organisation $organisation): string
+    {
+        return route('organisation.accueil', ['organisation' => $organisation->slug]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            // Comptage direct en base : la console plateforme voit toutes les organisations, sans organisation courante.
+            ->modifyQueryUsing(fn (Builder $query) => $query->with('forfait')->addSelect(['tournois_count' => DB::table('tournois')->selectRaw('count(*)')
+                ->whereColumn('tournois.organisation_id', 'organisations.id')]))
+            ->defaultSort(fn (Builder $query) => $query->orderByRaw("statut = 'en_attente' desc")->orderByDesc('created_at'))
+            ->columns([
+                TextColumn::make('nom')->weight('bold')->searchable()
+                    ->description(fn (Organisation $record): string => $record->slug.'.'.config('app.domaine')),
+                TextColumn::make('proprietaire')->label('Propriétaire')
+                    ->state(fn (Organisation $record): string => (string) Moderation::proprietaire($record)?->email)
+                    ->description(fn (Organisation $record): ?string => $record->telephone)->visibleFrom('md'),
+                TextColumn::make('forfait.nom')->label('Forfait')->placeholder('Pilote, sans limite')->badge()->color('gray'),
+                TextColumn::make('tournois_count')->label('Tournois')->numeric()->visibleFrom('md'),
+                TextColumn::make('statut')->badge()
+                    ->formatStateUsing(fn (StatutOrganisation $state): string => $state->libelle())
+                    ->color(fn (StatutOrganisation $state): string => match ($state) {
+                        StatutOrganisation::EnAttente => 'warning',
+                        StatutOrganisation::Active => 'success',
+                        StatutOrganisation::Suspendue => 'danger',
+                    })
+                    ->description(fn (Organisation $record): ?string => $record->motif_suspension),
+                TextColumn::make('created_at')->label('Créée le')->dateTime('d/m/Y')->visibleFrom('lg'),
+            ])
+            ->filters([
+                SelectFilter::make('statut')->options(collect(StatutOrganisation::cases())
+                    ->mapWithKeys(fn (StatutOrganisation $statut): array => [$statut->value => $statut->libelle()])->all()),
+            ])
+            ->recordActions([
+                Action::make('valider')->label('Valider')->icon(Heroicon::OutlinedCheckBadge)->color('success')->iconButton()
+                    ->visible(fn (Organisation $record): bool => $record->statut === StatutOrganisation::EnAttente)
+                    ->requiresConfirmation()
+                    ->modalDescription(fn (Organisation $record): string => 'Les pages publiques de « '.$record->nom.' » seront visibles.')
+                    ->action(function (Organisation $record): void {
+                        Moderation::valider($record, auth()->user());
+                        Notification::make()->success()->title('Organisation validée.')->send();
+                    }),
+                Action::make('suspendre')->label('Suspendre')->icon(Heroicon::OutlinedNoSymbol)->color('danger')->iconButton()
+                    ->visible(fn (Organisation $record): bool => $record->statut === StatutOrganisation::Active)
+                    ->schema([Textarea::make('motif')->label('Motif')->required()->maxLength(500)
+                        ->helperText('Montré à l’équipe de la plateforme. La gestion ferme ; les pages publiques et l’historique restent consultables.')])
+                    ->action(function (Organisation $record, array $data): void {
+                        Moderation::suspendre($record, auth()->user(), $data['motif']);
+                        Notification::make()->success()->title('Organisation suspendue.')->send();
+                    }),
+                Action::make('reactiver')->label('Réactiver')->icon(Heroicon::OutlinedArrowPath)->color('gray')->iconButton()
+                    ->visible(fn (Organisation $record): bool => $record->statut === StatutOrganisation::Suspendue)
+                    ->requiresConfirmation()
+                    ->action(function (Organisation $record): void {
+                        Moderation::reactiver($record, auth()->user());
+                        Notification::make()->success()->title('Organisation réactivée.')->send();
+                    }),
+                Action::make('forfait')->label('Changer de forfait')->icon(Heroicon::OutlinedRectangleStack)->color('gray')->iconButton()
+                    ->fillForm(fn (Organisation $record): array => ['forfait_id' => $record->forfait_id])
+                    ->schema([Select::make('forfait_id')->label('Forfait')->native(false)->placeholder('Aucun (pilote, sans limite)')
+                        ->options(fn (): array => Forfait::query()->orderBy('ordre')->pluck('nom', 'id')->all())])
+                    ->action(function (Organisation $record, array $data): void {
+                        Moderation::changerDeForfait($record, auth()->user(), filled($data['forfait_id']) ? Forfait::query()->findOrFail($data['forfait_id']) : null);
+                        Notification::make()->success()->title('Forfait changé.')->send();
+                    }),
+                Action::make('voir')->label('Voir le site')->icon(Heroicon::OutlinedArrowTopRightOnSquare)->color('gray')->iconButton()
+                    ->visible(fn (Organisation $record): bool => $record->statut->estVisibleDuPublic())
+                    ->url(fn (Organisation $record): string => static::urlPublique($record), shouldOpenInNewTab: true),
+            ]);
+    }
+
+    public static function getPages(): array
+    {
+        return ['index' => ManageOrganisations::route('/')];
+    }
+}
