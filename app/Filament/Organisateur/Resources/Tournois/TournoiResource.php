@@ -23,6 +23,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class TournoiResource extends Resource
 {
@@ -35,6 +36,14 @@ class TournoiResource extends Resource
     protected static ?string $pluralModelLabel = 'tournois';
 
     protected static ?string $recordTitleAttribute = 'nom';
+
+    /**
+     * Les éditions passées ont leur propre écran.
+     */
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->where('est_archive', false);
+    }
 
     public static function form(Schema $schema): Schema
     {

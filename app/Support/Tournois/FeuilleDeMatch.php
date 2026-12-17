@@ -332,6 +332,7 @@ final class FeuilleDeMatch
         $totaux = But::query()
             ->whereIn('rencontre_id', $tournoi->rencontres()->publies()->select('id'))
             ->where('type', '!=', TypeBut::ContreSonCamp->value)
+            ->whereNotIn('joueur_id', Joueur::query()->where('inconnu', true)->select('id'))
             ->selectRaw('joueur_id, count(*) as total')
             ->groupBy('joueur_id')
             ->orderByDesc('total')

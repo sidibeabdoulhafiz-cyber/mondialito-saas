@@ -90,6 +90,7 @@ class Tournoi extends Model
     {
         return [
             'statut' => StatutTournoi::class,
+            'est_archive' => 'boolean',
             'format' => FormatTournoi::class,
             'choix_repechage' => ChoixRepechage::class,
             'systeme_croisement' => SystemeCroisement::class,
