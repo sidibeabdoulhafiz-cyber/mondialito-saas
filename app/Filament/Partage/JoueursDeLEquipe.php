@@ -171,6 +171,7 @@ abstract class JoueursDeLEquipe extends RelationManager
         $lignes = [
             e($actifs.' joueur'.($actifs > 1 ? 's' : '').($plafond ? ' sur '.$plafond.' au maximum' : '')),
             ...array_map(fn (string $regle): string => '• '.e($regle), Effectif::regles($equipe)),
+            ...array_map(fn (string $ligne): string => '<strong>'.e($ligne).'</strong>', self::verrou($equipe)),
         ];
 
         $suspensions = Suspensions::auProchainMatch($equipe);
@@ -183,10 +184,33 @@ abstract class JoueursDeLEquipe extends RelationManager
         return new HtmlString(implode('<br>', $lignes));
     }
 
+    /**
+     * Tournoi fermé : effectif verrouillé, demande exceptionnelle en cours, autorisation ou dernière réponse.
+     *
+     * @return list<string>
+     */
+    private static function verrou(Equipe $equipe): array
+    {
+        if (! $equipe->tournoiFerme()) {
+            return [];
+        }
+
+        if ($equipe->estDeverrouillee()) {
+            return ['Tournoi fermé : modifications exceptionnellement autorisées jusqu’au '.$equipe->deverrouille_jusqu_au->translatedFormat('j F à H\hi').'.'];
+        }
+
+        return array_values(array_filter([
+            'Tournoi fermé : modifications impossibles.',
+            $equipe->deverrouillage_demande_at
+                ? 'Demande exceptionnelle envoyée le '.$equipe->deverrouillage_demande_at->format('d/m').' : en cours d’étude.'
+                : ($equipe->deverrouillage_reponse ? 'Dernière demande exceptionnelle : '.$equipe->deverrouillage_reponse.'.' : null),
+        ]));
+    }
+
     private function actionAjouter(): Action
     {
         return Action::make('ajouter')->label('Ajouter un joueur')->icon(Heroicon::OutlinedUserPlus)
-            ->visible(fn (): bool => Effectif::peutGerer(Filament::auth()->user(), $this->ownerRecord) && Effectif::peutModifier($this->ownerRecord))
+            ->visible(fn (): bool => Effectif::peutGerer(Filament::auth()->user(), $this->ownerRecord) && Effectif::peutModifier($this->ownerRecord, Filament::auth()->user()))
             ->schema(static::formulaire())
             ->modalSubmitActionLabel('Ajouter')
             ->action(function (array $data, Action $action): void {
@@ -198,7 +222,7 @@ abstract class JoueursDeLEquipe extends RelationManager
     private function actionModifier(): Action
     {
         return Action::make('modifier')->label('Corriger')->icon(Heroicon::OutlinedPencilSquare)
-            ->visible(fn (): bool => Effectif::peutGerer(Filament::auth()->user(), $this->ownerRecord) && Effectif::peutModifier($this->ownerRecord))
+            ->visible(fn (): bool => Effectif::peutGerer(Filament::auth()->user(), $this->ownerRecord) && Effectif::peutModifier($this->ownerRecord, Filament::auth()->user()))
             ->fillForm(fn (Joueur $record): array => [
                 'prenom' => $record->prenom,
                 'nom' => $record->nom,

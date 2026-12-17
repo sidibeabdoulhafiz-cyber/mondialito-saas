@@ -8,12 +8,14 @@ use App\Filament\Organisateur\Resources\Equipes\Pages\EditEquipe;
 use App\Filament\Organisateur\Resources\Equipes\Pages\ListEquipes;
 use App\Filament\Organisateur\Resources\Equipes\RelationManagers\JoueursRelationManager;
 use App\Models\Equipe;
+use App\Support\Equipes\Effectif;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
@@ -21,6 +23,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -43,14 +46,15 @@ class EquipeResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $aValider = Equipe::query()->where('statut', StatutEquipe::EnAttente)->count();
+        $aTraiter = Equipe::query()->where('statut', StatutEquipe::EnAttente)->count()
+            + Equipe::query()->whereNotNull('deverrouillage_demande_at')->count();
 
-        return $aValider > 0 ? (string) $aValider : null;
+        return $aTraiter > 0 ? (string) $aTraiter : null;
     }
 
     public static function getNavigationBadgeTooltip(): ?string
     {
-        return 'Inscriptions à valider';
+        return 'Inscriptions à valider et demandes exceptionnelles des présidents';
     }
 
     public static function form(Schema $schema): Schema
@@ -80,15 +84,34 @@ class EquipeResource extends Resource
                 TextColumn::make('president.name')->label('Président')->placeholder('-')
                     ->description(fn (Equipe $record): ?string => $record->telephone),
                 TextColumn::make('statut')->label('Inscription')->badge(),
+                TextColumn::make('deverrouillage_demande_at')->label('Demande exceptionnelle')->badge()->color('warning')
+                    ->formatStateUsing(fn ($state): string => 'Le '.$state->format('d/m'))
+                    ->description(fn (Equipe $record): ?string => $record->deverrouillage_motif)
+                    ->placeholder('-')->wrap()->toggleable(),
                 TextColumn::make('created_at')->label('Envoyée le')->date('d/m/Y')->sortable()->toggleable(),
             ])
             ->filters([
                 SelectFilter::make('tournoi')->label('Tournoi')->relationship('tournoi', 'nom'),
                 SelectFilter::make('statut')->label('Inscription')->options(StatutEquipe::class),
+                Filter::make('demandes')->label('Demandes exceptionnelles')->query(fn (Builder $query) => $query->whereNotNull('deverrouillage_demande_at')),
             ])
             ->recordActions([
                 static::actionInscrire(),
+                static::actionRepondreALaDemande(),
                 ActionGroup::make([
+                    Action::make('ouvrirModif')->label('Autoriser des modifications')->icon(Heroicon::OutlinedLockOpen)
+                        ->visible(fn (Equipe $record): bool => static::peutDecider() && $record->estEnLice() && $record->tournoiFerme()
+                            && ! $record->deverrouillage_demande_at && ! $record->estDeverrouillee())
+                        ->modalDescription('Le tournoi est fermé : le président ne peut plus modifier ses joueurs. Autorisez-le pour une durée limitée.')
+                        ->schema([static::champDuree(1)])
+                        ->action(function (Equipe $record, array $data): void {
+                            Effectif::accorderDeverrouillage($record, (int) $data['jours']);
+                            Notification::make()->success()->title($record->nom.' peut modifier ses joueurs jusqu’au '.$record->deverrouille_jusqu_au->translatedFormat('j F').'.')->send();
+                        }),
+                    Action::make('fermerModif')->label('Retirer l’autorisation')->icon(Heroicon::OutlinedLockClosed)
+                        ->visible(fn (Equipe $record): bool => static::peutDecider() && $record->estDeverrouillee())
+                        ->requiresConfirmation()
+                        ->action(fn (Equipe $record) => Effectif::retirerDeverrouillage($record)),
                     Action::make('refuser')->label('Refuser l’inscription')->icon(Heroicon::OutlinedXCircle)->color('danger')
                         ->visible(fn (Equipe $record): bool => static::peutPasserA($record, StatutEquipe::Refusee))
                         ->schema([
@@ -120,6 +143,46 @@ class EquipeResource extends Resource
             ])
             ->emptyStateHeading('Aucune équipe')
             ->emptyStateDescription('Les présidents d’équipe inscrivent leurs équipes en ligne quand un tournoi a ses inscriptions ouvertes.');
+    }
+
+    /**
+     * Tournoi fermé : le président a demandé une modification exceptionnelle de son effectif.
+     */
+    private static function actionRepondreALaDemande(): Action
+    {
+        return Action::make('accorderModif')->label('Demande exceptionnelle')->icon(Heroicon::OutlinedLockOpen)->color('warning')->button()
+            ->visible(fn (Equipe $record): bool => static::peutDecider() && $record->deverrouillage_demande_at !== null)
+            ->modalHeading(fn (Equipe $record): string => 'Demande de '.$record->nom)
+            ->modalDescription(fn (Equipe $record): string => 'Tournoi fermé. Le président demande : « '.$record->deverrouillage_motif.' »')
+            ->schema([
+                static::champDuree(3),
+                Textarea::make('reponse')->label('Réponse en cas de refus (montrée au président)')->rows(2)->maxLength(300),
+            ])
+            ->modalSubmitActionLabel('Accorder')
+            ->extraModalFooterActions(fn (Action $action): array => [
+                $action->makeModalSubmitAction('refuserModif', ['refus' => true])->label('Refuser')->color('danger'),
+            ])
+            ->action(function (Equipe $record, array $data, array $arguments): void {
+                if ($arguments['refus'] ?? false) {
+                    Effectif::refuserDeverrouillage($record, $data['reponse'] ?? null);
+                    Notification::make()->warning()->title('Demande de '.$record->nom.' refusée.')->send();
+
+                    return;
+                }
+
+                Effectif::accorderDeverrouillage($record, (int) $data['jours']);
+                Notification::make()->success()->title($record->nom.' peut modifier ses joueurs jusqu’au '.$record->deverrouille_jusqu_au->translatedFormat('j F').'.')->send();
+            });
+    }
+
+    private static function champDuree(int $parDefaut): Select
+    {
+        return Select::make('jours')->label('Durée de l’autorisation')->options([1 => '24 heures', 3 => '3 jours', 7 => '7 jours'])->default($parDefaut)->required();
+    }
+
+    private static function peutDecider(): bool
+    {
+        return auth()->user()?->can('decider', Equipe::class) ?? false;
     }
 
     private static function actionInscrire(): Action

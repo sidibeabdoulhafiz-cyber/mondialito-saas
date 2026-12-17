@@ -44,7 +44,33 @@ class Equipe extends Model
         return [
             'statut' => StatutEquipe::class,
             'decision_at' => 'datetime',
+            'deverrouillage_demande_at' => 'datetime',
+            'deverrouille_jusqu_au' => 'datetime',
         ];
+    }
+
+    /**
+     * Le tournoi de l'équipe est fermé : ni « inscriptions ouvertes » ni « en cours » (brouillon, terminé, annulé).
+     */
+    public function tournoiFerme(): bool
+    {
+        return ! in_array($this->tournoi->statut, [StatutTournoi::Ouvert, StatutTournoi::EnCours], true);
+    }
+
+    /**
+     * Modification exceptionnelle accordée par l'organisation, encore valable.
+     */
+    public function estDeverrouillee(): bool
+    {
+        return $this->deverrouille_jusqu_au !== null && $this->deverrouille_jusqu_au->isFuture();
+    }
+
+    /**
+     * Effectif verrouillé pour le président : tournoi fermé, sans autorisation exceptionnelle en cours.
+     */
+    public function estVerrouillee(): bool
+    {
+        return $this->tournoiFerme() && ! $this->estDeverrouillee();
     }
 
     /**
