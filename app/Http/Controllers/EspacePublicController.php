@@ -14,8 +14,10 @@ use App\Models\Distinction;
 use App\Models\Licence;
 use App\Models\PageLegale;
 use App\Models\Poule;
+use App\Models\Sportif;
 use App\Models\Tournoi;
 use App\Models\Vote;
+use App\Support\Carrieres\Carrieres;
 use App\Support\OrganisationCourante;
 use App\Support\QrPng;
 use App\Support\Tournois\Barrages;
@@ -125,6 +127,22 @@ class EspacePublicController extends Controller
             'resultats' => $vote->resultats_publics ? Votes::resultats($vote) : null,
             'candidats' => $vote->candidats()->get(),
             'lienVoter' => PageVotes::getUrl(panel: 'equipe', tenant: $organisation),
+        ]);
+    }
+
+    /**
+     * Carrière d'un sportif (reprise de Mondialito Sports), commune à toutes les organisations.
+     */
+    public function carriere(OrganisationCourante $organisationCourante, Sportif $sportif): View
+    {
+        $bilan = Carrieres::bilan($sportif);
+        abort_if($bilan['saisons']->isEmpty(), 404);
+
+        return view('organisation.carriere', [
+            'organisation' => $organisationCourante->get(),
+            'sportif' => $sportif,
+            'saisons' => $bilan['saisons'],
+            'totaux' => $bilan['totaux'],
         ]);
     }
 

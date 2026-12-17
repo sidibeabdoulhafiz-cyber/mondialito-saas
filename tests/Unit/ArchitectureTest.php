@@ -4,6 +4,7 @@ use App\Models\Concerns\AppartientAOrganisation;
 use App\Models\Forfait;
 use App\Models\Membre;
 use App\Models\Organisation;
+use App\Models\Sportif;
 use App\Models\User;
 
 /*
@@ -21,6 +22,8 @@ arch('chaque modèle métier appartient à une organisation')
         Membre::class,
         // Forfaits : réglés par la plateforme, communs à toutes les organisations.
         Forfait::class,
+        // Carrières : communes à toutes les organisations.
+        Sportif::class,
         'App\Models\Concerns',
         'App\Models\Scopes',
     ]);

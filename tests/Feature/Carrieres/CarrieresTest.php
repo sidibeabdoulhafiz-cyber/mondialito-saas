@@ -1,0 +1,90 @@
+<?php
+
+use App\Enums\StatutOrganisation;
+use App\Enums\StatutTournoi;
+use App\Filament\Plateforme\Resources\Carrieres\Pages\ManageSportifs;
+use App\Models\Equipe;
+use App\Models\Joueur;
+use App\Models\Organisation;
+use App\Models\Sportif;
+use App\Models\Tournoi;
+use App\Models\User;
+use App\Support\Carrieres\Carrieres;
+use App\Support\OrganisationCourante;
+use Filament\Facades\Filament;
+use Illuminate\Validation\ValidationException;
+use Livewire\Livewire;
+
+/**
+ * Fiche d'un joueur dans un nouveau tournoi de l'organisation donnée.
+ */
+function ficheDans(Organisation $organisation, array $donnees): Joueur
+{
+    return dansOrganisation($organisation, function () use ($donnees): Joueur {
+        $tournoi = Tournoi::factory()->create(['statut' => StatutTournoi::EnCours]);
+        $equipe = Equipe::factory()->for($tournoi)->create();
+
+        return Joueur::factory()->for($equipe)->create($donnees);
+    });
+}
+
+beforeEach(function () {
+    $this->toumodi = Organisation::factory()->create(['statut' => StatutOrganisation::Active, 'slug' => 'toumodi']);
+    $this->bouake = Organisation::factory()->create(['statut' => StatutOrganisation::Active, 'slug' => 'bouake', 'nom' => 'Coupe de Bouaké']);
+});
+
+test('un même sportif garde sa carrière d\'une organisation à l\'autre, jamais deux homonymes sans même date', function () {
+    $premier = ficheDans($this->toumodi, ['prenom' => 'Awa', 'nom' => 'Koné', 'date_naissance' => '2005-03-01']);
+    $suite = ficheDans($this->bouake, ['prenom' => 'AWA', 'nom' => 'Kone', 'date_naissance' => '2005-03-01']);
+    $homonyme = ficheDans($this->bouake, ['prenom' => 'Awa', 'nom' => 'Koné', 'date_naissance' => '2009-07-12']);
+    $sansDate = ficheDans($this->bouake, ['prenom' => 'Awa', 'nom' => 'Koné', 'date_naissance' => null]);
+
+    $carriere = fn (Joueur $joueur) => app(OrganisationCourante::class)->sansFiltre(fn () => $joueur->fresh()->sportif_id);
+
+    expect($carriere($premier))->not->toBeNull()->toBe($carriere($suite))
+        ->and($carriere($homonyme))->not->toBe($carriere($premier))
+        ->and($carriere($sansDate))->not->toBe($carriere($premier))
+        ->and(Sportif::query()->count())->toBe(3);
+});
+
+test('la page publique montre la carrière dans toutes les organisations', function () {
+    $premier = ficheDans($this->toumodi, ['prenom' => 'Awa', 'nom' => 'Koné', 'date_naissance' => '2005-03-01']);
+    ficheDans($this->bouake, ['prenom' => 'Awa', 'nom' => 'Koné', 'date_naissance' => '2005-03-01']);
+    $sportif = Sportif::query()->sole();
+
+    $this->get('http://toumodi.'.config('app.domaine').'/joueurs/'.$sportif->slug)->assertOk()
+        ->assertSee('Awa Koné')->assertSee('2 tournois')->assertSee('(Coupe de Bouaké)');
+
+    dansOrganisation($this->toumodi, fn () => $premier->equipe->tournoi->forceFill(['statut' => StatutTournoi::Brouillon])->save());
+    $this->get('http://toumodi.'.config('app.domaine').'/joueurs/'.$sportif->slug)->assertOk()->assertSee('1 tournoi');
+});
+
+test('la fusion de deux carrières refuse deux fiches d\'un même tournoi', function () {
+    $a = ficheDans($this->toumodi, ['prenom' => 'Awa', 'nom' => 'Koné', 'date_naissance' => null]);
+    $b = ficheDans($this->bouake, ['prenom' => 'Awa', 'nom' => 'Koné', 'date_naissance' => null]);
+    [$garde, $doublon] = Sportif::query()->orderBy('id')->get()->all();
+
+    Carrieres::fusionner($garde, $doublon);
+    expect(Sportif::query()->count())->toBe(1)
+        ->and(app(OrganisationCourante::class)->sansFiltre(fn () => Joueur::query()->where('sportif_id', $garde->id)->count()))->toBe(2);
+
+    $c = dansOrganisation($this->toumodi, fn () => Joueur::factory()->for($a->equipe)->create(['prenom' => 'Moussa', 'nom' => 'Traoré']));
+    $autre = Sportif::query()->whereKeyNot($garde->id)->sole();
+    expect(fn () => Carrieres::fusionner($garde, $autre))->toThrow(ValidationException::class, 'ce sont deux personnes différentes');
+});
+
+test('la plateforme fusionne un doublon puis détache une fiche', function () {
+    ficheDans($this->toumodi, ['prenom' => 'Awa', 'nom' => 'Koné', 'date_naissance' => null]);
+    $b = ficheDans($this->bouake, ['prenom' => 'Awa', 'nom' => 'Koné', 'date_naissance' => null]);
+    [$garde, $doublon] = Sportif::query()->orderBy('id')->get()->all();
+
+    $this->actingAs(User::factory()->superAdmin()->create());
+    Filament::setCurrentPanel(Filament::getPanel('plateforme'));
+
+    Livewire::test(ManageSportifs::class)
+        ->assertSee('Coupe de Bouaké')
+        ->callTableAction('fusionner', $garde, ['doublon' => $doublon->id])->assertNotified('Carrières fusionnées.')
+        ->callTableAction('detacher', $garde, ['joueur' => $b->id])->assertNotified('Fiche détachée.');
+
+    expect(Sportif::query()->count())->toBe(2)->and(Sportif::query()->find($doublon->id))->toBeNull();
+});

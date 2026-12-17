@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\PosteJoueur;
 use App\Models\Concerns\AppartientAOrganisation;
+use App\Support\Carrieres\Carrieres;
 use Database\Factories\JoueurFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -34,6 +35,24 @@ class Joueur extends Model
             'est_actif' => 'boolean',
             'retrait_demande_at' => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // Carrière commune à toute la plateforme (reprise de Mondialito Sports).
+        static::saved(function (Joueur $joueur): void {
+            if (! $joueur->sportif_id || $joueur->wasChanged(['nom', 'prenom', 'date_naissance'])) {
+                Carrieres::rattacher($joueur);
+            }
+        });
+    }
+
+    /**
+     * @return BelongsTo<Sportif, $this>
+     */
+    public function sportif(): BelongsTo
+    {
+        return $this->belongsTo(Sportif::class);
     }
 
     /**

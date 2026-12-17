@@ -338,7 +338,7 @@ final class FeuilleDeMatch
             ->limit($limite)
             ->pluck('total', 'joueur_id');
 
-        $joueurs = Joueur::query()->with('equipe')->whereIn('id', $totaux->keys())->get()->keyBy('id');
+        $joueurs = Joueur::query()->with(['equipe', 'sportif'])->whereIn('id', $totaux->keys())->get()->keyBy('id');
 
         return $totaux->map(fn (int $total, int $id): array => ['joueur' => $joueurs[$id], 'buts' => $total])->values();
     }
