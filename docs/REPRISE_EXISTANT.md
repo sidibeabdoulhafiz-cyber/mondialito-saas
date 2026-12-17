@@ -28,7 +28,7 @@ Un module repris doit, avant d'être fusionné :
 | Billetterie | `OffreBillet`, `CommandeBillet`, `Ticket` | À reprendre |
 | Votes | `Vote`, `VoteCandidat`, `VoteParticipation` | À reprendre |
 | Paiements | `Paiement` (SasPay, Wave) | À refaire en multi-comptes |
-| Communication | `Actualite`, `Annonce`, `NotificationPush`, `AbonnementPush`, `EmailJournal` | À reprendre |
+| Communication | `Actualite`, `Annonce`, `NotificationPush`, `AbonnementPush`, `EmailJournal` | Programme envoyé par e-mail aux présidents fait (après une programmation, la publication du tableau ou un tour suivant, ou sur demande ; reprise de Notifications et ProgrammeEquipe), journal des e-mails de l'organisation. Actualités, annonces et alertes push : à reprendre |
 | Carrières | `Sportif`, `Club`, `Entraineur`, `Distinction` | À reprendre (communes à toutes les organisations) |
 | Tableau de bord organisateur | — | À créer |
 | Console plateforme | — | À créer |

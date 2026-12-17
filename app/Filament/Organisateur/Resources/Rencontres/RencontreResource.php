@@ -2,6 +2,7 @@
 
 namespace App\Filament\Organisateur\Resources\Rencontres;
 
+use App\Enums\Fonction;
 use App\Enums\RoleOrganisation;
 use App\Enums\StatutRencontre;
 use App\Exceptions\RegleTournoiEnfreinte;
@@ -11,6 +12,7 @@ use App\Filament\Organisateur\Resources\Rencontres\Pages\VerifierLaFiche;
 use App\Models\Arbitre;
 use App\Models\Rencontre;
 use App\Support\Tournois\FeuilleDeMatch;
+use App\Support\Tournois\Notifications;
 use App\Support\Tournois\Programmation;
 use App\Support\Tournois\Resultats;
 use BackedEnum;
@@ -139,6 +141,15 @@ class RencontreResource extends Resource
                     ->modalDescription('Les matchs choisis qui sont à venir reçoivent une date, dans leur ordre, sur les jours, heures et terrains choisis.')
                     ->action(fn (Collection $records, array $data, BulkAction $action) => static::programmerEnMasse(
                         $records->filter(fn (Rencontre $rencontre): bool => static::peutGerer($rencontre)), $data, $action))
+                    ->deselectRecordsAfterCompletion(),
+                BulkAction::make('prevenir')->label('Envoyer le programme aux présidents')->icon(Heroicon::OutlinedEnvelope)
+                    ->visible(fn (): bool => static::peutProgrammer() && (Filament::getTenant()?->aLaFonction(Fonction::Notifications) ?? false))
+                    ->requiresConfirmation()
+                    ->modalDescription('Chaque président des équipes concernées reçoit par e-mail les matchs cochés de son équipe (adversaire, date, heure, terrain).')
+                    ->action(function (Collection $records): void {
+                        $resultat = Notifications::matchs($records, 'Programme de vos matchs');
+                        Notification::make()->{$resultat['echecs'] ? 'warning' : 'success'}()->title(Notifications::bilan($resultat))->send();
+                    })
                     ->deselectRecordsAfterCompletion(),
             ])
             ->poll('60s')
@@ -279,6 +290,8 @@ class RencontreResource extends Resource
             TagsInput::make('terrains')->label('Terrains (facultatif)')->placeholder('Ajouter un terrain')
                 ->helperText('Plusieurs terrains : plusieurs matchs à la même heure, jamais deux pour la même équipe.'),
             Toggle::make('unMatchParJour')->label('Une équipe joue au plus un match par jour')->default(true),
+            Toggle::make('prevenir')->label('Envoyer à chaque président le programme de son équipe par e-mail')->default(true)
+                ->visible(fn (): bool => Filament::getTenant()?->aLaFonction(Fonction::Notifications) ?? false),
         ];
     }
 
@@ -297,9 +310,16 @@ class RencontreResource extends Resource
             $resultat = Programmation::programmer($rencontres, $data['du'], $data['au'], array_map('intval', (array) $data['jours']),
                 (array) $data['heures'], (array) ($data['terrains'] ?? []), (bool) ($data['unMatchParJour'] ?? true));
 
+            $envoi = $resultat['programmes'] > 0 && ! empty($data['prevenir'])
+                ? Notifications::matchs($rencontres->map->fresh()->filter(fn (Rencontre $rencontre): bool => $rencontre->date_heure !== null), 'Programme de vos matchs')
+                : null;
+
             Notification::make()->success()
                 ->title($resultat['programmes'].' match'.($resultat['programmes'] > 1 ? 's' : '').' programmé'.($resultat['programmes'] > 1 ? 's' : '').'.')
-                ->body($resultat['restants'] > 0 ? $resultat['restants'].' sans créneau : allongez la période, ajoutez des heures ou des terrains.' : null)
+                ->body(collect([
+                    $resultat['restants'] > 0 ? $resultat['restants'].' sans créneau : allongez la période, ajoutez des heures ou des terrains.' : null,
+                    $envoi && $envoi['envoyes'] + $envoi['echecs'] > 0 ? Notifications::bilan($envoi) : null,
+                ])->filter()->implode(' ') ?: null)
                 ->send();
         }, null, $fenetre);
     }

@@ -7,6 +7,7 @@ use App\Enums\StatutTournoi;
 use App\Enums\SystemeCroisement;
 use App\Exceptions\RegleTournoiEnfreinte;
 use App\Filament\Organisateur\Resources\Tournois\Pages\PhaseFinaleDuTournoi;
+use App\Mail\ProgrammeEquipe;
 use App\Models\Equipe;
 use App\Models\Organisation;
 use App\Models\Rencontre;
@@ -19,6 +20,7 @@ use App\Support\Tournois\Poules;
 use App\Support\Tournois\Qualification;
 use App\Support\Tournois\Resultats;
 use App\Support\Tournois\TableauPersonnalise;
+use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
 
 /**
@@ -103,6 +105,7 @@ test('les places libres vont aux meilleurs suivants', function () {
 
 test('le tableau se prépare en brouillon, invisible du public, puis se publie', function () {
     $tournoi = tournoiAvecPoulesJouees($this->organisation, $this->admin);
+    Mail::fake();
     entrerDansLEspace($this->admin, $this->organisation);
 
     Livewire::test(PhaseFinaleDuTournoi::class, ['record' => $tournoi->ulid])
@@ -126,6 +129,10 @@ test('le tableau se prépare en brouillon, invisible du public, puis se publie',
     Livewire::test(PhaseFinaleDuTournoi::class, ['record' => $tournoi->ulid])
         ->callAction('publier')
         ->assertNotified('Tableau final publié.');
+
+    // Chaque président reçoit les matchs du tour publié (repris de Mondialito Sports : tirage publié).
+    Mail::assertSent(ProgrammeEquipe::class, 8);
+    Mail::assertSent(ProgrammeEquipe::class, fn (ProgrammeEquipe $mail): bool => $mail->contexte === 'Tableau publié : Quarts de finale');
 
     $this->get($adresse)->assertSee('Tableau final')->assertSee('Quarts de finale');
 });
