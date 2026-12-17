@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\AppartientAOrganisation;
+use App\Support\Push\AlertesPush;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -16,6 +17,9 @@ use Illuminate\Support\Str;
 class Actualite extends Model
 {
     use AppartientAOrganisation;
+
+    /** @var array<string, mixed> */
+    protected $attributes = ['est_publie' => true, 'a_la_une' => false];
 
     public const CATEGORIES = ['Tournois', 'Résultats', 'Portraits', 'Événements', 'Communiqués'];
 
@@ -46,6 +50,8 @@ class Actualite extends Model
                 $actualite->published_at = now();
             }
         });
+
+        static::saved(fn (Actualite $actualite) => AlertesPush::actualite($actualite));
     }
 
     /**

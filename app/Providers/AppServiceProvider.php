@@ -5,6 +5,8 @@ namespace App\Providers;
 use App\Enums\Fonction;
 use App\Models\Organisation;
 use App\Support\OrganisationCourante;
+use App\Support\Push\EnvoiPush;
+use App\Support\Push\EnvoiWebPush;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Pennant\Feature;
 
@@ -16,6 +18,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(OrganisationCourante::class);
+        $this->app->bind(EnvoiPush::class, EnvoiWebPush::class);
     }
 
     /**

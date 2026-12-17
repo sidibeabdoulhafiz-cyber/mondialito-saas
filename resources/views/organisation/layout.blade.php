@@ -5,6 +5,12 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     @stack('meta')
+    @php($alertes = \App\Support\Push\AlertesPush::disponibles($organisation))
+    @if ($alertes)
+        <meta name="csrf-token" content="{{ csrf_token() }}">
+        <meta name="alertes-cle" content="{{ config('services.webpush.cle_publique') }}">
+        @vite('resources/js/alertes.js')
+    @endif
     @if ($favicon = \App\Support\Marque::favicon())<link rel="icon" href="{{ $favicon }}">@endif
     {{-- Couleur de l'organisation (tirée de son logo), sinon celle du SaaS : à utiliser par le futur design. --}}
     <style>:root { --couleur-principale: {{ \App\Support\Marque::couleur($organisation) }}; }</style>
@@ -28,6 +34,19 @@
         @yield('contenu')
     </main>
     <footer>
+        @if ($alertes)
+            <section data-alertes aria-label="Alertes">
+                <form>
+                    <strong>Recevoir les alertes sur ce téléphone</strong>
+                    @foreach (\App\Models\AbonnementPush::THEMES as $valeur => $libelle)
+                        <label><input type="checkbox" name="themes" value="{{ $valeur }}" @checked($valeur !== 'annonces')> {{ $libelle }}</label>
+                    @endforeach
+                    <button type="submit">Activer</button>
+                    <button type="button" data-alertes-arreter hidden>Arrêter les alertes</button>
+                </form>
+                <p data-alertes-message role="status"></p>
+            </section>
+        @endif
         <nav aria-label="Pages légales">
             <a href="/contact">Contact</a> ·
             <a href="/confidentialite">Confidentialité</a> ·

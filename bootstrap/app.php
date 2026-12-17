@@ -18,6 +18,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(AjouterEnTetesDeSecurite::class);
 
+        // Le service worker renouvelle un abonnement aux alertes sans page ouverte, donc sans jeton.
+        $middleware->validateCsrfTokens(except: ['alertes/renouveler']);
+
         // L'organisation doit être connue avant de retrouver les modèles des routes, qui sont filtrés par elle.
         $middleware->prependToPriorityList(
             before: SubstituteBindings::class,

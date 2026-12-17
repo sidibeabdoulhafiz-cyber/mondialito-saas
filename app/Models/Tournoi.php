@@ -10,6 +10,7 @@ use App\Enums\StatutTournoi;
 use App\Enums\SystemeCroisement;
 use App\Exceptions\RegleTournoiEnfreinte;
 use App\Models\Concerns\AppartientAOrganisation;
+use App\Support\Push\AlertesPush;
 use App\Support\Tournois\Etapes;
 use App\Support\Tournois\FormatDuTableau;
 use App\Support\Tournois\TableauPersonnalise;
@@ -124,6 +125,8 @@ class Tournoi extends Model
         });
 
         static::saved(function (Tournoi $tournoi): void {
+            AlertesPush::tournoi($tournoi);
+
             if ($tournoi->mis_en_avant && $tournoi->wasChanged('mis_en_avant')) {
                 static::query()
                     ->where('organisation_id', $tournoi->organisation_id)

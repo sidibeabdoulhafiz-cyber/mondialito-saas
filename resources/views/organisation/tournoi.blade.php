@@ -10,6 +10,10 @@
 
 @section('contenu')
     <h1 @if ($enDirect) data-direct-tournoi="{{ $tournoi->id }}" @endif>{{ $tournoi->nom }}</h1>
+    @if (\App\Support\Push\AlertesPush::disponibles($organisation))
+        <p><button type="button" data-suivre-tournoi="{{ $tournoi->id }}">Suivre ce tournoi (alertes)</button> <small data-suivi-message role="status"></small></p>
+    @endif
+
 
     <p>{{ $tournoi->statut->getLabel() }}</p>
 
