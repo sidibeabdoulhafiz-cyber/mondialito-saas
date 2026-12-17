@@ -62,6 +62,8 @@ class Organisation extends Model implements HasName
     {
         return [
             'statut' => StatutOrganisation::class,
+            'valide_at' => 'datetime',
+            'suspendu_at' => 'datetime',
         ];
     }
 
