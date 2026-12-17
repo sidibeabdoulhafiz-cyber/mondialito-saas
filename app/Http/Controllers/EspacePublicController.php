@@ -6,7 +6,9 @@ use App\Enums\FormatTournoi;
 use App\Enums\StatutEquipe;
 use App\Enums\StatutTournoi;
 use App\Filament\Equipe\Pages\MonEspace;
+use App\Filament\Organisateur\Resources\PagesLegales\PageLegaleResource;
 use App\Models\Licence;
+use App\Models\PageLegale;
 use App\Models\Poule;
 use App\Models\Tournoi;
 use App\Support\OrganisationCourante;
@@ -62,6 +64,25 @@ class EspacePublicController extends Controller
             'buteurs' => FeuilleDeMatch::meilleursButeurs($tournoi),
             'rencontres' => $tournoi->rencontres()->dePoule()->with(['equipeDomicile', 'equipeExterieur', 'poule'])
                 ->orderBy('journee')->orderBy('numero')->get()->groupBy('journee'),
+        ]);
+    }
+
+    /**
+     * Pages légales de l'organisation (reprises de Mondialito Sports) : son texte, sinon le texte par défaut.
+     */
+    public function pageLegale(OrganisationCourante $organisationCourante, string $page): View
+    {
+        $slug = array_search($page, PageLegaleResource::ADRESSES, true);
+        abort_if($slug === false, 404);
+
+        $organisation = $organisationCourante->get();
+        $pageLegale = PageLegale::trouver($slug);
+
+        return view('organisation.page-legale', [
+            'organisation' => $organisation,
+            'titre' => $pageLegale->titre,
+            'contenu' => $pageLegale->contenuAffiche($organisation),
+            'majLe' => ($pageLegale->updated_at ?? now())->translatedFormat('j F Y'),
         ]);
     }
 

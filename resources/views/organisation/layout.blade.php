@@ -23,5 +23,12 @@
     <main>
         @yield('contenu')
     </main>
+    <footer>
+        <nav aria-label="Pages légales">
+            <a href="/confidentialite">Confidentialité</a> ·
+            <a href="/conditions-utilisation">Conditions d’utilisation</a> ·
+            <a href="/cookies">Cookies</a>
+        </nav>
+    </footer>
 </body>
 </html>
