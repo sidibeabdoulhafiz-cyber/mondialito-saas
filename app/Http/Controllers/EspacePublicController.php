@@ -9,6 +9,7 @@ use App\Enums\StatutTournoi;
 use App\Filament\Equipe\Pages\MonEspace;
 use App\Filament\Equipe\Pages\Votes as PageVotes;
 use App\Filament\Organisateur\Resources\PagesLegales\PageLegaleResource;
+use App\Models\Actualite;
 use App\Models\Distinction;
 use App\Models\Licence;
 use App\Models\PageLegale;
@@ -26,6 +27,7 @@ use App\Support\Tournois\Regles;
 use App\Support\Tournois\SchemaTournoi;
 use App\Support\Votes\Votes;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\Request;
 
 /**
  * Pages publiques d'une organisation, servies sur son sous-domaine.
@@ -45,6 +47,37 @@ class EspacePublicController extends Controller
         return view('organisation.accueil', [
             'organisation' => $organisationCourante->get(),
             'tournois' => $tournois,
+            'actualites' => $organisationCourante->get()->aLaFonction(Fonction::PagePublique)
+                ? Actualite::query()->publiees()->orderByDesc('a_la_une')->latest('published_at')->limit(3)->get() : collect(),
+        ]);
+    }
+
+    /**
+     * Liste des actualités publiées (reprise de Mondialito Sports), par catégorie si demandé.
+     */
+    public function actualites(OrganisationCourante $organisationCourante, Request $request): View
+    {
+        abort_unless($organisationCourante->get()->aLaFonction(Fonction::PagePublique), 404);
+        $categorie = $request->string('categorie')->limit(60, '')->toString() ?: null;
+
+        return view('organisation.actualites', [
+            'organisation' => $organisationCourante->get(),
+            'categorie' => $categorie,
+            'categories' => Actualite::query()->publiees()->whereNotNull('categorie')->distinct()->orderBy('categorie')->pluck('categorie'),
+            'actualites' => Actualite::query()->publiees()->when($categorie, fn ($query) => $query->where('categorie', $categorie))
+                ->latest('published_at')->paginate(12)->withQueryString(),
+        ]);
+    }
+
+    public function actualite(OrganisationCourante $organisationCourante, Actualite $actualite): View
+    {
+        abort_unless($organisationCourante->get()->aLaFonction(Fonction::PagePublique)
+            && $actualite->est_publie && (! $actualite->published_at || $actualite->published_at->isPast()), 404);
+
+        return view('organisation.actualite', [
+            'organisation' => $organisationCourante->get(),
+            'actualite' => $actualite->load('tournoi'),
+            'autres' => Actualite::query()->publiees()->whereKeyNot($actualite->id)->latest('published_at')->limit(3)->get(),
         ]);
     }
 

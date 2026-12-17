@@ -20,6 +20,9 @@
                 {{ $organisation->nom }}
             @endif
         </a>
+        <nav aria-label="Menu">
+            <a href="/">Tournois</a> · <a href="/actualites">Actualités</a>
+        </nav>
     </header>
     <main>
         @yield('contenu')

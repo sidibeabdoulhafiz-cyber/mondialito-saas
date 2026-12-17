@@ -28,7 +28,7 @@ Un module repris doit, avant d'être fusionné :
 | Billetterie | `OffreBillet`, `CommandeBillet`, `Ticket` | À reprendre |
 | Votes | `Vote`, `VoteCandidat`, `VoteParticipation` | Votes gratuits faits (une voix par compte garantie en base, ouverture et clôture, publication à partir de deux candidats, partage, résultats publics ou non, vote depuis l’espace équipe, page publique). Votes payants : avec le paiement en ligne ; photos des candidats : avec le design |
 | Paiements | `Paiement` (SasPay, Wave) | À refaire en multi-comptes |
-| Communication | `Actualite`, `Annonce`, `NotificationPush`, `AbonnementPush`, `EmailJournal` | Programme envoyé par e-mail aux présidents fait (après une programmation, la publication du tableau ou un tour suivant, ou sur demande ; reprise de Notifications et ProgrammeEquipe), journal des e-mails de l'organisation. Actualités, annonces et alertes push : à reprendre |
+| Communication | `Actualite`, `Annonce`, `NotificationPush`, `AbonnementPush`, `EmailJournal` | Programme envoyé par e-mail aux présidents fait (après une programmation, la publication du tableau ou un tour suivant, ou sur demande ; reprise de Notifications et ProgrammeEquipe), journal des e-mails de l'organisation. Actualités faites (rédaction en Markdown, publication programmée, à la une, catégories, pages publiques). Annonces et alertes push : à reprendre |
 | Carrières | `Sportif`, `Club`, `Entraineur`, `Distinction` | À reprendre (communes à toutes les organisations) |
-| Tableau de bord organisateur | — | À créer |
-| Console plateforme | — | À créer |
+| Tableau de bord organisateur | — | Fait : ce qui attend l'organisation (inscriptions, présidences, retraits, matchs du jour, licences). Recettes et billets : avec le paiement en ligne |
+| Console plateforme | — | Organisations (validation, suspension, forfait) et forfaits faits. Commissions et reversements : avec le paiement en ligne |
