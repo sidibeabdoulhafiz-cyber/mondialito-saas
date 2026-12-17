@@ -20,6 +20,7 @@ use App\Models\Sportif;
 use App\Models\Tournoi;
 use App\Models\Vote;
 use App\Support\Carrieres\Carrieres;
+use App\Support\Contact\Contact;
 use App\Support\OrganisationCourante;
 use App\Support\QrPng;
 use App\Support\Tournois\Barrages;
@@ -168,6 +169,34 @@ class EspacePublicController extends Controller
             'saisons' => $bilan['saisons'],
             'totaux' => $bilan['totaux'],
         ]);
+    }
+
+    /**
+     * Formulaire de contact de l'organisation (repris de Mondialito Sports).
+     */
+    public function contact(OrganisationCourante $organisationCourante): View
+    {
+        return view('organisation.contact', ['organisation' => $organisationCourante->get()]);
+    }
+
+    public function envoyerContact(OrganisationCourante $organisationCourante, Request $request): RedirectResponse
+    {
+        // Champ invisible : rempli seulement par les robots.
+        if ($request->filled('site_web')) {
+            return back()->with('succes', 'Merci, votre message est bien parti.');
+        }
+
+        $donnees = $request->validate([
+            'nom' => ['required', 'string', 'max:120'],
+            'email' => ['required', 'email', 'max:255'],
+            'telephone' => ['nullable', 'string', 'max:30'],
+            'sujet' => ['required', 'string', 'max:160'],
+            'message' => ['required', 'string', 'min:10', 'max:5000'],
+        ]);
+
+        $demande = Contact::creer($organisationCourante->get(), $donnees);
+
+        return back()->with('succes', 'Merci, votre message est bien parti. Sa référence : '.$demande->reference.' (envoyée aussi par e-mail).');
     }
 
     /**
