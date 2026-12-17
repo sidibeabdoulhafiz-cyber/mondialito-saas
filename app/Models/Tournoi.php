@@ -356,10 +356,35 @@ class Tournoi extends Model
             }
 
             $this->ouvert_at = now();
+            $this->verifierLaLimiteDuForfait();
         }
 
         $this->statut = $nouveau;
         $this->save();
+    }
+
+    /**
+     * Forfait : nombre de tournois actifs (inscriptions ouvertes ou en cours) à la fois.
+     *
+     * @throws RegleTournoiEnfreinte
+     */
+    private function verifierLaLimiteDuForfait(): void
+    {
+        $limite = $this->organisation?->forfait?->max_tournois_actifs;
+
+        if ($limite === null) {
+            return;
+        }
+
+        $actifs = static::query()->where('organisation_id', $this->organisation_id)->whereKeyNot($this->getKey())
+            ->whereIn('statut', [StatutTournoi::Ouvert->value, StatutTournoi::EnCours->value])->count();
+
+        if ($actifs >= $limite) {
+            throw new RegleTournoiEnfreinte(sprintf(
+                'Votre forfait %s permet %d tournoi%s actif%s à la fois. Terminez un tournoi ou changez de forfait.',
+                $this->organisation->forfait->nom, $limite, $limite > 1 ? 's' : '', $limite > 1 ? 's' : '',
+            ));
+        }
     }
 
     private function empecherLaModificationDuFormatFige(): void

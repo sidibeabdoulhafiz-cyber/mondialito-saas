@@ -2,8 +2,11 @@
 
 namespace App\Providers;
 
+use App\Enums\Fonction;
+use App\Models\Organisation;
 use App\Support\OrganisationCourante;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Pennant\Feature;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -20,6 +23,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // Drapeaux de fonctionnalités (cahier des charges) : une fonction est ouverte à une organisation si son
+        // forfait la comprend. Sans forfait attribué (organisations pilotes), tout est ouvert.
+        foreach (Fonction::cases() as $fonction) {
+            Feature::define($fonction->drapeau(), fn (Organisation $organisation): bool => $organisation->forfait?->inclut($fonction) ?? true);
+        }
     }
 }

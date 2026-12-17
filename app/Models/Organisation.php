@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Fonction;
 use App\Enums\RoleOrganisation;
 use App\Enums\StatutOrganisation;
 use App\Support\Marque;
@@ -11,9 +12,11 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
+use Laravel\Pennant\Feature;
 
 /**
  * Espace isolé d'un organisateur de tournois.
@@ -42,6 +45,50 @@ class Organisation extends Model implements HasName
     public function uniqueIds(): array
     {
         return ['ulid'];
+    }
+
+    protected static function booted(): void
+    {
+        // Changement de forfait : les drapeaux Pennant de l'organisation se recalculent.
+        static::saved(function (Organisation $organisation): void {
+            if ($organisation->wasChanged('forfait_id')) {
+                Feature::for($organisation)->forget(array_map(fn (Fonction $fonction): string => $fonction->drapeau(), Fonction::cases()));
+            }
+        });
+    }
+
+    /**
+     * Forfait de l'organisation. Sans forfait attribué (organisations pilotes), rien n'est limité.
+     *
+     * @return BelongsTo<Forfait, $this>
+     */
+    public function forfait(): BelongsTo
+    {
+        return $this->belongsTo(Forfait::class);
+    }
+
+    /**
+     * La fonction est-elle ouverte à l'organisation (drapeau Pennant, tiré de son forfait) ?
+     */
+    public function aLaFonction(Fonction $fonction): bool
+    {
+        return Feature::for($this)->active($fonction->drapeau());
+    }
+
+    /**
+     * Message pour une fonction fermée par le forfait.
+     */
+    public function messageFonctionFermee(Fonction $fonction): string
+    {
+        return '« '.$fonction->libelle().' » n’est pas compris dans le forfait '.($this->forfait?->nom ?? '').'. Contactez la plateforme pour changer de forfait.';
+    }
+
+    /**
+     * Mention « Propulsé par » sur l'espace public, sauf forfait en marque blanche.
+     */
+    public function afficheLaMentionPlateforme(): bool
+    {
+        return $this->forfait === null || $this->forfait->mention_plateforme;
     }
 
     /**

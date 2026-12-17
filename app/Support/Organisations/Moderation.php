@@ -4,6 +4,7 @@ namespace App\Support\Organisations;
 
 use App\Enums\RoleOrganisation;
 use App\Enums\StatutOrganisation;
+use App\Models\Forfait;
 use App\Models\Organisation;
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
@@ -36,6 +37,16 @@ final class Moderation
         self::exiger($organisation, StatutOrganisation::Suspendue, 'Seule une organisation suspendue se réactive.');
 
         $organisation->forceFill(['statut' => StatutOrganisation::Active, 'suspendu_at' => null, 'motif_suspension' => null])->save();
+    }
+
+    /**
+     * Forfait attribué par la plateforme ; aucun forfait = organisation pilote, sans limite.
+     */
+    public static function changerDeForfait(Organisation $organisation, User $par, ?Forfait $forfait): void
+    {
+        self::verifier($par);
+
+        $organisation->forceFill(['forfait_id' => $forfait?->id])->save();
     }
 
     public static function proprietaire(Organisation $organisation): ?User

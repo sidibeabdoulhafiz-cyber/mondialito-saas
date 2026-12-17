@@ -4,10 +4,12 @@ namespace App\Filament\Plateforme\Resources\Organisations;
 
 use App\Enums\StatutOrganisation;
 use App\Filament\Plateforme\Resources\Organisations\Pages\ManageOrganisations;
+use App\Models\Forfait;
 use App\Models\Organisation;
 use App\Support\Organisations\Moderation;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
@@ -70,7 +72,7 @@ class OrganisationResource extends Resource
     {
         return $table
             // Comptage direct en base : la console plateforme voit toutes les organisations, sans organisation courante.
-            ->modifyQueryUsing(fn (Builder $query) => $query->addSelect(['tournois_count' => DB::table('tournois')->selectRaw('count(*)')
+            ->modifyQueryUsing(fn (Builder $query) => $query->with('forfait')->addSelect(['tournois_count' => DB::table('tournois')->selectRaw('count(*)')
                 ->whereColumn('tournois.organisation_id', 'organisations.id')]))
             ->defaultSort(fn (Builder $query) => $query->orderByRaw("statut = 'en_attente' desc")->orderByDesc('created_at'))
             ->columns([
@@ -79,6 +81,7 @@ class OrganisationResource extends Resource
                 TextColumn::make('proprietaire')->label('Propriétaire')
                     ->state(fn (Organisation $record): string => (string) Moderation::proprietaire($record)?->email)
                     ->description(fn (Organisation $record): ?string => $record->telephone)->visibleFrom('md'),
+                TextColumn::make('forfait.nom')->label('Forfait')->placeholder('Pilote, sans limite')->badge()->color('gray'),
                 TextColumn::make('tournois_count')->label('Tournois')->numeric()->visibleFrom('md'),
                 TextColumn::make('statut')->badge()
                     ->formatStateUsing(fn (StatutOrganisation $state): string => $state->libelle())
@@ -117,6 +120,14 @@ class OrganisationResource extends Resource
                     ->action(function (Organisation $record): void {
                         Moderation::reactiver($record, auth()->user());
                         Notification::make()->success()->title('Organisation réactivée.')->send();
+                    }),
+                Action::make('forfait')->label('Changer de forfait')->icon(Heroicon::OutlinedRectangleStack)->color('gray')->iconButton()
+                    ->fillForm(fn (Organisation $record): array => ['forfait_id' => $record->forfait_id])
+                    ->schema([Select::make('forfait_id')->label('Forfait')->native(false)->placeholder('Aucun (pilote, sans limite)')
+                        ->options(fn (): array => Forfait::query()->orderBy('ordre')->pluck('nom', 'id')->all())])
+                    ->action(function (Organisation $record, array $data): void {
+                        Moderation::changerDeForfait($record, auth()->user(), filled($data['forfait_id']) ? Forfait::query()->findOrFail($data['forfait_id']) : null);
+                        Notification::make()->success()->title('Forfait changé.')->send();
                     }),
                 Action::make('voir')->label('Voir le site')->icon(Heroicon::OutlinedArrowTopRightOnSquare)->color('gray')->iconButton()
                     ->visible(fn (Organisation $record): bool => $record->statut->estVisibleDuPublic())

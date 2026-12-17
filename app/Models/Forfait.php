@@ -1,0 +1,74 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\Fonction;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Laravel\Pennant\Feature;
+
+/**
+ * Forfait de la plateforme (Gratuit, Pro, Pro Max…) : prix, limites et fonctions, réglés par le super-administrateur.
+ * Une limite vide veut dire « illimité ».
+ */
+#[Fillable(['slug', 'nom', 'prix', 'periode', 'max_tournois_actifs', 'max_staff', 'mention_plateforme', 'fonctions', 'par_defaut', 'ordre'])]
+class Forfait extends Model
+{
+    /** @var array<string, string> */
+    public const PERIODES = ['tournoi' => 'par tournoi', 'an' => 'par an', 'mois' => 'par mois'];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'prix' => 'integer',
+            'max_tournois_actifs' => 'integer',
+            'max_staff' => 'integer',
+            'mention_plateforme' => 'boolean',
+            'fonctions' => 'array',
+            'par_defaut' => 'boolean',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (Forfait $forfait): void {
+            if ($forfait->par_defaut) {
+                static::query()->whereKeyNot($forfait->getKey() ?? 0)->update(['par_defaut' => false]);
+            }
+        });
+
+        // Les drapeaux Pennant se recalculent quand un forfait change.
+        static::saved(fn () => Feature::purge(array_map(fn (Fonction $fonction): string => $fonction->drapeau(), Fonction::cases())));
+    }
+
+    public static function parDefaut(): ?self
+    {
+        return static::query()->where('par_defaut', true)->first();
+    }
+
+    public function inclut(Fonction $fonction): bool
+    {
+        return in_array($fonction->value, $this->fonctions ?? [], true);
+    }
+
+    public function prixAffiche(): string
+    {
+        if ($this->prix === 0) {
+            return '0 F CFA';
+        }
+
+        return number_format($this->prix, 0, ',', ' ').' F CFA'.($this->periode ? ' '.(self::PERIODES[$this->periode] ?? $this->periode) : '');
+    }
+
+    /**
+     * @return HasMany<Organisation, $this>
+     */
+    public function organisations(): HasMany
+    {
+        return $this->hasMany(Organisation::class);
+    }
+}

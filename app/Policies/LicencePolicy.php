@@ -2,12 +2,14 @@
 
 namespace App\Policies;
 
+use App\Enums\Fonction;
 use App\Models\Licence;
 use App\Models\User;
 use App\Support\OrganisationCourante;
 
 /**
  * Tout le staff voit les licences ; propriétaire et administrateurs les créent et changent leur état.
+ * La fonction suit le forfait de l'organisation.
  */
 class LicencePolicy
 {
@@ -15,7 +17,9 @@ class LicencePolicy
 
     public function viewAny(User $user): bool
     {
-        return $this->organisationCourante->get()?->roleDe($user)?->estStaff() ?? false;
+        $organisation = $this->organisationCourante->get();
+
+        return ($organisation?->roleDe($user)?->estStaff() ?? false) && $organisation->aLaFonction(Fonction::Licences);
     }
 
     public function view(User $user, Licence $licence): bool
@@ -25,7 +29,9 @@ class LicencePolicy
 
     public function create(User $user): bool
     {
-        return $this->organisationCourante->get()?->roleDe($user)?->peutAdministrer() ?? false;
+        $organisation = $this->organisationCourante->get();
+
+        return ($organisation?->roleDe($user)?->peutAdministrer() ?? false) && $organisation->aLaFonction(Fonction::Licences);
     }
 
     public function update(User $user, Licence $licence): bool
