@@ -60,6 +60,15 @@
         <p><strong>Champion : {{ $tournoi->champion->nom }}</strong></p>
     @endif
 
+    @if ($votes->isNotEmpty())
+        <h2>Votes</h2>
+        <ul>
+            @foreach ($votes as $vote)
+                <li><a href="/votes/{{ $vote->slug }}">{{ $vote->titre }}</a> · {{ $vote->libelleEtat() }}</li>
+            @endforeach
+        </ul>
+    @endif
+
     @if ($palmares->isNotEmpty())
         <h2>Palmarès</h2>
         <ul>

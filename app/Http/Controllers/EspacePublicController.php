@@ -7,12 +7,14 @@ use App\Enums\FormatTournoi;
 use App\Enums\StatutEquipe;
 use App\Enums\StatutTournoi;
 use App\Filament\Equipe\Pages\MonEspace;
+use App\Filament\Equipe\Pages\Votes as PageVotes;
 use App\Filament\Organisateur\Resources\PagesLegales\PageLegaleResource;
 use App\Models\Distinction;
 use App\Models\Licence;
 use App\Models\PageLegale;
 use App\Models\Poule;
 use App\Models\Tournoi;
+use App\Models\Vote;
 use App\Support\OrganisationCourante;
 use App\Support\QrPng;
 use App\Support\Tournois\Barrages;
@@ -22,6 +24,7 @@ use App\Support\Tournois\ParcoursPrevu;
 use App\Support\Tournois\PhaseFinale;
 use App\Support\Tournois\Regles;
 use App\Support\Tournois\SchemaTournoi;
+use App\Support\Votes\Votes;
 use Illuminate\Contracts\View\View;
 
 /**
@@ -66,9 +69,29 @@ class EspacePublicController extends Controller
             'tableau' => PhaseFinale::tours($tournoi, publiesSeulement: true),
             'barrages' => Barrages::liste($tournoi),
             'buteurs' => FeuilleDeMatch::meilleursButeurs($tournoi),
+            'votes' => $organisationCourante->get()->aLaFonction(Fonction::VotesGratuits)
+                ? Vote::query()->publies()->where('tournoi_id', $tournoi->id)->latest()->get() : collect(),
             'palmares' => ! $organisationCourante->get()->aLaFonction(Fonction::Palmares) ? collect() : Distinction::query()->validees()->where('tournoi_id', $tournoi->id)->with(['equipe', 'joueur'])->orderBy('ordre')->get(),
             'rencontres' => $tournoi->rencontres()->dePoule()->with(['equipeDomicile', 'equipeExterieur', 'poule'])
                 ->orderBy('journee')->orderBy('numero')->get()->groupBy('journee'),
+        ]);
+    }
+
+    /**
+     * Page publique d'un vote (reprise de Mondialito Sports) : candidats, résultats si publics, et lien pour voter
+     * depuis l'espace équipe, où chaque compte a une voix.
+     */
+    public function vote(OrganisationCourante $organisationCourante, Vote $vote): View
+    {
+        $organisation = $organisationCourante->get();
+        abort_unless($vote->est_publie && $organisation->aLaFonction(Fonction::VotesGratuits), 404);
+
+        return view('organisation.vote', [
+            'organisation' => $organisation,
+            'vote' => $vote->load('tournoi'),
+            'resultats' => $vote->resultats_publics ? Votes::resultats($vote) : null,
+            'candidats' => $vote->candidats()->get(),
+            'lienVoter' => PageVotes::getUrl(panel: 'equipe', tenant: $organisation),
         ]);
     }
 
