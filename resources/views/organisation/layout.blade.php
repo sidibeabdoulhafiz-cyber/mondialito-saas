@@ -5,11 +5,20 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     @stack('meta')
+    @if ($favicon = \App\Support\Marque::favicon())<link rel="icon" href="{{ $favicon }}">@endif
+    {{-- Couleur de l'organisation (tirée de son logo), sinon celle du SaaS : à utiliser par le futur design. --}}
+    <style>:root { --couleur-principale: {{ \App\Support\Marque::couleur($organisation) }}; }</style>
     <title>@yield('titre') · {{ $organisation->nom }}</title>
 </head>
 <body>
     <header>
-        <a href="/">{{ $organisation->nom }}</a>
+        <a href="/">
+            @if ($logo = \App\Support\Marque::logoDe($organisation))
+                <img src="{{ $logo }}" alt="{{ $organisation->nom }}" height="48">
+            @else
+                {{ $organisation->nom }}
+            @endif
+        </a>
     </header>
     <main>
         @yield('contenu')

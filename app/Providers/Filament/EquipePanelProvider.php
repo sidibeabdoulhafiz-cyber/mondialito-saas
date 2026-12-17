@@ -3,15 +3,17 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Equipe\Pages\MonEspace;
+use App\Http\Middleware\AppliquerLaCharte;
 use App\Http\Middleware\DefinirOrganisationCouranteFilament;
 use App\Models\Organisation;
+use App\Support\Marque;
+use Filament\Facades\Filament;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Panel;
 use Filament\PanelProvider;
-use Filament\Support\Colors\Color;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -37,10 +39,12 @@ class EquipePanelProvider extends PanelProvider
             ->tenant(Organisation::class, slugAttribute: 'slug')
             ->tenantMiddleware([
                 DefinirOrganisationCouranteFilament::class,
+                AppliquerLaCharte::class,
             ], isPersistent: true)
-            ->colors([
-                'primary' => Color::Blue,
-            ])
+            ->colors(['primary' => Marque::palette(Marque::couleurEquipe())])
+            ->brandLogo(fn (): ?string => Marque::logoDe(Filament::getTenant()) ?? Marque::logo())
+            ->darkModeBrandLogo(fn (): ?string => Marque::logo(sombre: true))
+            ->favicon(Marque::favicon())
             ->discoverResources(in: app_path('Filament/Equipe/Resources'), for: 'App\Filament\Equipe\Resources')
             ->discoverPages(in: app_path('Filament/Equipe/Pages'), for: 'App\Filament\Equipe\Pages')
             ->pages([
