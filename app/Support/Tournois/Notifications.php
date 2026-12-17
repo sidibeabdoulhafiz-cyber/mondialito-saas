@@ -3,10 +3,15 @@
 namespace App\Support\Tournois;
 
 use App\Enums\Fonction;
+use App\Enums\StatutEquipe;
+use App\Mail\CalendrierPoules;
 use App\Mail\ProgrammeEquipe;
 use App\Models\EmailJournal;
 use App\Models\Equipe;
 use App\Models\Rencontre;
+use App\Models\Tournoi;
+use App\Models\User;
+use App\Support\Visuels\AfficheCalendrier;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
@@ -40,6 +45,43 @@ final class Notifications
             $siens = $rencontres->filter(fn (Rencontre $rencontre): bool => in_array($equipe->id, [(int) $rencontre->equipe_domicile_id, (int) $rencontre->equipe_exterieur_id], true))
                 ->sortBy(fn (Rencontre $rencontre): string => (string) $rencontre->date_heure)->values();
             self::un($equipe, $siens, $contexte, $resultat);
+        }
+
+        return $resultat;
+    }
+
+    /**
+     * Calendrier des poules (PDF et image) aux présidents des équipes inscrites (repris de Mondialito Sports).
+     *
+     * @return array{envoyes: int, echecs: int}
+     */
+    public static function calendrier(Tournoi $tournoi): array
+    {
+        $resultat = ['envoyes' => 0, 'echecs' => 0];
+        $pdf = AfficheCalendrier::pdf($tournoi);
+
+        if ($pdf === null || ! $tournoi->organisation->aLaFonction(Fonction::Notifications)) {
+            return $resultat;
+        }
+
+        $image = AfficheCalendrier::pages($tournoi)[0] ?? null;
+        $nom = AfficheCalendrier::nomFichier($tournoi);
+        $presidents = $tournoi->equipes()->where('statut', StatutEquipe::Inscrite)->whereNotNull('president_id')
+            ->with('president')->get()->pluck('president')->filter(fn (?User $president): bool => filled($president?->email))->unique('id');
+
+        foreach ($presidents as $president) {
+            $mail = new CalendrierPoules($tournoi, $president, $pdf, $nom, $image);
+            $sujet = $mail->envelope()->subject;
+
+            try {
+                Mail::to($president)->send($mail);
+                EmailJournal::envoye($president->email, $sujet, 'CalendrierPoules');
+                $resultat['envoyes']++;
+            } catch (Throwable $erreur) {
+                report($erreur);
+                EmailJournal::echec($president->email, $sujet, 'CalendrierPoules', $erreur);
+                $resultat['echecs']++;
+            }
         }
 
         return $resultat;

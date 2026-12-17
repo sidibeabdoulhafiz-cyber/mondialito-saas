@@ -31,12 +31,14 @@ use App\Support\Tournois\ParcoursPrevu;
 use App\Support\Tournois\PhaseFinale;
 use App\Support\Tournois\Regles;
 use App\Support\Tournois\SchemaTournoi;
+use App\Support\Visuels\AfficheCalendrier;
 use App\Support\Visuels\VisuelPartage;
 use App\Support\Votes\Votes;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -190,6 +192,43 @@ class EspacePublicController extends Controller
         return request()->boolean('telecharger')
             ? response()->download($chemin, Str::slug($rencontre->affiche()).'-'.$format.'.jpg', $entetes)
             : response()->file($chemin, $entetes);
+    }
+
+    /**
+     * Affiche « Calendrier des matchs de poules » (repris de Mondialito Sports) : une page en image (?page=2…),
+     * ?poule= pour une seule poule, ?telecharger=1 pour la télécharger.
+     */
+    public function calendrierImage(Tournoi $tournoi): BinaryFileResponse
+    {
+        [$poule, $pages] = $this->preparerCalendrier($tournoi);
+        $numero = max(1, min(count($pages), request()->integer('page', 1)));
+        $nom = AfficheCalendrier::nomFichier($tournoi, $poule).(count($pages) > 1 ? '-page-'.$numero : '').'.jpg';
+        $entetes = ['Content-Type' => 'image/jpeg', 'Cache-Control' => 'public, max-age=3600'];
+
+        return request()->boolean('telecharger') ? response()->download($pages[$numero - 1], $nom, $entetes) : response()->file($pages[$numero - 1], $entetes);
+    }
+
+    public function calendrierPdf(Tournoi $tournoi): Response
+    {
+        [$poule] = $this->preparerCalendrier($tournoi);
+
+        return response((string) AfficheCalendrier::pdf($tournoi, $poule), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => (request()->boolean('telecharger') ? 'attachment' : 'inline').'; filename="'.AfficheCalendrier::nomFichier($tournoi, $poule).'.pdf"',
+        ]);
+    }
+
+    /**
+     * @return array{0: ?Poule, 1: list<string>}
+     */
+    private function preparerCalendrier(Tournoi $tournoi): array
+    {
+        abort_unless($tournoi->statut->estPublic(), 404);
+        $poule = request()->filled('poule') ? $tournoi->poules()->findOrFail(request()->integer('poule')) : null;
+        $pages = AfficheCalendrier::pages($tournoi, $poule);
+        abort_unless($pages !== [], 503, 'La création des visuels est indisponible sur ce serveur (extension GD).');
+
+        return [$poule, $pages];
     }
 
     /**

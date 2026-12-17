@@ -19,6 +19,10 @@ Route::domain('{organisation}.'.config('app.domaine'))
         Route::get('/tournois/{tournoi:slug}/comment-se-joue', [EspacePublicController::class, 'commentSeJoue'])->name('tournoi.comment-se-joue');
         Route::get('/actualites', [EspacePublicController::class, 'actualites'])->name('actualites');
         Route::get('/actualites/{actualite:slug}', [EspacePublicController::class, 'actualite'])->name('actualite');
+        Route::middleware('throttle:30,1')->group(function (): void {
+            Route::get('/tournois/{tournoi:slug}/calendrier-poules.jpg', [EspacePublicController::class, 'calendrierImage'])->name('calendrier.image');
+            Route::get('/tournois/{tournoi:slug}/calendrier-poules.pdf', [EspacePublicController::class, 'calendrierPdf'])->name('calendrier.pdf');
+        });
         Route::get('/visuels/match/{rencontre}/{format}.jpg', [EspacePublicController::class, 'visuelMatch'])->whereIn('format', ['lien', 'affiche'])
             ->middleware('throttle:60,1')->name('visuel.match');
         Route::middleware('throttle:20,1')->prefix('/alertes')->controller(AbonnementPushController::class)->group(function (): void {

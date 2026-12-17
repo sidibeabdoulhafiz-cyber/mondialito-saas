@@ -177,6 +177,7 @@
 
     @if ($rencontres->isNotEmpty())
         <h2>Matchs de poule</h2>
+        <p>Calendrier à imprimer ou à partager : <a href="/tournois/{{ $tournoi->slug }}/calendrier-poules.pdf">PDF</a> · <a href="/tournois/{{ $tournoi->slug }}/calendrier-poules.jpg?telecharger=1">image</a></p>
         @foreach ($rencontres as $journee => $matchs)
             <h3>Journée {{ $journee }}</h3>
             <ul>
