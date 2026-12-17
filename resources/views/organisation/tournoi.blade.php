@@ -54,6 +54,15 @@
         <p><strong>Champion : {{ $tournoi->champion->nom }}</strong></p>
     @endif
 
+    @if ($palmares->isNotEmpty())
+        <h2>Palmarès</h2>
+        <ul>
+            @foreach ($palmares as $distinction)
+                <li><strong>{{ $distinction->intitule() }}</strong> : {{ $distinction->laureat() }}@if ($distinction->valeur) ({{ $distinction->valeur }})@endif</li>
+            @endforeach
+        </ul>
+    @endif
+
     @if ($buteurs->isNotEmpty())
         <h2>Meilleurs buteurs</h2>
         <ol>
