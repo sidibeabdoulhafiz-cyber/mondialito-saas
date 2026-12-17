@@ -8,6 +8,7 @@
     @if ($favicon = \App\Support\Marque::favicon())<link rel="icon" href="{{ $favicon }}">@endif
     {{-- Couleur de l'organisation (tirée de son logo), sinon celle du SaaS : à utiliser par le futur design. --}}
     <style>:root { --couleur-principale: {{ \App\Support\Marque::couleur($organisation) }}; }</style>
+    @stack('scripts')
     <title>@yield('titre') · {{ $organisation->nom }}</title>
 </head>
 <body>

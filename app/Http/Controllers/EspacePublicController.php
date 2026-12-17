@@ -52,6 +52,8 @@ class EspacePublicController extends Controller
             'organisation' => $organisationCourante->get(),
             'tournoi' => $tournoi,
             'inscriptionsOuvertes' => $tournoi->statut === StatutTournoi::Ouvert,
+            // Score en direct : la page écoute le tournoi tant qu'il se joue.
+            'enDirect' => $tournoi->statut === StatutTournoi::EnCours,
             // L'inscription se fait dans l'espace équipe, sur le domaine principal.
             'lienInscription' => MonEspace::getUrl(panel: 'equipe', tenant: $organisationCourante->get()),
             'equipesInscrites' => $tournoi->equipes()->where('statut', StatutEquipe::Inscrite)->orderBy('nom')->get(),
