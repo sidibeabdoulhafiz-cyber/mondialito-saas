@@ -56,8 +56,12 @@ class JoueursRelationManager extends JoueursDeLEquipe
     /**
      * Seule une équipe inscrite (approuvée) obtient ses licences, par son président.
      */
+    /**
+     * Tournoi fermé : les licences sont verrouillées comme l'effectif (repris de Mondialito Sports 300a129).
+     */
     private function peutObtenir(): bool
     {
-        return $this->ownerRecord->statut === StatutEquipe::Inscrite && Effectif::peutGerer(Filament::auth()->user(), $this->ownerRecord);
+        return $this->ownerRecord->statut === StatutEquipe::Inscrite && Effectif::peutGerer(Filament::auth()->user(), $this->ownerRecord)
+            && Effectif::peutModifier($this->ownerRecord, Filament::auth()->user());
     }
 }

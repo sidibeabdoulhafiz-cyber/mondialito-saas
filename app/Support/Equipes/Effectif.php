@@ -83,7 +83,7 @@ class Effectif
      */
     public static function messageVerrou(Equipe $equipe): string
     {
-        return 'Le tournoi « '.$equipe->tournoi->nom.' » est fermé : les joueurs ne peuvent plus être modifiés. '
+        return 'Le tournoi « '.$equipe->tournoi->nom.' » est fermé : les joueurs et les licences ne peuvent plus être modifiés. '
             .'Pour un changement indispensable, faites une demande exceptionnelle à l’organisation.';
     }
 

@@ -49,7 +49,7 @@ test('tournoi fermé : le président ne modifie plus, avec un message clair ; l\
     fermerLeTournoi($this->tournoi, $statut);
 
     expect(fn () => ajouterUnJoueur($this->equipe, $this->president))
-        ->toThrow(ValidationException::class, 'est fermé : les joueurs ne peuvent plus être modifiés');
+        ->toThrow(ValidationException::class, 'est fermé : les joueurs et les licences ne peuvent plus être modifiés');
 
     ajouterUnJoueur($this->equipe, $this->admin);
     expect(dansOrganisation($this->organisation, fn () => $this->equipe->joueurs()->count()))->toBe(1);
@@ -57,7 +57,8 @@ test('tournoi fermé : le président ne modifie plus, avec un message clair ; l\
     entrerDansLEspaceEquipe($this->president, $this->organisation);
     Livewire::test(EffectifDuPresident::class, ['ownerRecord' => $this->equipe->fresh(), 'pageClass' => ViewEquipe::class])
         ->assertSee('Tournoi fermé : modifications impossibles.')
-        ->assertTableActionHidden('ajouter');
+        ->assertTableActionHidden('ajouter')
+        ->assertTableActionHidden('obtenirLicences');
 })->with([StatutTournoi::Brouillon, StatutTournoi::Termine, StatutTournoi::Annule]);
 
 test('demande exceptionnelle : envoyée par le président, accordée par l\'organisation pour une durée limitée', function () {
