@@ -10,6 +10,7 @@ use App\Models\But;
 use App\Models\Carton;
 use App\Models\Club;
 use App\Models\Distinction;
+use App\Models\Entraineur;
 use App\Models\Equipe;
 use App\Models\Joueur;
 use App\Models\Rencontre;
@@ -92,8 +93,61 @@ final class Carrieres
      */
     public static function bilanClub(Club $club): array
     {
-        return self::sansFiltre(function () use ($club): array {
-            $equipes = Equipe::query()->with(['tournoi', 'organisation'])->where('club_id', $club->id)->get()
+        return self::bilanEquipes('club_id', $club->id);
+    }
+
+    /**
+     * Bilan d'un président ou d'un entraîneur sur toutes les équipes qu'il a dirigées (repris de Mondialito Sports).
+     *
+     * @return array{saisons: Collection<int, array<string, mixed>>, totaux: array<string, int|null>}
+     */
+    public static function bilanResponsable(string $role, int $id): array
+    {
+        return self::bilanEquipes($role === 'president' ? 'president_id' : 'entraineur_id', $id);
+    }
+
+    /**
+     * Entraîneur d'une équipe, d'après le nom saisi : on reprend celui déjà connu du même président ou du même club
+     * s'il porte le même nom, sinon une nouvelle fiche. Deux homonymes sans lien ne sont jamais confondus.
+     */
+    public static function rattacherEntraineur(Equipe $equipe): ?Entraineur
+    {
+        return self::sansFiltre(function () use ($equipe): ?Entraineur {
+            $nom = trim((string) $equipe->entraineur);
+
+            if ($nom === '') {
+                if ($equipe->entraineur_id) {
+                    $equipe->forceFill(['entraineur_id' => null])->saveQuietly();
+                }
+
+                return null;
+            }
+
+            $cle = Effectif::normaliser($nom);
+
+            if ($equipe->entraineur_id && ($actuel = Entraineur::query()->find($equipe->entraineur_id)) && $actuel->cle === $cle) {
+                return $actuel;
+            }
+
+            $entraineur = Entraineur::query()->where('cle', $cle)
+                ->where(fn (Builder $query) => $query->when($equipe->president_id, fn (Builder $query) => $query->where('ajoute_par', $equipe->president_id))
+                    ->orWhereHas('equipes', fn (Builder $equipes) => $equipes->where('club_id', $equipe->club_id ?: 0)->orWhere('president_id', $equipe->president_id ?: 0)))
+                ->first()
+                ?? Entraineur::query()->create(['nom' => $nom, 'cle' => $cle, 'ajoute_par' => $equipe->president_id ?? auth()->id(), 'slug' => self::slugLibre(Entraineur::class, $nom)]);
+
+            $equipe->forceFill(['entraineur_id' => $entraineur->id])->saveQuietly();
+
+            return $entraineur;
+        });
+    }
+
+    /**
+     * @return array{saisons: Collection<int, array<string, mixed>>, totaux: array<string, int|null>}
+     */
+    private static function bilanEquipes(string $colonne, int $id): array
+    {
+        return self::sansFiltre(function () use ($colonne, $id): array {
+            $equipes = Equipe::query()->with(['tournoi', 'organisation', 'club', 'president', 'ficheEntraineur'])->where($colonne, $id)->get()
                 ->filter(fn (Equipe $equipe): bool => $equipe->tournoi !== null && ! in_array($equipe->tournoi->statut, [StatutTournoi::Brouillon, StatutTournoi::Annule], true));
             $ids = $equipes->pluck('id');
             $matchs = Rencontre::query()->publies()->where('statut', StatutRencontre::Termine)
@@ -246,6 +300,10 @@ final class Carrieres
             $nombre = 0;
             Equipe::query()->whereNull('club_id')->orderBy('id')->each(function (Equipe $equipe) use (&$nombre): void {
                 self::rattacherClub($equipe);
+                $nombre++;
+            });
+            Equipe::query()->whereNotNull('entraineur')->whereNull('entraineur_id')->orderBy('id')->each(function (Equipe $equipe) use (&$nombre): void {
+                self::rattacherEntraineur($equipe);
                 $nombre++;
             });
             Joueur::query()->with('equipe')->whereNull('sportif_id')->orderBy('id')->each(function (Joueur $joueur) use (&$nombre): void {

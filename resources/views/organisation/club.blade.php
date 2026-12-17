@@ -26,6 +26,8 @@
                         <td>
                             {{ $ligne['tournoi']->nom }}@if ($ligne['organisation'] && ! $ligne['organisation']->is($organisation)) ({{ $ligne['organisation']->nom }})@endif
                             @if ($ligne['resultat'])<br><strong>{{ $ligne['resultat'] }}</strong>@endif
+                            @if ($ligne['equipe']->president_id)<br><small>Président : <a href="/presidents/{{ $ligne['equipe']->president_id }}">{{ $ligne['equipe']->president?->name }}</a></small>@endif
+                            @if ($ligne['equipe']->ficheEntraineur)<br><small>Entraîneur : <a href="/entraineurs/{{ $ligne['equipe']->ficheEntraineur->slug }}">{{ $ligne['equipe']->ficheEntraineur->nom }}</a></small>@endif
                         </td>
                         <td>{{ $ligne['joues'] }}</td>
                         <td>{{ $ligne['gagnes'] }}</td>

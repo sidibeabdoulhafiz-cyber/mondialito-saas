@@ -39,6 +39,8 @@ Route::domain('{organisation}.'.config('app.domaine'))
         Route::post('/contact', [EspacePublicController::class, 'envoyerContact'])->middleware('throttle:5,10')->name('contact.envoyer');
         Route::get('/annonce/{annonce}', [EspacePublicController::class, 'clicAnnonce'])->middleware('throttle:30,1')->name('annonce');
         Route::get('/clubs/{club:slug}', [EspacePublicController::class, 'club'])->name('club');
+        Route::get('/entraineurs/{entraineur:slug}', [EspacePublicController::class, 'entraineur'])->name('entraineur');
+        Route::get('/presidents/{president}', [EspacePublicController::class, 'president'])->whereNumber('president')->name('president');
         Route::get('/joueurs/{sportif:slug}', [EspacePublicController::class, 'carriere'])->name('carriere');
         Route::get('/votes/{vote:slug}', [EspacePublicController::class, 'vote'])->name('vote');
         Route::get('/{page}', [EspacePublicController::class, 'pageLegale'])->whereIn('page', ['confidentialite', 'conditions-utilisation', 'cookies'])

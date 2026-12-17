@@ -13,12 +13,14 @@ use App\Models\Actualite;
 use App\Models\Annonce;
 use App\Models\Club;
 use App\Models\Distinction;
+use App\Models\Entraineur;
 use App\Models\Licence;
 use App\Models\PageLegale;
 use App\Models\Poule;
 use App\Models\Rencontre;
 use App\Models\Sportif;
 use App\Models\Tournoi;
+use App\Models\User;
 use App\Models\Vote;
 use App\Support\Carrieres\Carrieres;
 use App\Support\Contact\Contact;
@@ -111,7 +113,7 @@ class EspacePublicController extends Controller
             'enDirect' => $tournoi->statut === StatutTournoi::EnCours,
             // L'inscription se fait dans l'espace équipe, sur le domaine principal.
             'lienInscription' => MonEspace::getUrl(panel: 'equipe', tenant: $organisationCourante->get()),
-            'equipesInscrites' => $tournoi->equipes()->with('club')->where('statut', StatutEquipe::Inscrite)->orderBy('nom')->get(),
+            'equipesInscrites' => $tournoi->equipes()->with(['club', 'ficheEntraineur'])->where('statut', StatutEquipe::Inscrite)->orderBy('nom')->get(),
             // Les poules ne sont publiées qu'une fois le tirage fait.
             'poules' => $tournoi->tirageFait() ? $tournoi->poules()->with('equipes.club')->get() : collect(),
             'classements' => $tournoi->rencontres()->dePoule()->exists()
@@ -157,6 +159,38 @@ class EspacePublicController extends Controller
         return view('organisation.club', [
             'organisation' => $organisationCourante->get(),
             'club' => $club,
+            'saisons' => $bilan['saisons'],
+            'totaux' => $bilan['totaux'],
+        ]);
+    }
+
+    /**
+     * Bilan d'un entraîneur sur toutes les équipes qu'il a entraînées (repris de Mondialito Sports).
+     */
+    public function entraineur(OrganisationCourante $organisationCourante, Entraineur $entraineur): View
+    {
+        return $this->responsable($organisationCourante, 'entraineur', $entraineur->id, $entraineur->nom);
+    }
+
+    /**
+     * Bilan d'un président sur toutes les équipes qu'il a présidées ; seul son nom est affiché.
+     */
+    public function president(OrganisationCourante $organisationCourante, int $president): View
+    {
+        $utilisateur = User::query()->findOrFail($president);
+
+        return $this->responsable($organisationCourante, 'president', $utilisateur->id, $utilisateur->name);
+    }
+
+    private function responsable(OrganisationCourante $organisationCourante, string $role, int $id, string $nom): View
+    {
+        $bilan = Carrieres::bilanResponsable($role, $id);
+        abort_if($bilan['saisons']->isEmpty(), 404);
+
+        return view('organisation.responsable', [
+            'organisation' => $organisationCourante->get(),
+            'nom' => $nom,
+            'libelle' => $role === 'president' ? 'Président d’équipe' : 'Entraîneur',
             'saisons' => $bilan['saisons'],
             'totaux' => $bilan['totaux'],
         ]);

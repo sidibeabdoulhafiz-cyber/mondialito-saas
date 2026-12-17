@@ -4,6 +4,7 @@ use App\Enums\StatutOrganisation;
 use App\Enums\StatutTournoi;
 use App\Filament\Plateforme\Resources\Carrieres\Pages\ManageSportifs;
 use App\Models\Club;
+use App\Models\Entraineur;
 use App\Models\Equipe;
 use App\Models\Joueur;
 use App\Models\Organisation;
@@ -104,4 +105,27 @@ test('une équipe du même président garde son club d\'un tournoi à l\'autre, 
 
     $this->get('http://toumodi.'.config('app.domaine').'/clubs/'.$club->slug)->assertOk()
         ->assertSee('AS Résidentiel')->assertSee('2 tournois')->assertSee('(Coupe de Bouaké)');
+});
+
+test('un entraîneur garde sa fiche d\'une équipe du même président à l\'autre ; un homonyme sans lien en a une autre', function () {
+    $president = User::factory()->create(['name' => 'Moussa Traoré']);
+    $creer = fn (Organisation $organisation, string $nom, ?int $presidentId, string $entraineur) => dansOrganisation($organisation, fn () => Equipe::factory()
+        ->for(Tournoi::factory()->create(['statut' => StatutTournoi::EnCours]))->create(['nom' => $nom, 'president_id' => $presidentId, 'entraineur' => $entraineur]));
+
+    $premiere = $creer($this->toumodi, 'AS Résidentiel', $president->id, 'Yao Kouassi');
+    $suite = $creer($this->bouake, 'AS Résidentiel', $president->id, 'YAO KOUASSI');
+    $homonyme = $creer($this->bouake, 'FC Air France', User::factory()->create()->id, 'Yao Kouassi');
+
+    $fiche = fn (Equipe $equipe) => app(OrganisationCourante::class)->sansFiltre(fn () => $equipe->fresh()->entraineur_id);
+    expect($fiche($premiere))->not->toBeNull()->toBe($fiche($suite))->and($fiche($homonyme))->not->toBe($fiche($premiere));
+
+    $entraineur = Entraineur::query()->findOrFail($fiche($premiere));
+    $site = 'http://toumodi.'.config('app.domaine');
+    $this->get($site.'/entraineurs/'.$entraineur->slug)->assertOk()->assertSee('Yao Kouassi')->assertSee('2 équipes')->assertSee('(Coupe de Bouaké)');
+    $this->get($site.'/presidents/'.$president->id)->assertOk()->assertSee('Moussa Traoré')->assertSee('Président d’équipe')->assertDontSee($president->email);
+    $this->get($site.'/presidents/'.User::factory()->create()->id)->assertNotFound();
+
+    // Sans entraîneur, l'équipe quitte sa fiche.
+    dansOrganisation($this->toumodi, fn () => $premiere->fresh()->update(['entraineur' => null]));
+    expect($fiche($premiere))->toBeNull();
 });

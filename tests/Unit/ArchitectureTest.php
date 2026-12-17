@@ -2,6 +2,7 @@
 
 use App\Models\Club;
 use App\Models\Concerns\AppartientAOrganisation;
+use App\Models\Entraineur;
 use App\Models\Forfait;
 use App\Models\Membre;
 use App\Models\Organisation;
@@ -26,6 +27,7 @@ arch('chaque modèle métier appartient à une organisation')
         // Carrières : communes à toutes les organisations.
         Sportif::class,
         Club::class,
+        Entraineur::class,
         'App\Models\Concerns',
         'App\Models\Scopes',
     ]);

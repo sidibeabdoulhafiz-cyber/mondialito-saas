@@ -170,7 +170,7 @@
         <h2>Équipes inscrites</h2>
         <ul>
             @foreach ($equipesInscrites as $equipe)
-                <li>@if ($equipe->club)<a href="/clubs/{{ $equipe->club->slug }}">{{ $equipe->nom }}</a>@else{{ $equipe->nom }}@endif@if ($equipe->ville) ({{ $equipe->ville }})@endif</li>
+                <li>@if ($equipe->club)<a href="/clubs/{{ $equipe->club->slug }}">{{ $equipe->nom }}</a>@else{{ $equipe->nom }}@endif@if ($equipe->ville) ({{ $equipe->ville }})@endif@if ($equipe->ficheEntraineur){{ ' · entraîneur ' }}<a href="/entraineurs/{{ $equipe->ficheEntraineur->slug }}">{{ $equipe->ficheEntraineur->nom }}</a>@endif</li>
             @endforeach
         </ul>
     @endif
