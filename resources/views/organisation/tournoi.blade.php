@@ -10,6 +10,10 @@
 
 @section('contenu')
     <h1 @if ($enDirect) data-direct-tournoi="{{ $tournoi->id }}" @endif>{{ $tournoi->nom }}</h1>
+    @if (\App\Support\Push\AlertesPush::disponibles($organisation))
+        <p><button type="button" data-suivre-tournoi="{{ $tournoi->id }}">Suivre ce tournoi (alertes)</button> <small data-suivi-message role="status"></small></p>
+    @endif
+
 
     <p>{{ $tournoi->statut->getLabel() }}</p>
 
@@ -60,6 +64,15 @@
         <p><strong>Champion : {{ $tournoi->champion->nom }}</strong></p>
     @endif
 
+    @if ($votes->isNotEmpty())
+        <h2>Votes</h2>
+        <ul>
+            @foreach ($votes as $vote)
+                <li><a href="/votes/{{ $vote->slug }}">{{ $vote->titre }}</a> · {{ $vote->libelleEtat() }}</li>
+            @endforeach
+        </ul>
+    @endif
+
     @if ($palmares->isNotEmpty())
         <h2>Palmarès</h2>
         <ul>
@@ -73,7 +86,7 @@
         <h2>Meilleurs buteurs</h2>
         <ol>
             @foreach ($buteurs as $ligne)
-                <li>{{ $ligne['joueur']->nomComplet() }} ({{ $ligne['joueur']->equipe->nom }}) : {{ $ligne['buts'] }} but{{ $ligne['buts'] > 1 ? 's' : '' }}</li>
+                <li>@if ($ligne['joueur']->sportif)<a href="/joueurs/{{ $ligne['joueur']->sportif->slug }}">{{ $ligne['joueur']->nomComplet() }}</a>@else{{ $ligne['joueur']->nomComplet() }}@endif{{ ' ('.$ligne['joueur']->equipe->nom.')' }} : {{ $ligne['buts'] }} but{{ $ligne['buts'] > 1 ? 's' : '' }}</li>
             @endforeach
         </ol>
     @endif
@@ -107,6 +120,9 @@
                         <strong data-score="{{ $rencontre->ulid }}">{{ $rencontre->score() ?? 'contre' }}</strong>
                         {{ $rencontre->equipeExterieur->nom }}
                         · <span data-etat="{{ $rencontre->ulid }}" data-en-direct="{{ $rencontre->statut === \App\Enums\StatutRencontre::EnCours ? 1 : 0 }}">{{ $rencontre->texteForfait() ?? $rencontre->statut->getLabel() }}</span>
+                        @if ($partage)
+                            · <a href="/visuels/match/{{ $rencontre->ulid }}/affiche.jpg?telecharger=1">Affiche</a>
+                        @endif
                         @if ($rencontre->date_heure && ! $rencontre->statut->aCommence())
                             · {{ $rencontre->date_heure->translatedFormat('l j F à H\hi') }}@if ($rencontre->terrain), {{ $rencontre->terrain }}@endif
                         @endif
@@ -143,7 +159,7 @@
             @else
                 <ul>
                     @forelse ($poule->equipes as $equipe)
-                        <li>{{ $equipe->nom }}</li>
+                        <li>@if ($equipe->club)<a href="/clubs/{{ $equipe->club->slug }}">{{ $equipe->nom }}</a>@else{{ $equipe->nom }}@endif</li>
                     @empty
                         <li>Aucune équipe</li>
                     @endforelse
@@ -154,7 +170,7 @@
         <h2>Équipes inscrites</h2>
         <ul>
             @foreach ($equipesInscrites as $equipe)
-                <li>{{ $equipe->nom }}@if ($equipe->ville) ({{ $equipe->ville }})@endif</li>
+                <li>@if ($equipe->club)<a href="/clubs/{{ $equipe->club->slug }}">{{ $equipe->nom }}</a>@else{{ $equipe->nom }}@endif@if ($equipe->ville) ({{ $equipe->ville }})@endif</li>
             @endforeach
         </ul>
     @endif
@@ -178,4 +194,5 @@
             </ul>
         @endforeach
     @endif
+    @include('organisation.partials.annonces')
 @endsection

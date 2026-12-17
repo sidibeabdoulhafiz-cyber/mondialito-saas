@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AbonnementPushController;
 use App\Http\Controllers\EspacePublicController;
 use App\Http\Controllers\FeuilleDeMatchPdfController;
 use App\Http\Middleware\ResoudreOrganisationParSousDomaine;
@@ -16,6 +17,24 @@ Route::domain('{organisation}.'.config('app.domaine'))
         Route::get('/', [EspacePublicController::class, 'accueil'])->name('accueil');
         Route::get('/tournois/{tournoi:slug}', [EspacePublicController::class, 'tournoi'])->name('tournoi');
         Route::get('/tournois/{tournoi:slug}/comment-se-joue', [EspacePublicController::class, 'commentSeJoue'])->name('tournoi.comment-se-joue');
+        Route::get('/actualites', [EspacePublicController::class, 'actualites'])->name('actualites');
+        Route::get('/actualites/{actualite:slug}', [EspacePublicController::class, 'actualite'])->name('actualite');
+        Route::get('/visuels/match/{rencontre}/{format}.jpg', [EspacePublicController::class, 'visuelMatch'])->whereIn('format', ['lien', 'affiche'])
+            ->middleware('throttle:60,1')->name('visuel.match');
+        Route::middleware('throttle:20,1')->prefix('/alertes')->controller(AbonnementPushController::class)->group(function (): void {
+            Route::post('/abonnement', 'enregistrer')->name('push.abonnement');
+            Route::post('/abonnement/etat', 'etat')->name('push.etat');
+            Route::delete('/abonnement', 'supprimer')->name('push.desabonnement');
+            Route::post('/suivi', 'suivre')->name('push.suivi');
+            Route::post('/suivi/etat', 'etatSuivi')->name('push.suivi.etat');
+            Route::post('/renouveler', 'renouveler')->name('push.renouveler');
+        });
+        Route::get('/contact', [EspacePublicController::class, 'contact'])->name('contact');
+        Route::post('/contact', [EspacePublicController::class, 'envoyerContact'])->middleware('throttle:5,10')->name('contact.envoyer');
+        Route::get('/annonce/{annonce}', [EspacePublicController::class, 'clicAnnonce'])->middleware('throttle:30,1')->name('annonce');
+        Route::get('/clubs/{club:slug}', [EspacePublicController::class, 'club'])->name('club');
+        Route::get('/joueurs/{sportif:slug}', [EspacePublicController::class, 'carriere'])->name('carriere');
+        Route::get('/votes/{vote:slug}', [EspacePublicController::class, 'vote'])->name('vote');
         Route::get('/{page}', [EspacePublicController::class, 'pageLegale'])->whereIn('page', ['confidentialite', 'conditions-utilisation', 'cookies'])
             ->name('legal');
         Route::get('/licence/{numero}', [EspacePublicController::class, 'licence'])->where('numero', '[A-Za-z0-9\-]{4,30}')

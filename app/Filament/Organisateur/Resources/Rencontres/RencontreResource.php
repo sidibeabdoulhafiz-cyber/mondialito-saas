@@ -2,6 +2,7 @@
 
 namespace App\Filament\Organisateur\Resources\Rencontres;
 
+use App\Enums\Fonction;
 use App\Enums\RoleOrganisation;
 use App\Enums\StatutRencontre;
 use App\Exceptions\RegleTournoiEnfreinte;
@@ -11,6 +12,7 @@ use App\Filament\Organisateur\Resources\Rencontres\Pages\VerifierLaFiche;
 use App\Models\Arbitre;
 use App\Models\Rencontre;
 use App\Support\Tournois\FeuilleDeMatch;
+use App\Support\Tournois\Notifications;
 use App\Support\Tournois\Programmation;
 use App\Support\Tournois\Resultats;
 use BackedEnum;
@@ -30,6 +32,7 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -37,6 +40,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\HtmlString;
 
 /**
  * Matchs et résultats : programmer, coup d'envoi, score, report, forfait.
@@ -111,6 +115,7 @@ class RencontreResource extends Resource
                     static::action('feuille', 'Feuille de match', Heroicon::OutlinedClipboardDocumentList)
                         ->visible(fn (Rencontre $record): bool => $record->est_publie)
                         ->url(fn (Rencontre $record): string => FeuilleDuMatch::getUrl(['record' => $record])),
+                    static::actionPartager(),
                     static::actionDesignerVainqueur(),
                     static::actionProgrammer(),
                     static::action('demarrer', 'Coup d’envoi', Heroicon::OutlinedPlay)
@@ -139,6 +144,15 @@ class RencontreResource extends Resource
                     ->modalDescription('Les matchs choisis qui sont à venir reçoivent une date, dans leur ordre, sur les jours, heures et terrains choisis.')
                     ->action(fn (Collection $records, array $data, BulkAction $action) => static::programmerEnMasse(
                         $records->filter(fn (Rencontre $rencontre): bool => static::peutGerer($rencontre)), $data, $action))
+                    ->deselectRecordsAfterCompletion(),
+                BulkAction::make('prevenir')->label('Envoyer le programme aux présidents')->icon(Heroicon::OutlinedEnvelope)
+                    ->visible(fn (): bool => static::peutProgrammer() && (Filament::getTenant()?->aLaFonction(Fonction::Notifications) ?? false))
+                    ->requiresConfirmation()
+                    ->modalDescription('Chaque président des équipes concernées reçoit par e-mail les matchs cochés de son équipe (adversaire, date, heure, terrain).')
+                    ->action(function (Collection $records): void {
+                        $resultat = Notifications::matchs($records, 'Programme de vos matchs');
+                        Notification::make()->{$resultat['echecs'] ? 'warning' : 'success'}()->title(Notifications::bilan($resultat))->send();
+                    })
                     ->deselectRecordsAfterCompletion(),
             ])
             ->poll('60s')
@@ -279,6 +293,8 @@ class RencontreResource extends Resource
             TagsInput::make('terrains')->label('Terrains (facultatif)')->placeholder('Ajouter un terrain')
                 ->helperText('Plusieurs terrains : plusieurs matchs à la même heure, jamais deux pour la même équipe.'),
             Toggle::make('unMatchParJour')->label('Une équipe joue au plus un match par jour')->default(true),
+            Toggle::make('prevenir')->label('Envoyer à chaque président le programme de son équipe par e-mail')->default(true)
+                ->visible(fn (): bool => Filament::getTenant()?->aLaFonction(Fonction::Notifications) ?? false),
         ];
     }
 
@@ -297,11 +313,47 @@ class RencontreResource extends Resource
             $resultat = Programmation::programmer($rencontres, $data['du'], $data['au'], array_map('intval', (array) $data['jours']),
                 (array) $data['heures'], (array) ($data['terrains'] ?? []), (bool) ($data['unMatchParJour'] ?? true));
 
+            $envoi = $resultat['programmes'] > 0 && ! empty($data['prevenir'])
+                ? Notifications::matchs($rencontres->map->fresh()->filter(fn (Rencontre $rencontre): bool => $rencontre->date_heure !== null), 'Programme de vos matchs')
+                : null;
+
             Notification::make()->success()
                 ->title($resultat['programmes'].' match'.($resultat['programmes'] > 1 ? 's' : '').' programmé'.($resultat['programmes'] > 1 ? 's' : '').'.')
-                ->body($resultat['restants'] > 0 ? $resultat['restants'].' sans créneau : allongez la période, ajoutez des heures ou des terrains.' : null)
+                ->body(collect([
+                    $resultat['restants'] > 0 ? $resultat['restants'].' sans créneau : allongez la période, ajoutez des heures ou des terrains.' : null,
+                    $envoi && $envoi['envoyes'] + $envoi['echecs'] > 0 ? Notifications::bilan($envoi) : null,
+                ])->filter()->implode(' ') ?: null)
                 ->send();
         }, null, $fenetre);
+    }
+
+    /**
+     * Visuel prêt à publier et partage WhatsApp d'un match publié (repris de Mondialito Sports).
+     */
+    public static function actionPartager(): Action
+    {
+        return static::action('partager', 'Partager (visuel, WhatsApp)', Heroicon::OutlinedShare)
+            ->visible(fn (Rencontre $record): bool => $record->est_publie && $record->tournoi->statut->estPublic()
+                && (Filament::getTenant()?->aLaFonction(Fonction::PartageWhatsapp) ?? false))
+            ->modalHeading(fn (Rencontre $record): string => $record->affiche())
+            ->modalDescription('L’affiche est refaite à chaque changement (score, date, terrain).')
+            ->modalWidth('lg')
+            ->schema(function (Rencontre $record): array {
+                $organisation = Filament::getTenant();
+                $affiche = route('organisation.visuel.match', ['organisation' => $organisation->slug, 'rencontre' => $record->ulid, 'format' => 'affiche']);
+                $page = route('organisation.tournoi', ['organisation' => $organisation->slug, 'tournoi' => $record->tournoi->slug]);
+                $texte = $record->affiche().($record->score() ? ' : '.$record->score() : ($record->date_heure ? ', '.$record->date_heure->translatedFormat('l j F à H\hi') : '')).' · '.$page;
+
+                return [Text::make(new HtmlString(
+                    '<img src="'.e($affiche).'" alt="" style="width:100%;border-radius:.75rem;margin-bottom:.75rem">'
+                    .'<div style="display:flex;flex-wrap:wrap;gap:.5rem">'
+                    .'<a href="'.e($affiche).'?telecharger=1" style="border-radius:9999px;padding:.5rem 1rem;font-weight:600;font-size:.875rem;background:#111827;color:#fff">Télécharger l’affiche</a>'
+                    .'<a href="https://wa.me/?text='.rawurlencode($texte).'" target="_blank" rel="noopener" style="border-radius:9999px;padding:.5rem 1rem;font-weight:600;font-size:.875rem;background:#25D366;color:#fff">WhatsApp</a>'
+                    .'</div>'
+                ))];
+            })
+            ->modalSubmitAction(false)
+            ->modalCancelActionLabel('Fermer');
     }
 
     private static function action(string $nom, string $libelle, Heroicon $icone): Action

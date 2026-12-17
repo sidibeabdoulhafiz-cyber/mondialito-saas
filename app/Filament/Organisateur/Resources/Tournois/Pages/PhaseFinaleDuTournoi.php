@@ -10,6 +10,7 @@ use App\Filament\Organisateur\Resources\Tournois\TournoiResource;
 use App\Models\Rencontre;
 use App\Models\Tournoi;
 use App\Support\Tournois\Barrages;
+use App\Support\Tournois\Notifications;
 use App\Support\Tournois\PhaseFinale;
 use App\Support\Tournois\Qualification;
 use Filament\Actions\Action;
@@ -109,7 +110,10 @@ class PhaseFinaleDuTournoi extends Page
                 ->visible(fn (): bool => $this->peutModifier() && PhaseFinale::aUnBrouillon($this->record))
                 ->requiresConfirmation()
                 ->modalDescription('Le tableau devient visible sur le site et ses matchs peuvent se jouer.')
-                ->action(fn () => $this->appliquer(fn () => PhaseFinale::publier($this->record), 'Tableau final publié.')),
+                ->action(function (): void {
+                    $this->appliquer(fn () => PhaseFinale::publier($this->record), 'Tableau final publié.');
+                    $this->prevenirDuDernierTour('Tableau publié');
+                }),
             Action::make('tourSuivant')
                 ->label(fn (): string => PhaseFinale::tours($this->record)->last()?->where('est_petite_finale', false)->count() === 1 ? 'Enregistrer le champion' : 'Tour suivant')
                 ->icon(Heroicon::OutlinedForward)
@@ -117,7 +121,14 @@ class PhaseFinaleDuTournoi extends Page
                 ->visible(fn (): bool => $this->peutModifier() && PhaseFinale::tours($this->record)->isNotEmpty() && ! $this->record->champion_id && ! PhaseFinale::aUnBrouillon($this->record))
                 ->requiresConfirmation()
                 ->modalDescription('Les vainqueurs du tour sont appariés selon le tableau. Les résultats de ce tour ne pourront plus changer.')
-                ->action(fn () => $this->appliquer(fn () => PhaseFinale::tourSuivant($this->record), fn (string $message): string => $message)),
+                ->action(function (): void {
+                    $avant = PhaseFinale::tours($this->record)->count();
+                    $this->appliquer(fn () => PhaseFinale::tourSuivant($this->record), fn (string $message): string => $message);
+
+                    if (PhaseFinale::tours($this->record->fresh())->count() > $avant) {
+                        $this->prevenirDuDernierTour('Tour suivant');
+                    }
+                }),
             Action::make('voirMatchs')
                 ->label('Voir les matchs')
                 ->icon(Heroicon::OutlinedCalendarDays)
@@ -268,6 +279,24 @@ class PhaseFinaleDuTournoi extends Page
     {
         return $this->record->statut === StatutTournoi::EnCours
             && (Filament::auth()->user()?->can('update', $this->record) ?? false);
+    }
+
+    /**
+     * Chaque président reçoit par e-mail les matchs du tour publié (repris de Mondialito Sports : tirage publié).
+     */
+    private function prevenirDuDernierTour(string $contexte): void
+    {
+        $tour = PhaseFinale::tours($this->record->fresh(), publiesSeulement: true)->last();
+
+        if ($tour === null) {
+            return;
+        }
+
+        $resultat = Notifications::matchs($tour, $contexte.' : '.PhaseFinale::nomDuTour($tour));
+
+        if ($resultat['envoyes'] + $resultat['echecs'] > 0) {
+            Notification::make()->{$resultat['echecs'] ? 'warning' : 'info'}()->title(Notifications::bilan($resultat))->send();
+        }
     }
 
     private function appliquer(callable $traitement, string|\Closure $succes): void

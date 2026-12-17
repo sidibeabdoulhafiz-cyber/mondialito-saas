@@ -197,6 +197,6 @@ test('les meilleurs buteurs s\'affichent sur le site public', function () {
 
     $this->get('http://'.$this->organisation->slug.'.'.config('app.domaine').'/tournois/'.$this->tournoi->slug)
         ->assertSee('Meilleurs buteurs')
-        ->assertSee($this->domicile[0]->nomComplet().' (')
+        ->assertSee($this->domicile[0]->nomComplet().'</a> (', false)
         ->assertSee('2 buts');
 });

@@ -18,6 +18,15 @@ return [
         'key' => env('POSTMARK_API_KEY'),
     ],
 
+    /*
+    | Alertes Web Push : clés VAPID de la plateforme (php artisan push:cles), une fois pour toutes.
+    */
+    'webpush' => [
+        'cle_publique' => env('VAPID_PUBLIC_KEY'),
+        'cle_privee' => env('VAPID_PRIVATE_KEY'),
+        'contact' => env('VAPID_SUBJECT', 'mailto:'.env('MAIL_FROM_ADDRESS', 'contact@example.com')),
+    ],
+
     'resend' => [
         'key' => env('RESEND_API_KEY'),
     ],

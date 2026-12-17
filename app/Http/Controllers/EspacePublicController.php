@@ -7,12 +7,21 @@ use App\Enums\FormatTournoi;
 use App\Enums\StatutEquipe;
 use App\Enums\StatutTournoi;
 use App\Filament\Equipe\Pages\MonEspace;
+use App\Filament\Equipe\Pages\Votes as PageVotes;
 use App\Filament\Organisateur\Resources\PagesLegales\PageLegaleResource;
+use App\Models\Actualite;
+use App\Models\Annonce;
+use App\Models\Club;
 use App\Models\Distinction;
 use App\Models\Licence;
 use App\Models\PageLegale;
 use App\Models\Poule;
+use App\Models\Rencontre;
+use App\Models\Sportif;
 use App\Models\Tournoi;
+use App\Models\Vote;
+use App\Support\Carrieres\Carrieres;
+use App\Support\Contact\Contact;
 use App\Support\OrganisationCourante;
 use App\Support\QrPng;
 use App\Support\Tournois\Barrages;
@@ -22,7 +31,14 @@ use App\Support\Tournois\ParcoursPrevu;
 use App\Support\Tournois\PhaseFinale;
 use App\Support\Tournois\Regles;
 use App\Support\Tournois\SchemaTournoi;
+use App\Support\Visuels\VisuelPartage;
+use App\Support\Votes\Votes;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Pages publiques d'une organisation, servies sur son sous-domaine.
@@ -40,8 +56,42 @@ class EspacePublicController extends Controller
             ->get();
 
         return view('organisation.accueil', [
+            'annonces' => $this->annonces($organisationCourante, 'accueil', null),
             'organisation' => $organisationCourante->get(),
             'tournois' => $tournois,
+            'actualites' => $organisationCourante->get()->aLaFonction(Fonction::PagePublique)
+                ? Actualite::query()->publiees()->orderByDesc('a_la_une')->latest('published_at')->limit(3)->get() : collect(),
+        ]);
+    }
+
+    /**
+     * Liste des actualités publiées (reprise de Mondialito Sports), par catégorie si demandé.
+     */
+    public function actualites(OrganisationCourante $organisationCourante, Request $request): View
+    {
+        abort_unless($organisationCourante->get()->aLaFonction(Fonction::PagePublique), 404);
+        $categorie = $request->string('categorie')->limit(60, '')->toString() ?: null;
+
+        return view('organisation.actualites', [
+            'annonces' => $this->annonces($organisationCourante, 'actualites', null),
+            'organisation' => $organisationCourante->get(),
+            'categorie' => $categorie,
+            'categories' => Actualite::query()->publiees()->whereNotNull('categorie')->distinct()->orderBy('categorie')->pluck('categorie'),
+            'actualites' => Actualite::query()->publiees()->when($categorie, fn ($query) => $query->where('categorie', $categorie))
+                ->latest('published_at')->paginate(12)->withQueryString(),
+        ]);
+    }
+
+    public function actualite(OrganisationCourante $organisationCourante, Actualite $actualite): View
+    {
+        abort_unless($organisationCourante->get()->aLaFonction(Fonction::PagePublique)
+            && $actualite->est_publie && (! $actualite->published_at || $actualite->published_at->isPast()), 404);
+
+        return view('organisation.actualite', [
+            'annonces' => $this->annonces($organisationCourante, 'actualites', null),
+            'organisation' => $organisationCourante->get(),
+            'actualite' => $actualite->load('tournoi'),
+            'autres' => Actualite::query()->publiees()->whereKeyNot($actualite->id)->latest('published_at')->limit(3)->get(),
         ]);
     }
 
@@ -50,6 +100,8 @@ class EspacePublicController extends Controller
         abort_unless($tournoi->statut->estPublic(), 404);
 
         return view('organisation.tournoi', [
+            'annonces' => $this->annonces($organisationCourante, 'tournoi', $tournoi),
+            'partage' => $organisationCourante->get()->aLaFonction(Fonction::PartageWhatsapp),
             'organisation' => $organisationCourante->get(),
             'tournoi' => $tournoi,
             'inscriptionsOuvertes' => $tournoi->statut === StatutTournoi::Ouvert,
@@ -57,19 +109,137 @@ class EspacePublicController extends Controller
             'enDirect' => $tournoi->statut === StatutTournoi::EnCours,
             // L'inscription se fait dans l'espace équipe, sur le domaine principal.
             'lienInscription' => MonEspace::getUrl(panel: 'equipe', tenant: $organisationCourante->get()),
-            'equipesInscrites' => $tournoi->equipes()->where('statut', StatutEquipe::Inscrite)->orderBy('nom')->get(),
+            'equipesInscrites' => $tournoi->equipes()->with('club')->where('statut', StatutEquipe::Inscrite)->orderBy('nom')->get(),
             // Les poules ne sont publiées qu'une fois le tirage fait.
-            'poules' => $tournoi->tirageFait() ? $tournoi->poules()->with('equipes')->get() : collect(),
+            'poules' => $tournoi->tirageFait() ? $tournoi->poules()->with('equipes.club')->get() : collect(),
             'classements' => $tournoi->rencontres()->dePoule()->exists()
                 ? $tournoi->poules()->get()->mapWithKeys(fn (Poule $poule): array => [$poule->id => Classement::dePoule($poule)])
                 : collect(),
             'tableau' => PhaseFinale::tours($tournoi, publiesSeulement: true),
             'barrages' => Barrages::liste($tournoi),
             'buteurs' => FeuilleDeMatch::meilleursButeurs($tournoi),
+            'votes' => $organisationCourante->get()->aLaFonction(Fonction::VotesGratuits)
+                ? Vote::query()->publies()->where('tournoi_id', $tournoi->id)->latest()->get() : collect(),
             'palmares' => ! $organisationCourante->get()->aLaFonction(Fonction::Palmares) ? collect() : Distinction::query()->validees()->where('tournoi_id', $tournoi->id)->with(['equipe', 'joueur'])->orderBy('ordre')->get(),
             'rencontres' => $tournoi->rencontres()->dePoule()->with(['equipeDomicile', 'equipeExterieur', 'poule'])
                 ->orderBy('journee')->orderBy('numero')->get()->groupBy('journee'),
         ]);
+    }
+
+    /**
+     * Page publique d'un vote (reprise de Mondialito Sports) : candidats, résultats si publics, et lien pour voter
+     * depuis l'espace équipe, où chaque compte a une voix.
+     */
+    public function vote(OrganisationCourante $organisationCourante, Vote $vote): View
+    {
+        $organisation = $organisationCourante->get();
+        abort_unless($vote->est_publie && $organisation->aLaFonction(Fonction::VotesGratuits), 404);
+
+        return view('organisation.vote', [
+            'organisation' => $organisation,
+            'vote' => $vote->load('tournoi'),
+            'resultats' => $vote->resultats_publics ? Votes::resultats($vote) : null,
+            'candidats' => $vote->candidats()->get(),
+            'lienVoter' => PageVotes::getUrl(panel: 'equipe', tenant: $organisation),
+        ]);
+    }
+
+    /**
+     * Bilan d'un club (repris de Mondialito Sports), commun à toutes les organisations.
+     */
+    public function club(OrganisationCourante $organisationCourante, Club $club): View
+    {
+        $bilan = Carrieres::bilanClub($club);
+        abort_if($bilan['saisons']->isEmpty(), 404);
+
+        return view('organisation.club', [
+            'organisation' => $organisationCourante->get(),
+            'club' => $club,
+            'saisons' => $bilan['saisons'],
+            'totaux' => $bilan['totaux'],
+        ]);
+    }
+
+    /**
+     * Carrière d'un sportif (reprise de Mondialito Sports), commune à toutes les organisations.
+     */
+    public function carriere(OrganisationCourante $organisationCourante, Sportif $sportif): View
+    {
+        $bilan = Carrieres::bilan($sportif);
+        abort_if($bilan['saisons']->isEmpty(), 404);
+
+        return view('organisation.carriere', [
+            'organisation' => $organisationCourante->get(),
+            'sportif' => $sportif,
+            'saisons' => $bilan['saisons'],
+            'totaux' => $bilan['totaux'],
+        ]);
+    }
+
+    /**
+     * Visuel de partage d'un match publié (repris de Mondialito Sports) ; ?telecharger=1 pour le télécharger.
+     */
+    public function visuelMatch(OrganisationCourante $organisationCourante, Rencontre $rencontre, string $format): BinaryFileResponse
+    {
+        abort_unless($rencontre->est_publie && $organisationCourante->get()->aLaFonction(Fonction::PartageWhatsapp)
+            && $rencontre->tournoi?->statut->estPublic(), 404);
+        $chemin = VisuelPartage::match($rencontre, $format);
+        abort_unless($chemin !== null, 503, 'La création des visuels est indisponible sur ce serveur (extension GD).');
+        $entetes = ['Content-Type' => 'image/jpeg', 'Cache-Control' => 'public, max-age=3600'];
+
+        return request()->boolean('telecharger')
+            ? response()->download($chemin, Str::slug($rencontre->affiche()).'-'.$format.'.jpg', $entetes)
+            : response()->file($chemin, $entetes);
+    }
+
+    /**
+     * Formulaire de contact de l'organisation (repris de Mondialito Sports).
+     */
+    public function contact(OrganisationCourante $organisationCourante): View
+    {
+        return view('organisation.contact', ['organisation' => $organisationCourante->get()]);
+    }
+
+    public function envoyerContact(OrganisationCourante $organisationCourante, Request $request): RedirectResponse
+    {
+        // Champ invisible : rempli seulement par les robots.
+        if ($request->filled('site_web')) {
+            return back()->with('succes', 'Merci, votre message est bien parti.');
+        }
+
+        $donnees = $request->validate([
+            'nom' => ['required', 'string', 'max:120'],
+            'email' => ['required', 'email', 'max:255'],
+            'telephone' => ['nullable', 'string', 'max:30'],
+            'sujet' => ['required', 'string', 'max:160'],
+            'message' => ['required', 'string', 'min:10', 'max:5000'],
+        ]);
+
+        $demande = Contact::creer($organisationCourante->get(), $donnees);
+
+        return back()->with('succes', 'Merci, votre message est bien parti. Sa référence : '.$demande->reference.' (envoyée aussi par e-mail).');
+    }
+
+    /**
+     * Clic sur une annonce (repris de Mondialito Sports) : compté puis redirigé vers le site du partenaire.
+     */
+    public function clicAnnonce(OrganisationCourante $organisationCourante, Annonce $annonce): RedirectResponse
+    {
+        abort_unless($organisationCourante->get()->aLaFonction(Fonction::GrandsOrganisateurs)
+            && $annonce->estEnLigne() && $annonce->lien && preg_match('#^https?://#i', $annonce->lien), 404);
+        $annonce->increment('clics');
+
+        return redirect()->away($annonce->lien);
+    }
+
+    /**
+     * @return Collection<int, Annonce>
+     */
+    private function annonces(OrganisationCourante $organisationCourante, string $emplacement, ?Tournoi $tournoi = null): Collection
+    {
+        return $organisationCourante->get()->aLaFonction(Fonction::GrandsOrganisateurs)
+            ? Annonce::query()->visibles($emplacement, $tournoi)->limit(3)->get()
+            : new Collection;
     }
 
     /**

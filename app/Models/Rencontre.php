@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\StatutRencontre;
 use App\Events\RencontreMiseAJour;
 use App\Models\Concerns\AppartientAOrganisation;
+use App\Support\Push\AlertesPush;
 use Database\Factories\RencontreFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -39,7 +40,10 @@ class Rencontre extends Model
 
     protected static function booted(): void
     {
-        static::saved(fn (Rencontre $rencontre) => RencontreMiseAJour::siNecessaire($rencontre));
+        static::saved(function (Rencontre $rencontre): void {
+            RencontreMiseAJour::siNecessaire($rencontre);
+            AlertesPush::rencontre($rencontre);
+        });
     }
 
     public function getRouteKeyName(): string

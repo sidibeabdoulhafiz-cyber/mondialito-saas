@@ -1,0 +1,40 @@
+{{-- Gabarit provisoire : le design arrivera avec la charte graphique. --}}
+@extends('organisation.layout')
+
+@section('titre', $club->nom)
+
+@section('contenu')
+    <article>
+        <h1>{{ $club->nom }}</h1>
+        <p>
+            {{ $totaux['tournois'] }} tournoi{{ $totaux['tournois'] > 1 ? 's' : '' }} ·
+            {{ $totaux['joues'] }} match{{ $totaux['joues'] > 1 ? 's' : '' }} :
+            {{ $totaux['gagnes'] }} G, {{ $totaux['nuls'] }} N, {{ $totaux['perdus'] }} P ·
+            {{ $totaux['bp'] }} buts marqués, {{ $totaux['bc'] }} encaissés
+            @if ($totaux['pct_victoires'] !== null) · {{ $totaux['pct_victoires'] }} % de victoires @endif
+            @if ($totaux['titres']) · {{ $totaux['titres'] }} titre{{ $totaux['titres'] > 1 ? 's' : '' }}@endif
+        </p>
+
+        <h2>Parcours</h2>
+        <table>
+            <thead>
+                <tr><th>Tournoi</th><th>J</th><th>G</th><th>N</th><th>P</th><th>Buts</th></tr>
+            </thead>
+            <tbody>
+                @foreach ($saisons as $ligne)
+                    <tr>
+                        <td>
+                            {{ $ligne['tournoi']->nom }}@if ($ligne['organisation'] && ! $ligne['organisation']->is($organisation)) ({{ $ligne['organisation']->nom }})@endif
+                            @if ($ligne['resultat'])<br><strong>{{ $ligne['resultat'] }}</strong>@endif
+                        </td>
+                        <td>{{ $ligne['joues'] }}</td>
+                        <td>{{ $ligne['gagnes'] }}</td>
+                        <td>{{ $ligne['nuls'] }}</td>
+                        <td>{{ $ligne['perdus'] }}</td>
+                        <td>{{ $ligne['bp'] }} – {{ $ligne['bc'] }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </article>
+@endsection

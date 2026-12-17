@@ -5,6 +5,17 @@
 @section('contenu')
     <h1>{{ $organisation->nom }}</h1>
 
+    @if ($actualites->isNotEmpty())
+        <h2>Actualités</h2>
+        @foreach ($actualites as $actualite)
+            <article>
+                <h3><a href="/actualites/{{ $actualite->slug }}">{{ $actualite->titre }}</a></h3>
+                <p>{{ $actualite->published_at?->translatedFormat('j F Y') }} · {{ $actualite->extrait() }}</p>
+            </article>
+        @endforeach
+        <p><a href="/actualites">Toutes les actualités</a></p>
+    @endif
+
     <h2>Tournois</h2>
 
     @forelse ($tournois as $tournoi)
@@ -23,4 +34,5 @@
     @empty
         <p>Aucun tournoi pour le moment.</p>
     @endforelse
+    @include('organisation.partials.annonces')
 @endsection

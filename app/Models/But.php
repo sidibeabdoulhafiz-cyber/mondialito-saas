@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\TypeBut;
 use App\Models\Concerns\AppartientAOrganisation;
+use App\Support\Push\AlertesPush;
 use Database\Factories\ButFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -21,6 +22,7 @@ class But extends Model
     protected static function booted(): void
     {
         static::addGlobalScope('valide', fn (Builder $query) => $query->whereNull($query->getModel()->getTable().'.annule_at'));
+        static::created(fn (But $but) => AlertesPush::but($but));
     }
 
     /**
