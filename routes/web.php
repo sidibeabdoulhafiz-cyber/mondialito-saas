@@ -18,6 +18,8 @@ Route::domain('{organisation}.'.config('app.domaine'))
         Route::get('/tournois/{tournoi:slug}/comment-se-joue', [EspacePublicController::class, 'commentSeJoue'])->name('tournoi.comment-se-joue');
         Route::get('/actualites', [EspacePublicController::class, 'actualites'])->name('actualites');
         Route::get('/actualites/{actualite:slug}', [EspacePublicController::class, 'actualite'])->name('actualite');
+        Route::get('/visuels/match/{rencontre}/{format}.jpg', [EspacePublicController::class, 'visuelMatch'])->whereIn('format', ['lien', 'affiche'])
+            ->middleware('throttle:60,1')->name('visuel.match');
         Route::get('/contact', [EspacePublicController::class, 'contact'])->name('contact');
         Route::post('/contact', [EspacePublicController::class, 'envoyerContact'])->middleware('throttle:5,10')->name('contact.envoyer');
         Route::get('/annonce/{annonce}', [EspacePublicController::class, 'clicAnnonce'])->middleware('throttle:30,1')->name('annonce');

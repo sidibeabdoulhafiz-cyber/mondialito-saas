@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use GdImage;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Petits outils de dessin GD pour les visuels de partage (couleurs Mondialito, police Barlow embarquée).
@@ -59,6 +60,41 @@ final class Gd
         }
     }
 
+    /**
+     * Fond aux couleurs d'une organisation : dégradé de sa couleur vers une teinte très sombre de la même couleur.
+     *
+     * @param  array{0: int, 1: int, 2: int}  $couleur
+     */
+    public static function fondCouleur(GdImage $im, array $couleur): void
+    {
+        $l = imagesx($im);
+        $h = imagesy($im);
+        $sombre = self::sombre($couleur);
+
+        for ($y = 0; $y < $h; $y += 2) {
+            imagefilledrectangle($im, 0, $y, $l, $y + 1, self::c($im, self::melange($couleur, $sombre, min(1, 0.45 + ($y / $h) * 0.8))));
+        }
+    }
+
+    /**
+     * @param  array{0: int, 1: int, 2: int}  $couleur
+     * @return array{0: int, 1: int, 2: int}
+     */
+    public static function sombre(array $couleur): array
+    {
+        return self::melange($couleur, [8, 10, 20], 0.82);
+    }
+
+    /**
+     * @return array{0: int, 1: int, 2: int}
+     */
+    public static function rgb(string $hex): array
+    {
+        $hex = ltrim($hex, '#');
+
+        return [(int) hexdec(substr($hex, 0, 2)), (int) hexdec(substr($hex, 2, 2)), (int) hexdec(substr($hex, 4, 2))];
+    }
+
     /** Deux fines bandes jaunes en biais, en bas à gauche (signature graphique). */
     public static function bandes(GdImage $im): void
     {
@@ -81,7 +117,7 @@ final class Gd
         if (blank($chemin)) {
             return null;
         }
-        $fichier = is_file($chemin) ? $chemin : Fichiers::chemin(ltrim($chemin, '/'));
+        $fichier = is_file($chemin) ? $chemin : Storage::disk('public')->path(ltrim($chemin, '/'));
         if (! is_file($fichier) || filesize($fichier) > 15 * 1024 * 1024) {
             return null;
         }

@@ -32,6 +32,7 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -39,6 +40,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\HtmlString;
 
 /**
  * Matchs et résultats : programmer, coup d'envoi, score, report, forfait.
@@ -113,6 +115,7 @@ class RencontreResource extends Resource
                     static::action('feuille', 'Feuille de match', Heroicon::OutlinedClipboardDocumentList)
                         ->visible(fn (Rencontre $record): bool => $record->est_publie)
                         ->url(fn (Rencontre $record): string => FeuilleDuMatch::getUrl(['record' => $record])),
+                    static::actionPartager(),
                     static::actionDesignerVainqueur(),
                     static::actionProgrammer(),
                     static::action('demarrer', 'Coup d’envoi', Heroicon::OutlinedPlay)
@@ -322,6 +325,35 @@ class RencontreResource extends Resource
                 ])->filter()->implode(' ') ?: null)
                 ->send();
         }, null, $fenetre);
+    }
+
+    /**
+     * Visuel prêt à publier et partage WhatsApp d'un match publié (repris de Mondialito Sports).
+     */
+    public static function actionPartager(): Action
+    {
+        return static::action('partager', 'Partager (visuel, WhatsApp)', Heroicon::OutlinedShare)
+            ->visible(fn (Rencontre $record): bool => $record->est_publie && $record->tournoi->statut->estPublic()
+                && (Filament::getTenant()?->aLaFonction(Fonction::PartageWhatsapp) ?? false))
+            ->modalHeading(fn (Rencontre $record): string => $record->affiche())
+            ->modalDescription('L’affiche est refaite à chaque changement (score, date, terrain).')
+            ->modalWidth('lg')
+            ->schema(function (Rencontre $record): array {
+                $organisation = Filament::getTenant();
+                $affiche = route('organisation.visuel.match', ['organisation' => $organisation->slug, 'rencontre' => $record->ulid, 'format' => 'affiche']);
+                $page = route('organisation.tournoi', ['organisation' => $organisation->slug, 'tournoi' => $record->tournoi->slug]);
+                $texte = $record->affiche().($record->score() ? ' : '.$record->score() : ($record->date_heure ? ', '.$record->date_heure->translatedFormat('l j F à H\hi') : '')).' · '.$page;
+
+                return [Text::make(new HtmlString(
+                    '<img src="'.e($affiche).'" alt="" style="width:100%;border-radius:.75rem;margin-bottom:.75rem">'
+                    .'<div style="display:flex;flex-wrap:wrap;gap:.5rem">'
+                    .'<a href="'.e($affiche).'?telecharger=1" style="border-radius:9999px;padding:.5rem 1rem;font-weight:600;font-size:.875rem;background:#111827;color:#fff">Télécharger l’affiche</a>'
+                    .'<a href="https://wa.me/?text='.rawurlencode($texte).'" target="_blank" rel="noopener" style="border-radius:9999px;padding:.5rem 1rem;font-weight:600;font-size:.875rem;background:#25D366;color:#fff">WhatsApp</a>'
+                    .'</div>'
+                ))];
+            })
+            ->modalSubmitAction(false)
+            ->modalCancelActionLabel('Fermer');
     }
 
     private static function action(string $nom, string $libelle, Heroicon $icone): Action

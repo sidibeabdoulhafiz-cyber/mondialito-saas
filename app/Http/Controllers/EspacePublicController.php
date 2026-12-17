@@ -16,6 +16,7 @@ use App\Models\Distinction;
 use App\Models\Licence;
 use App\Models\PageLegale;
 use App\Models\Poule;
+use App\Models\Rencontre;
 use App\Models\Sportif;
 use App\Models\Tournoi;
 use App\Models\Vote;
@@ -30,11 +31,14 @@ use App\Support\Tournois\ParcoursPrevu;
 use App\Support\Tournois\PhaseFinale;
 use App\Support\Tournois\Regles;
 use App\Support\Tournois\SchemaTournoi;
+use App\Support\Visuels\VisuelPartage;
 use App\Support\Votes\Votes;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Pages publiques d'une organisation, servies sur son sous-domaine.
@@ -97,6 +101,7 @@ class EspacePublicController extends Controller
 
         return view('organisation.tournoi', [
             'annonces' => $this->annonces($organisationCourante, 'tournoi', $tournoi),
+            'partage' => $organisationCourante->get()->aLaFonction(Fonction::PartageWhatsapp),
             'organisation' => $organisationCourante->get(),
             'tournoi' => $tournoi,
             'inscriptionsOuvertes' => $tournoi->statut === StatutTournoi::Ouvert,
@@ -169,6 +174,22 @@ class EspacePublicController extends Controller
             'saisons' => $bilan['saisons'],
             'totaux' => $bilan['totaux'],
         ]);
+    }
+
+    /**
+     * Visuel de partage d'un match publié (repris de Mondialito Sports) ; ?telecharger=1 pour le télécharger.
+     */
+    public function visuelMatch(OrganisationCourante $organisationCourante, Rencontre $rencontre, string $format): BinaryFileResponse
+    {
+        abort_unless($rencontre->est_publie && $organisationCourante->get()->aLaFonction(Fonction::PartageWhatsapp)
+            && $rencontre->tournoi?->statut->estPublic(), 404);
+        $chemin = VisuelPartage::match($rencontre, $format);
+        abort_unless($chemin !== null, 503, 'La création des visuels est indisponible sur ce serveur (extension GD).');
+        $entetes = ['Content-Type' => 'image/jpeg', 'Cache-Control' => 'public, max-age=3600'];
+
+        return request()->boolean('telecharger')
+            ? response()->download($chemin, Str::slug($rencontre->affiche()).'-'.$format.'.jpg', $entetes)
+            : response()->file($chemin, $entetes);
     }
 
     /**
