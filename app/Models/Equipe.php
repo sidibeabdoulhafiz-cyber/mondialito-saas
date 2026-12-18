@@ -81,7 +81,21 @@ class Equipe extends Model
             if (! $equipe->club_id || $equipe->wasChanged(['nom', 'president_id'])) {
                 Carrieres::rattacherClub($equipe);
             }
+
+            if ($equipe->wasChanged('entraineur') || (filled($equipe->entraineur) && ! $equipe->entraineur_id)) {
+                Carrieres::rattacherEntraineur($equipe);
+            }
         });
+    }
+
+    /**
+     * Fiche de carrière de l'entraîneur (le nom saisi reste dans « entraineur »).
+     *
+     * @return BelongsTo<Entraineur, $this>
+     */
+    public function ficheEntraineur(): BelongsTo
+    {
+        return $this->belongsTo(Entraineur::class, 'entraineur_id');
     }
 
     /**

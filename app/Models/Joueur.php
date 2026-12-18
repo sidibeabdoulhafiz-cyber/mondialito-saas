@@ -33,6 +33,7 @@ class Joueur extends Model
             'numero' => 'integer',
             'date_naissance' => 'date',
             'est_actif' => 'boolean',
+            'inconnu' => 'boolean',
             'retrait_demande_at' => 'datetime',
         ];
     }
@@ -41,7 +42,8 @@ class Joueur extends Model
     {
         // Carrière commune à toute la plateforme (reprise de Mondialito Sports).
         static::saved(function (Joueur $joueur): void {
-            if (! $joueur->sportif_id || $joueur->wasChanged(['nom', 'prenom', 'date_naissance'])) {
+            // Le « joueur inconnu » d'une édition passée n'a pas de carrière.
+            if (! $joueur->inconnu && (! $joueur->sportif_id || $joueur->wasChanged(['nom', 'prenom', 'date_naissance']))) {
                 Carrieres::rattacher($joueur);
             }
         });

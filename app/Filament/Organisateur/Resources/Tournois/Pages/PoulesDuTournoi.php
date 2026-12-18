@@ -11,6 +11,7 @@ use App\Models\Poule;
 use App\Models\Tournoi;
 use App\Support\Tournois\Classement;
 use App\Support\Tournois\MatchsDePoule;
+use App\Support\Tournois\Notifications;
 use App\Support\Tournois\Poules;
 use App\Support\Tournois\Regles;
 use Filament\Actions\Action;
@@ -127,6 +128,16 @@ class PoulesDuTournoi extends Page
                 ->color('gray')
                 ->visible(fn (): bool => MatchsDePoule::existent($this->record))
                 ->url(fn (): string => RencontreResource::getUrl('index', ['filters' => ['tournoi' => ['value' => $this->record->getKey()]]])),
+            Action::make('calendrier')
+                ->label('Calendrier à imprimer')
+                ->icon(Heroicon::OutlinedPrinter)
+                ->color('gray')
+                ->visible(fn (): bool => MatchsDePoule::existent($this->record) && $this->record->statut->estPublic())
+                ->modalHeading('Calendrier des matchs de poules')
+                ->modalDescription('Seuls les matchs publiés y figurent. Il se met à jour tout seul.')
+                ->modalContent(fn () => new HtmlString('<p><a class="underline" target="_blank" href="'.e($this->lienCalendrier('pdf')).'">Ouvrir le PDF</a> · <a class="underline" href="'.e($this->lienCalendrier('jpg').'?telecharger=1').'">Télécharger l’image</a></p>'))
+                ->modalSubmitActionLabel('Envoyer aux présidents')
+                ->action(fn () => Notification::make()->success()->title(Notifications::bilan(Notifications::calendrier($this->record)))->send()),
             Action::make('supprimerMatchs')
                 ->label('Supprimer les matchs de poule')
                 ->icon(Heroicon::OutlinedTrash)
@@ -290,5 +301,10 @@ class PoulesDuTournoi extends Page
         // Le contenu de la page est reconstruit avec les nouvelles poules.
         unset($this->cachedSchemas['content']);
         Notification::make()->success()->title($succes instanceof \Closure ? $succes($resultat) : $succes)->send();
+    }
+
+    private function lienCalendrier(string $extension): string
+    {
+        return route($extension === 'pdf' ? 'organisation.calendrier.pdf' : 'organisation.calendrier.image', ['organisation' => $this->record->organisation->slug, 'tournoi' => $this->record->slug]);
     }
 }

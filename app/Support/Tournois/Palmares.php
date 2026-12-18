@@ -8,6 +8,7 @@ use App\Enums\TypeBut;
 use App\Models\But;
 use App\Models\Distinction;
 use App\Models\Equipe;
+use App\Models\Joueur;
 use App\Models\Tournoi;
 use App\Models\User;
 use Illuminate\Support\Collection;
@@ -71,6 +72,7 @@ final class Palmares
     {
         $lignes = But::query()->join('rencontres', 'rencontres.id', '=', 'buts.rencontre_id')
             ->where('rencontres.tournoi_id', $tournoi->id)->where('buts.type', '!=', TypeBut::ContreSonCamp->value)
+            ->whereNotIn('buts.joueur_id', Joueur::query()->where('inconnu', true)->select('id'))
             ->groupBy('buts.joueur_id', 'buts.equipe_id')
             ->selectRaw('buts.joueur_id, buts.equipe_id, count(*) as buts')->orderByDesc('buts')->toBase()->get();
         $max = (int) ($lignes->first()->buts ?? 0);

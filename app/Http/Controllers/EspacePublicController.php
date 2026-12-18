@@ -13,12 +13,14 @@ use App\Models\Actualite;
 use App\Models\Annonce;
 use App\Models\Club;
 use App\Models\Distinction;
+use App\Models\Entraineur;
 use App\Models\Licence;
 use App\Models\PageLegale;
 use App\Models\Poule;
 use App\Models\Rencontre;
 use App\Models\Sportif;
 use App\Models\Tournoi;
+use App\Models\User;
 use App\Models\Vote;
 use App\Support\Carrieres\Carrieres;
 use App\Support\Contact\Contact;
@@ -31,12 +33,14 @@ use App\Support\Tournois\ParcoursPrevu;
 use App\Support\Tournois\PhaseFinale;
 use App\Support\Tournois\Regles;
 use App\Support\Tournois\SchemaTournoi;
+use App\Support\Visuels\AfficheCalendrier;
 use App\Support\Visuels\VisuelPartage;
 use App\Support\Votes\Votes;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -109,7 +113,7 @@ class EspacePublicController extends Controller
             'enDirect' => $tournoi->statut === StatutTournoi::EnCours,
             // L'inscription se fait dans l'espace équipe, sur le domaine principal.
             'lienInscription' => MonEspace::getUrl(panel: 'equipe', tenant: $organisationCourante->get()),
-            'equipesInscrites' => $tournoi->equipes()->with('club')->where('statut', StatutEquipe::Inscrite)->orderBy('nom')->get(),
+            'equipesInscrites' => $tournoi->equipes()->with(['club', 'ficheEntraineur'])->where('statut', StatutEquipe::Inscrite)->orderBy('nom')->get(),
             // Les poules ne sont publiées qu'une fois le tirage fait.
             'poules' => $tournoi->tirageFait() ? $tournoi->poules()->with('equipes.club')->get() : collect(),
             'classements' => $tournoi->rencontres()->dePoule()->exists()
@@ -161,6 +165,38 @@ class EspacePublicController extends Controller
     }
 
     /**
+     * Bilan d'un entraîneur sur toutes les équipes qu'il a entraînées (repris de Mondialito Sports).
+     */
+    public function entraineur(OrganisationCourante $organisationCourante, Entraineur $entraineur): View
+    {
+        return $this->responsable($organisationCourante, 'entraineur', $entraineur->id, $entraineur->nom);
+    }
+
+    /**
+     * Bilan d'un président sur toutes les équipes qu'il a présidées ; seul son nom est affiché.
+     */
+    public function president(OrganisationCourante $organisationCourante, int $president): View
+    {
+        $utilisateur = User::query()->findOrFail($president);
+
+        return $this->responsable($organisationCourante, 'president', $utilisateur->id, $utilisateur->name);
+    }
+
+    private function responsable(OrganisationCourante $organisationCourante, string $role, int $id, string $nom): View
+    {
+        $bilan = Carrieres::bilanResponsable($role, $id);
+        abort_if($bilan['saisons']->isEmpty(), 404);
+
+        return view('organisation.responsable', [
+            'organisation' => $organisationCourante->get(),
+            'nom' => $nom,
+            'libelle' => $role === 'president' ? 'Président d’équipe' : 'Entraîneur',
+            'saisons' => $bilan['saisons'],
+            'totaux' => $bilan['totaux'],
+        ]);
+    }
+
+    /**
      * Carrière d'un sportif (reprise de Mondialito Sports), commune à toutes les organisations.
      */
     public function carriere(OrganisationCourante $organisationCourante, Sportif $sportif): View
@@ -190,6 +226,59 @@ class EspacePublicController extends Controller
         return request()->boolean('telecharger')
             ? response()->download($chemin, Str::slug($rencontre->affiche()).'-'.$format.'.jpg', $entetes)
             : response()->file($chemin, $entetes);
+    }
+
+    /**
+     * Visuel d'un article publié (repris de Mondialito Sports) ; ?telecharger=1 pour le télécharger.
+     */
+    public function visuelActualite(OrganisationCourante $organisationCourante, Actualite $actualite, string $format): BinaryFileResponse
+    {
+        abort_unless($organisationCourante->get()->aLaFonction(Fonction::PartageWhatsapp)
+            && Actualite::query()->publiees()->whereKey($actualite->id)->exists(), 404);
+        $chemin = VisuelPartage::actualite($actualite, $format);
+        abort_unless($chemin !== null, 503, 'La création des visuels est indisponible sur ce serveur (extension GD).');
+        $entetes = ['Content-Type' => 'image/jpeg', 'Cache-Control' => 'public, max-age=3600'];
+
+        return request()->boolean('telecharger')
+            ? response()->download($chemin, 'actualite-'.Str::limit($actualite->slug, 60, '').'-'.$format.'.jpg', $entetes)
+            : response()->file($chemin, $entetes);
+    }
+
+    /**
+     * Affiche « Calendrier des matchs de poules » (repris de Mondialito Sports) : une page en image (?page=2…),
+     * ?poule= pour une seule poule, ?telecharger=1 pour la télécharger.
+     */
+    public function calendrierImage(Tournoi $tournoi): BinaryFileResponse
+    {
+        [$poule, $pages] = $this->preparerCalendrier($tournoi);
+        $numero = max(1, min(count($pages), request()->integer('page', 1)));
+        $nom = AfficheCalendrier::nomFichier($tournoi, $poule).(count($pages) > 1 ? '-page-'.$numero : '').'.jpg';
+        $entetes = ['Content-Type' => 'image/jpeg', 'Cache-Control' => 'public, max-age=3600'];
+
+        return request()->boolean('telecharger') ? response()->download($pages[$numero - 1], $nom, $entetes) : response()->file($pages[$numero - 1], $entetes);
+    }
+
+    public function calendrierPdf(Tournoi $tournoi): Response
+    {
+        [$poule] = $this->preparerCalendrier($tournoi);
+
+        return response((string) AfficheCalendrier::pdf($tournoi, $poule), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => (request()->boolean('telecharger') ? 'attachment' : 'inline').'; filename="'.AfficheCalendrier::nomFichier($tournoi, $poule).'.pdf"',
+        ]);
+    }
+
+    /**
+     * @return array{0: ?Poule, 1: list<string>}
+     */
+    private function preparerCalendrier(Tournoi $tournoi): array
+    {
+        abort_unless($tournoi->statut->estPublic(), 404);
+        $poule = request()->filled('poule') ? $tournoi->poules()->findOrFail(request()->integer('poule')) : null;
+        $pages = AfficheCalendrier::pages($tournoi, $poule);
+        abort_unless($pages !== [], 503, 'La création des visuels est indisponible sur ce serveur (extension GD).');
+
+        return [$poule, $pages];
     }
 
     /**

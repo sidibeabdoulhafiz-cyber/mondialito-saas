@@ -3,6 +3,17 @@
 
 @section('titre', $actualite->titre)
 
+@if ($organisation->aLaFonction(\App\Enums\Fonction::PartageWhatsapp))
+    @push('meta')
+        <meta property="og:title" content="{{ $actualite->titre }}">
+        <meta property="og:description" content="{{ $actualite->extrait() }}">
+        <meta property="og:image" content="{{ url('/visuels/actualite/'.$actualite->slug.'/lien.jpg') }}?v={{ substr(md5((string) $actualite->updated_at), 0, 8) }}">
+        <meta property="og:image:width" content="1200">
+        <meta property="og:image:height" content="630">
+        <meta name="twitter:card" content="summary_large_image">
+    @endpush
+@endif
+
 @section('contenu')
     <article>
         <h1>{{ $actualite->titre }}</h1>
@@ -17,7 +28,7 @@
 
         {!! $actualite->contenuHtml() !!}
 
-        <p><a href="https://wa.me/?text={{ rawurlencode($actualite->titre.' : '.url()->current()) }}" target="_blank" rel="noopener">Partager sur WhatsApp</a></p>
+        <p><a href="https://wa.me/?text={{ rawurlencode($actualite->titre.' : '.url()->current()) }}" target="_blank" rel="noopener">Partager sur WhatsApp</a>@if ($organisation->aLaFonction(\App\Enums\Fonction::PartageWhatsapp)) · <a href="/visuels/actualite/{{ $actualite->slug }}/affiche.jpg?telecharger=1">Télécharger l’affiche</a>@endif</p>
     </article>
 
     @if ($autres->isNotEmpty())

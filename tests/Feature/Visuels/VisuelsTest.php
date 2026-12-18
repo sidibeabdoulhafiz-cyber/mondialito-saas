@@ -5,6 +5,7 @@ use App\Enums\RoleOrganisation;
 use App\Enums\StatutOrganisation;
 use App\Enums\StatutTournoi;
 use App\Filament\Organisateur\Resources\Rencontres\Pages\ListRencontres;
+use App\Models\Actualite;
 use App\Models\Equipe;
 use App\Models\Forfait;
 use App\Models\Organisation;
@@ -56,4 +57,18 @@ test('l\'organisateur partage un match ; sans la fonction, ni visuel ni bouton',
 
     Livewire::test(ListRencontres::class)->assertTableActionHidden('partager', $this->match);
     $this->get($this->url.'/lien.jpg')->assertNotFound();
+});
+
+test('un article publié a sa miniature de partage et son affiche ; un brouillon n\'en a pas', function () {
+    [$publie, $brouillon] = dansOrganisation($this->organisation, fn (): array => [
+        Actualite::query()->create(['titre' => 'La finale aura lieu dimanche au stade municipal', 'categorie' => 'Annonce', 'contenu' => 'Venez nombreux.']),
+        Actualite::query()->create(['titre' => 'Brouillon', 'contenu' => 'x', 'est_publie' => false]),
+    ]);
+    $site = 'http://toumodi.'.config('app.domaine');
+
+    $lien = $this->get($site.'/visuels/actualite/'.$publie->slug.'/lien.jpg')->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+    expect(getimagesize($lien->baseResponse->getFile()->getPathname())[1])->toBe(630);
+    $this->get($site.'/visuels/actualite/'.$publie->slug.'/affiche.jpg?telecharger=1')->assertOk()->assertDownload();
+    $this->get($site.'/actualites/'.$publie->slug)->assertSee('/visuels/actualite/'.$publie->slug.'/lien.jpg', false)->assertSee('Télécharger l’affiche');
+    $this->get($site.'/visuels/actualite/'.$brouillon->slug.'/lien.jpg')->assertNotFound();
 });
