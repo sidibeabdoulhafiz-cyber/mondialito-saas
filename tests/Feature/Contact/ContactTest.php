@@ -6,9 +6,14 @@ use App\Filament\Organisateur\Resources\DemandesContact\Pages\ManageDemandesCont
 use App\Mail\MessageContact;
 use App\Models\DemandeContact;
 use App\Models\EmailJournal;
+use App\Models\HistoriqueContact;
 use App\Models\Organisation;
 use App\Models\User;
+use App\Support\Contact\Contact;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -54,4 +59,26 @@ test('le staff lit le message puis répond par e-mail', function () {
 
     expect($demande->fresh()->statut)->toBe('en_attente');
     Mail::assertSent(MessageContact::class, fn (MessageContact $mail): bool => $mail->sorte === 'reponse' && $mail->reponse === 'La finale est à 16 h.' && $mail->hasTo('awa@example.com'));
+});
+
+test('le staff répond avec une pièce jointe, téléchargeable ensuite, et assigne la demande', function () {
+    Storage::fake('local');
+    $gestionnaire = User::factory()->create(['name' => 'Ibrahim Koné']);
+    $this->organisation->membres()->attach($gestionnaire, ['role' => RoleOrganisation::Administrateur->value]);
+    $demande = dansOrganisation($this->organisation, fn () => Contact::creer($this->organisation, ['nom' => 'Awa Koné', 'email' => 'awa@example.com', 'sujet' => 'Règlement', 'message' => 'Pouvez-vous m’envoyer le règlement ?']));
+    $etranger = User::factory()->create();
+
+    dansOrganisation($this->organisation, function () use ($demande, $gestionnaire, $etranger): void {
+        Contact::repondre($demande, $this->admin, 'Voici le règlement.', UploadedFile::fake()->create('Règlement 2026.pdf', 40, 'application/pdf'));
+        Contact::assigner($demande, $this->admin, $gestionnaire->id);
+        expect(fn () => Contact::assigner($demande, $this->admin, $etranger->id))->toThrow(ValidationException::class);
+    });
+
+    Mail::assertSent(MessageContact::class, fn (MessageContact $mail): bool => $mail->sorte === 'reponse' && count($mail->attachments()) === 1);
+    $etape = dansOrganisation($this->organisation, fn () => HistoriqueContact::query()->where('type', 'reponse')->sole());
+    expect($etape->piece_jointe_nom)->toBe('Règlement 2026.pdf')->and($demande->fresh()->assigne_a)->toBe($gestionnaire->id);
+
+    $url = route('contact.piece', ['organisation' => $this->organisation, 'historique' => $etape->id]);
+    $this->actingAs($this->admin)->get($url)->assertOk()->assertDownload();
+    $this->actingAs($etranger)->get($url)->assertForbidden();
 });

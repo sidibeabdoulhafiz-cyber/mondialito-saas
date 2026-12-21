@@ -8,6 +8,7 @@ use App\Models\EmailJournal;
 use App\Models\HistoriqueContact;
 use App\Models\Organisation;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
@@ -59,7 +60,7 @@ final class Contact
     /**
      * @throws ValidationException
      */
-    public static function repondre(DemandeContact $demande, User $par, string $texte): bool
+    public static function repondre(DemandeContact $demande, User $par, string $texte, ?UploadedFile $piece = null): bool
     {
         $texte = trim($texte);
 
@@ -67,14 +68,45 @@ final class Contact
             throw ValidationException::withMessages(['texte' => 'Écrivez la réponse.']);
         }
 
-        $envoye = self::envoyer($demande->email, new MessageContact($demande, 'reponse', $texte));
-        HistoriqueContact::query()->create(['demande_contact_id' => $demande->id, 'user_id' => $par->id, 'type' => $envoye ? 'reponse' : 'echec', 'contenu' => $texte]);
+        $chemin = $nom = null;
+
+        // Pièce jointe facultative, gardée hors du dossier public (repris de Mondialito Sports).
+        if ($piece) {
+            $nom = mb_substr((string) preg_replace('/[^\pL\pN._ -]/u', '_', $piece->getClientOriginalName()) ?: 'piece-jointe', 0, 120);
+            $chemin = $piece->store('contact/'.$demande->organisation_id.'/'.$demande->id, 'local');
+        }
+
+        $envoye = self::envoyer($demande->email, new MessageContact($demande, 'reponse', $texte, $chemin ?: null, $nom));
+        HistoriqueContact::query()->create(['demande_contact_id' => $demande->id, 'user_id' => $par->id, 'type' => $envoye ? 'reponse' : 'echec',
+            'contenu' => $texte, 'piece_jointe' => $chemin ?: null, 'piece_jointe_nom' => $nom]);
 
         if ($envoye && in_array($demande->statut, ['nouvelle', 'en_cours'], true)) {
             self::changerStatut($demande, $par, 'en_attente');
         }
 
         return $envoye;
+    }
+
+    /**
+     * Confie la demande à une personne du staff (ou à personne). Une nouvelle demande passe « en cours ».
+     *
+     * @throws ValidationException
+     */
+    public static function assigner(DemandeContact $demande, User $par, ?int $userId): void
+    {
+        $cible = $userId ? User::query()->find($userId) : null;
+
+        if ($userId && ! ($cible && $demande->organisation->roleDe($cible)?->estStaff())) {
+            throw ValidationException::withMessages(['assigne_a' => 'Seule une personne du staff peut suivre une demande.']);
+        }
+
+        $demande->forceFill(['assigne_a' => $cible?->id])->save();
+        HistoriqueContact::query()->create(['demande_contact_id' => $demande->id, 'user_id' => $par->id, 'type' => 'assignation',
+            'contenu' => $cible ? 'Suivie par '.$cible->name : 'Plus personne n’est assigné']);
+
+        if ($demande->statut === 'nouvelle' && $cible) {
+            self::changerStatut($demande, $par, 'en_cours');
+        }
     }
 
     public static function noter(DemandeContact $demande, User $par, string $note): void

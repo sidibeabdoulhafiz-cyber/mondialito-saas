@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\AppartientAOrganisation;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
@@ -58,5 +59,15 @@ class DemandeContact extends Model
     public function historique(): HasMany
     {
         return $this->hasMany(HistoriqueContact::class)->latest('id');
+    }
+
+    /**
+     * Personne du staff qui suit la demande.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function assigne(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assigne_a');
     }
 }
