@@ -41,6 +41,7 @@ class User extends Authenticatable implements FilamentUser, HasTenants, MustVeri
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'est_super_admin' => 'boolean',
+            'supprime_at' => 'datetime',
         ];
     }
 
@@ -74,6 +75,11 @@ class User extends Authenticatable implements FilamentUser, HasTenants, MustVeri
 
     public function canAccessPanel(Panel $panel): bool
     {
+        // Compte anonymisé : plus aucune connexion.
+        if ($this->supprime_at !== null) {
+            return false;
+        }
+
         return match ($panel->getId()) {
             'plateforme' => $this->estSuperAdmin(),
             // Tout compte peut ouvrir l'espace organisateur pour créer sa propre organisation ;
