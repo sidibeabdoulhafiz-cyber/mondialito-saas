@@ -3,18 +3,23 @@
 use App\Enums\Fonction;
 use App\Enums\RoleOrganisation;
 use App\Enums\StatutOrganisation;
+use App\Enums\StatutRencontre;
 use App\Enums\StatutTournoi;
 use App\Filament\Organisateur\Resources\Rencontres\Pages\ListRencontres;
 use App\Models\Actualite;
+use App\Models\But;
 use App\Models\Equipe;
 use App\Models\Forfait;
+use App\Models\Joueur;
 use App\Models\Organisation;
 use App\Models\Rencontre;
 use App\Models\Tournoi;
 use App\Models\User;
 use App\Support\Tournois\MatchsDePoule;
 use App\Support\Tournois\Poules;
+use App\Support\Visuels\ResumeMatch;
 use App\Support\Visuels\VisuelPartage;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -71,4 +76,26 @@ test('un article publié a sa miniature de partage et son affiche ; un brouillon
     $this->get($site.'/visuels/actualite/'.$publie->slug.'/affiche.jpg?telecharger=1')->assertOk()->assertDownload();
     $this->get($site.'/actualites/'.$publie->slug)->assertSee('/visuels/actualite/'.$publie->slug.'/lien.jpg', false)->assertSee('Télécharger l’affiche');
     $this->get($site.'/visuels/actualite/'.$brouillon->slug.'/lien.jpg')->assertNotFound();
+});
+
+test('un match terminé a son résumé PDF, avec ses buteurs regroupés ; un match à venir n\'en a pas', function () {
+    $this->get($this->url.'/resume.pdf')->assertNotFound();
+
+    dansOrganisation($this->organisation, function (): void {
+        $joueur = Joueur::factory()->create(['equipe_id' => $this->match->equipe_domicile_id, 'prenom' => 'Awa', 'nom' => 'Koné']);
+        $adversaire = Joueur::factory()->create(['equipe_id' => $this->match->equipe_exterieur_id, 'prenom' => 'Ali', 'nom' => 'Traoré']);
+        foreach ([[12, 'normal', $joueur->id, $this->match->equipe_domicile_id], [40, 'penalty', $joueur->id, $this->match->equipe_domicile_id], [55, 'csc', $adversaire->id, $this->match->equipe_exterieur_id]] as [$minute, $type, $joueurId, $equipeId]) {
+            But::query()->forceCreate(['uuid' => (string) Str::uuid(), 'rencontre_id' => $this->match->id, 'equipe_id' => $equipeId,
+                'joueur_id' => $joueurId, 'minute' => $minute, 'type' => $type, 'auteur_id' => $this->admin->id, 'organisation_id' => $this->organisation->id]);
+        }
+        $this->match->forceFill(['score_domicile' => 3, 'score_exterieur' => 0, 'statut' => StatutRencontre::Termine])->save();
+
+        expect(ResumeMatch::buteurs($this->match->fresh()))->toBe([
+            $this->match->equipe_domicile_id => ['Awa Koné 12\'', 'Awa Koné 40\' (pén.)', 'Ali Traoré 55\' (csc)'],
+            $this->match->equipe_exterieur_id => [],
+        ]);
+    });
+
+    $this->get($this->url.'/resume.pdf')->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    expect(getimagesize(dansOrganisation($this->organisation, fn () => VisuelPartage::match($this->match->fresh(), 'affiche'))))->toMatchArray([0 => 1080, 1 => 1350]);
 });

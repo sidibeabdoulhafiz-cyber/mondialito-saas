@@ -23,7 +23,7 @@ final class VisuelPartage
 {
     public const FORMATS = ['lien' => [1200, 630], 'affiche' => [1080, 1350]];
 
-    private const VERSION = 1;
+    private const VERSION = 2;   // 2 : buteurs sur l'affiche du match (repris de Mondialito Sports : ResumeMatch)
 
     /**
      * Chemin du fichier JPEG (créé au besoin), ou null si GD n'est pas disponible.
@@ -37,7 +37,7 @@ final class VisuelPartage
         }
 
         $rencontre->loadMissing(['equipeDomicile', 'equipeExterieur', 'tournoi', 'poule', 'organisation']);
-        $empreinte = md5(implode('|', [self::VERSION, $rencontre->updated_at, $rencontre->score(), $rencontre->statut->value, $rencontre->date_heure, $rencontre->terrain,
+        $empreinte = md5(implode('|', [self::VERSION, $rencontre->updated_at, $rencontre->score(), $rencontre->buts()->count().'-'.$rencontre->buts()->max('updated_at'), $rencontre->statut->value, $rencontre->date_heure, $rencontre->terrain,
             $rencontre->equipeDomicile?->nom, $rencontre->equipeExterieur?->nom, $rencontre->tournoi?->nom,
             $rencontre->organisation?->couleur, $rencontre->organisation?->logo, $rencontre->organisation?->nom]));
 
@@ -198,23 +198,41 @@ final class VisuelPartage
         $domicile = $rencontre->equipeDomicile;
         $exterieur = $rencontre->equipeExterieur;
         $centre = self::centre($rencontre);
+        $joue = in_array($rencontre->statut, [StatutRencontre::Termine, StatutRencontre::EnCours], true) && $rencontre->score_domicile !== null;
+        $buteurs = $joue ? ResumeMatch::buteurs($rencontre) : [];
+        $nbButeurs = min(5, max(0, ...array_map('count', $buteurs ?: [[]])));
+        $y = $nbButeurs ? 690 - 60 - 24 * $nbButeurs : 690;
 
         self::logo($im, $organisation, (int) ($l / 2), 48, 96, true);
         Gd::texte($im, Str::limit($rencontre->tournoi?->nom ?? '', 44), 30, 700, Gd::BLANC, (int) ($l / 2), 200, 'c', 0.9);
         Gd::pastille($im, mb_strtoupper($rencontre->libellePhase()), 24, 800, Gd::BLANC, $sombre, (int) ($l / 2), 222, 'c');
 
-        Gd::rond($im, $domicile?->logo, $domicile?->nom ?? '?', 220, 690, 230, Gd::BLANC);
-        Gd::rond($im, $exterieur?->logo, $exterieur?->nom ?? '?', $l - 220, 690, 230, Gd::BLANC);
-        self::nomEquipe($im, $domicile?->nom ?? 'À déterminer', 220, 880, 390, 42, 24);
-        self::nomEquipe($im, $exterieur?->nom ?? 'À déterminer', $l - 220, 880, 390, 42, 24);
+        Gd::rond($im, $domicile?->logo, $domicile?->nom ?? '?', 220, $y, 230, Gd::BLANC);
+        Gd::rond($im, $exterieur?->logo, $exterieur?->nom ?? '?', $l - 220, $y, 230, Gd::BLANC);
+        self::nomEquipe($im, $domicile?->nom ?? 'À déterminer', 220, $y + 190, 390, 42, 24);
+        self::nomEquipe($im, $exterieur?->nom ?? 'À déterminer', $l - 220, $y + 190, 390, 42, 24);
 
         $taille = Gd::ajuster($centre['grand'], 300, 130, 56, 800);
-        Gd::texte($im, $centre['grand'], $taille, 800, Gd::BLANC, (int) ($l / 2), 690 + (int) ($taille * 0.36), 'c');
+        Gd::texte($im, $centre['grand'], $taille, 800, Gd::BLANC, (int) ($l / 2), $y + (int) ($taille * 0.36), 'c');
 
         if ($centre['direct']) {
-            Gd::pastille($im, $centre['petit'], 22, 800, [220, 38, 38], Gd::BLANC, (int) ($l / 2), 690 + (int) ($taille * 0.36) + 24, 'c');
+            Gd::pastille($im, $centre['petit'], 22, 800, [220, 38, 38], Gd::BLANC, (int) ($l / 2), $y + (int) ($taille * 0.36) + 24, 'c');
         } elseif ($rencontre->statut === StatutRencontre::Termine) {
-            Gd::texte($im, $centre['petit'], Gd::ajuster($centre['petit'], 300, 30, 18, 700), 700, Gd::BLANC, (int) ($l / 2), 690 + (int) ($taille * 0.36) + 50, 'c', 0.9);
+            Gd::texte($im, $centre['petit'], Gd::ajuster($centre['petit'], 300, 30, 18, 700), 700, Gd::BLANC, (int) ($l / 2), $y + (int) ($taille * 0.36) + 50, 'c', 0.9);
+        }
+
+        // Buteurs (repris de Mondialito Sports) : carte translucide, une colonne par équipe
+        if ($nbButeurs) {
+            $haut = $y + 300;
+            Gd::carteTranslucide($im, 60, $haut, $l - 120, 70 + $nbButeurs * 48, 28, Gd::BLANC, 12);
+            Gd::pastille($im, 'BUTEURS', 18, 800, Gd::BLANC, $sombre, (int) ($l / 2), $haut - 2, 'c');
+
+            foreach ([[$rencontre->equipe_domicile_id, 100, 'g'], [$rencontre->equipe_exterieur_id, $l - 100, 'd']] as [$id, $x, $ancre]) {
+                foreach (array_slice($buteurs[$id] ?? [], 0, 5) as $i => $buteur) {
+                    $yy = $haut + 70 + $i * 48;
+                    Gd::texte($im, $buteur, Gd::ajuster($buteur, 400, 28, 18, 700), 700, Gd::BLANC, $ancre === 'g' ? $x + 8 : $x - 8, $yy, $ancre);
+                }
+            }
         }
 
         // Bandeau : quand et où
