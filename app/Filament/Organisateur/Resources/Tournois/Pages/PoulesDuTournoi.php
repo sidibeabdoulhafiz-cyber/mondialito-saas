@@ -89,6 +89,7 @@ class PoulesDuTournoi extends Page
                     fn () => Poules::creer($this->record, (int) $data['nombre']),
                     'Poules créées.',
                 )),
+            TournoiResource::actionRappelTirage()->record(fn (): Tournoi => $this->record),
             Action::make('tirage')
                 ->label('Tirage au sort')
                 ->icon(Heroicon::OutlinedSparkles)

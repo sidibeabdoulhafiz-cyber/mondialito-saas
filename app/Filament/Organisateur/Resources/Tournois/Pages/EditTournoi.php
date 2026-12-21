@@ -34,6 +34,7 @@ class EditTournoi extends EditRecord
                 ->icon(Heroicon::OutlinedPrinter)
                 ->color('gray')
                 ->url(fn (Tournoi $record): string => route('tournoi.equipes.pdf', ['organisation' => $record->organisation, 'tournoi' => $record->ulid]), shouldOpenInNewTab: true),
+            TournoiResource::actionRappelTirage(),
             ActionGroup::make(TournoiResource::actionsDeStatut())
                 ->label('Statut')
                 ->button(),
