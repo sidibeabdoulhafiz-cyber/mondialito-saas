@@ -108,6 +108,7 @@ class Tournoi extends Model
             'regles_phases' => 'array',
             'tirage_at' => 'datetime',
             'tirage_rappel_auto' => 'boolean',
+            'tirage_rappel_envoye_at' => 'datetime',
             'tirage_poules' => 'array',
             'ordre_tirage' => 'array',
             'qualification' => 'array',
@@ -190,6 +191,32 @@ class Tournoi extends Model
     public function tirageFait(): bool
     {
         return $this->equipes()->whereNotNull('poule_id')->exists();
+    }
+
+    /**
+     * Tirage annoncé, pas encore fait (encore 3 h après l'heure prévue, en cas de retard).
+     */
+    public function tirageAVenir(): bool
+    {
+        return $this->tirage_at !== null && $this->tirage_at->greaterThan(now()->subHours(3)) && ! $this->tirageFait();
+    }
+
+    /**
+     * « Aujourd'hui », « Demain » ou « Dans 3 jours ».
+     */
+    public function compteTirage(): ?string
+    {
+        if (! $this->tirage_at) {
+            return null;
+        }
+
+        $jours = (int) now()->startOfDay()->diffInDays($this->tirage_at->copy()->startOfDay(), false);
+
+        return match (true) {
+            $jours <= 0 => 'Aujourd’hui',
+            $jours === 1 => 'Demain',
+            default => 'Dans '.$jours.' jours',
+        };
     }
 
     /**

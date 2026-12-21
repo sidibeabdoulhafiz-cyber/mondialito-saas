@@ -2,6 +2,7 @@
 
 namespace App\Filament\Organisateur\Resources\Tournois;
 
+use App\Enums\Fonction;
 use App\Enums\StatutTournoi;
 use App\Exceptions\RegleTournoiEnfreinte;
 use App\Filament\Organisateur\Resources\Tournois\Pages\CreateTournoi;
@@ -11,6 +12,7 @@ use App\Filament\Organisateur\Resources\Tournois\Pages\PhaseFinaleDuTournoi;
 use App\Filament\Organisateur\Resources\Tournois\Pages\PoulesDuTournoi;
 use App\Filament\Organisateur\Resources\Tournois\Schemas\TournoiForm;
 use App\Models\Tournoi;
+use App\Support\Tournois\RappelTirage;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -83,6 +85,27 @@ class TournoiResource extends Resource
     /**
      * @return list<Action>
      */
+    /**
+     * « Envoyer le rappel du tirage » (repris de Mondialito Sports), tant que le tirage est à venir.
+     */
+    public static function actionRappelTirage(): Action
+    {
+        return Action::make('rappelTirage')
+            ->label('Envoyer le rappel du tirage')
+            ->icon(Heroicon::OutlinedEnvelope)
+            ->color('gray')
+            ->visible(fn (Tournoi $record): bool => $record->tirageAVenir() && $record->organisation->aLaFonction(Fonction::Notifications))
+            ->requiresConfirmation()
+            ->modalHeading('Envoyer le rappel du tirage au sort')
+            ->modalDescription('Un e-mail part tout de suite à chaque président d’équipe inscrite, avec la date, l’heure et le lieu du tirage.')
+            ->modalSubmitActionLabel('Envoyer')
+            ->action(function (Tournoi $record): void {
+                $resultat = RappelTirage::envoyer($record->fresh());
+                Notification::make()->{$resultat['envoyes'] ? 'success' : 'warning'}()
+                    ->title($resultat['envoyes'] ? 'Rappel envoyé à '.$resultat['envoyes'].' président(s).' : 'Aucun président à prévenir pour ce tournoi.')->send();
+            });
+    }
+
     public static function actionsDeStatut(): array
     {
         return [

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\HistoriqueContact;
 use App\Models\Organisation;
 use App\Models\Rencontre;
 use App\Models\Tournoi;
@@ -13,6 +14,8 @@ use App\Support\Tournois\Resultats;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Documents imprimables d'un match, et liste des équipes d'un tournoi. Match : feuille de match (3 pages) et fiche à cocher (1 page). Propriétaire,
@@ -51,6 +54,25 @@ class FeuilleDeMatchPdfController extends Controller
             abort_unless($request->user()->can('view', $leTournoi), 403);
 
             return $this->reponse($request, $liste->pdf($leTournoi), $liste->nomFichier($leTournoi));
+        });
+    }
+
+    /**
+     * Pièce jointe d'une réponse au formulaire de contact (reprise de Mondialito Sports), pour le staff.
+     */
+    public function pieceContact(Request $request, Organisation $organisation, int $historique): StreamedResponse|RedirectResponse
+    {
+        if (! $request->user()) {
+            return redirect()->guest(route('filament.organisateur.auth.login'));
+        }
+
+        abort_unless($organisation->roleDe($request->user())?->estStaff() ?? false, 403);
+
+        return $this->organisationCourante->pour($organisation, function () use ($historique): StreamedResponse {
+            $etape = HistoriqueContact::query()->findOrFail($historique);
+            abort_unless($etape->piece_jointe && Storage::disk('local')->exists($etape->piece_jointe), 404);
+
+            return Storage::disk('local')->download($etape->piece_jointe, $etape->piece_jointe_nom ?: basename($etape->piece_jointe));
         });
     }
 

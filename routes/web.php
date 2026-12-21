@@ -53,6 +53,10 @@ Route::domain('{organisation}.'.config('app.domaine'))
 Route::middleware('throttle:20,1')->get('/organisateur/{organisation:slug}/tournois/{tournoi}/equipes-inscrites.pdf', [FeuilleDeMatchPdfController::class, 'equipes'])
     ->name('tournoi.equipes.pdf');
 
+// Pièce jointe d'une réponse au formulaire de contact, pour le staff de l'organisation.
+Route::middleware('throttle:30,1')->get('/organisateur/{organisation:slug}/contact/piece/{historique}', [FeuilleDeMatchPdfController::class, 'pieceContact'])
+    ->whereNumber('historique')->name('contact.piece');
+
 // Documents imprimables d'un match (PDF), pour l'organisation.
 Route::middleware('throttle:20,1')->prefix('/organisateur/{organisation:slug}/matchs/{rencontre}')->group(function (): void {
     Route::get('/feuille.pdf', [FeuilleDeMatchPdfController::class, 'feuille'])->name('rencontre.feuille.pdf');

@@ -5,6 +5,7 @@ namespace App\Mail;
 use App\Models\DemandeContact;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
+use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 
@@ -17,7 +18,7 @@ class MessageContact extends Mailable
     /**
      * @param  'alerte'|'accuse'|'reponse'  $sorte
      */
-    public function __construct(public DemandeContact $demande, public string $sorte, public ?string $reponse = null) {}
+    public function __construct(public DemandeContact $demande, public string $sorte, public ?string $reponse = null, public ?string $piece = null, public ?string $nomPiece = null) {}
 
     public function envelope(): Envelope
     {
@@ -38,5 +39,13 @@ class MessageContact extends Mailable
     public function content(): Content
     {
         return new Content(markdown: 'mail.message-contact', with: ['organisation' => $this->demande->organisation]);
+    }
+
+    /**
+     * @return list<Attachment>
+     */
+    public function attachments(): array
+    {
+        return $this->piece ? [Attachment::fromStorageDisk('local', $this->piece)->as($this->nomPiece ?: basename($this->piece))] : [];
     }
 }
