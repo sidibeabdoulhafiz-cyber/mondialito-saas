@@ -27,7 +27,7 @@
             @endif
         </a>
         <nav aria-label="Menu">
-            <a href="/">Tournois</a> · <a href="/actualites">Actualités</a>
+            <a href="/">Tournois</a> · <a href="/actualites">Actualités</a>@if ($organisation->aLaFonction(\App\Enums\Fonction::Palmares)) · <a href="/historique">Historique</a> · <a href="/palmares">Palmarès</a>@endif
         </nav>
     </header>
     <main>

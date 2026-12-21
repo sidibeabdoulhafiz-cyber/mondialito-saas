@@ -29,6 +29,7 @@ use App\Support\QrPng;
 use App\Support\Tournois\Barrages;
 use App\Support\Tournois\Classement;
 use App\Support\Tournois\FeuilleDeMatch;
+use App\Support\Tournois\Palmares;
 use App\Support\Tournois\ParcoursPrevu;
 use App\Support\Tournois\PhaseFinale;
 use App\Support\Tournois\Regles;
@@ -65,6 +66,46 @@ class EspacePublicController extends Controller
             'tournois' => $tournois,
             'actualites' => $organisationCourante->get()->aLaFonction(Fonction::PagePublique)
                 ? Actualite::query()->publiees()->orderByDesc('a_la_une')->latest('published_at')->limit(3)->get() : collect(),
+        ]);
+    }
+
+    /**
+     * Historique (repris de Mondialito Sports) : les éditions terminées, leur champion, leur meilleur buteur et leurs
+     * chiffres.
+     */
+    public function historique(OrganisationCourante $organisationCourante): View
+    {
+        abort_unless($organisationCourante->get()->aLaFonction(Fonction::Palmares), 404);
+        $tournois = Tournoi::query()->where('statut', StatutTournoi::Termine)
+            ->with(['distinctions' => fn ($query) => $query->validees()->with(['equipe', 'joueur'])])->orderByDesc('date_debut')->get();
+
+        return view('organisation.historique', [
+            'organisation' => $organisationCourante->get(),
+            'tournois' => $tournois,
+            'chiffres' => $tournois->mapWithKeys(fn (Tournoi $tournoi): array => [$tournoi->id => Palmares::chiffres($tournoi)]),
+        ]);
+    }
+
+    /**
+     * Palmarès (repris de Mondialito Sports) : titres et distinctions validés, par édition, et équipes les plus
+     * titrées ; ?q= pour chercher une équipe, un joueur ou un tournoi.
+     */
+    public function palmares(OrganisationCourante $organisationCourante, Request $request): View
+    {
+        abort_unless($organisationCourante->get()->aLaFonction(Fonction::Palmares), 404);
+        $recherche = mb_strtolower(trim($request->string('q')->limit(80, '')->toString()));
+        $distinctions = Distinction::query()->validees()->whereHas('tournoi', fn ($query) => $query->where('statut', StatutTournoi::Termine))
+            ->with(['tournoi', 'equipe', 'joueur'])->get()
+            ->filter(fn (Distinction $distinction): bool => $recherche === '' || str_contains(mb_strtolower($distinction->equipe?->nom.' '.$distinction->joueur?->prenom.' '.$distinction->joueur?->nom.' '.$distinction->tournoi?->nom), $recherche));
+
+        return view('organisation.palmares', [
+            'organisation' => $organisationCourante->get(),
+            'recherche' => $recherche,
+            'editions' => $distinctions->groupBy('tournoi_id')
+                ->map(fn ($groupe): array => ['tournoi' => $groupe->first()->tournoi, 'distinctions' => $groupe->sortBy('ordre')->values()])
+                ->sortByDesc(fn (array $edition) => $edition['tournoi']->date_debut)->values(),
+            'titrees' => $recherche === '' ? Palmares::equipesTitrees() : collect(),
+            'aucunHistorique' => ! Tournoi::query()->where('statut', StatutTournoi::Termine)->exists(),
         ]);
     }
 
