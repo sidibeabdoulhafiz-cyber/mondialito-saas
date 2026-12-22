@@ -3,6 +3,7 @@
 namespace App\Support\Organisations;
 
 use App\Enums\RoleOrganisation;
+use App\Models\JournalAction;
 use App\Models\Membre;
 use App\Models\Organisation;
 use App\Models\User;
@@ -62,6 +63,7 @@ final class Staff
         }
 
         $organisation->ajouterMembre($user, $role);
+        JournalAction::noter($organisation, 'role', 'Ajouté au staff : '.$role->libelle(), $user);
 
         return $user;
     }
@@ -74,8 +76,10 @@ final class Staff
         self::verifier($organisation, $par, $role);
         self::verifierModifiable($organisation, $par, $membre);
 
+        $ancien = $membre->role;
         $membre->role = $role;
         $membre->save();
+        JournalAction::noter($organisation, 'role', $ancien->libelle().' devient '.$role->libelle(), User::query()->find($membre->user_id));
     }
 
     /**
@@ -86,6 +90,7 @@ final class Staff
         abort_unless(self::peutGerer($par, $organisation), 403);
         self::verifierModifiable($organisation, $par, $membre);
 
+        JournalAction::noter($organisation, 'role', 'Retiré du staff : '.$membre->role->libelle(), User::query()->find($membre->user_id));
         $membre->delete();
     }
 

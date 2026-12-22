@@ -402,6 +402,7 @@ class Tournoi extends Model
 
         $this->statut = $nouveau;
         $this->save();
+        JournalAction::noter((int) $this->organisation_id, 'tournoi', $this->nom.' : '.mb_strtolower($nouveau->getLabel()));
     }
 
     /**

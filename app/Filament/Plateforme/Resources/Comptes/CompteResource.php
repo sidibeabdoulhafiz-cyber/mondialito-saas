@@ -5,6 +5,7 @@ namespace App\Filament\Plateforme\Resources\Comptes;
 use App\Filament\Plateforme\Resources\Comptes\Pages\ManageComptes;
 use App\Models\User;
 use App\Support\Comptes\DoubleAuthentification;
+use App\Support\Comptes\ExportCompte;
 use App\Support\Comptes\SuppressionCompte;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -18,6 +19,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Comptes de la plateforme : suppression sur demande (repris de Mondialito Sports : UtilisateurResource,
@@ -67,7 +69,22 @@ class CompteResource extends Resource
                 Filter::make('actifs')->label('Comptes actifs')->default()->query(fn (Builder $query) => $query->whereNull('supprime_at')),
                 Filter::make('supprimes')->label('Comptes supprimés')->query(fn (Builder $query) => $query->whereNotNull('supprime_at')),
             ])
-            ->recordActions([static::actionReinitialiserDoubleAuthentification(), static::actionSupprimer()]);
+            ->recordActions([static::actionExporter(), static::actionReinitialiserDoubleAuthentification(), static::actionSupprimer()]);
+    }
+
+    public static function actionExporter(): Action
+    {
+        return Action::make('exporter')->label('Exporter ses données')->icon(Heroicon::OutlinedArrowDownTray)->color('gray')
+            ->visible(fn (User $record): bool => $record->supprime_at === null)
+            ->requiresConfirmation()
+            ->modalDescription('À faire à la demande de la personne, après avoir vérifié son identité. Le fichier contient ses données personnelles.')
+            ->action(function (User $record): StreamedResponse {
+                $donnees = ExportCompte::donnees($record, auth()->user());
+
+                return response()->streamDownload(function () use ($donnees): void {
+                    echo json_encode($donnees, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+                }, 'donnees-compte-'.$record->id.'.json', ['Content-Type' => 'application/json']);
+            });
     }
 
     public static function actionReinitialiserDoubleAuthentification(): Action
