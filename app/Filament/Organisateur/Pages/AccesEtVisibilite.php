@@ -2,23 +2,28 @@
 
 namespace App\Filament\Organisateur\Pages;
 
+use App\Enums\Fonction;
 use App\Enums\StatutOrganisation;
 use App\Models\Organisation;
 use App\Support\Organisations\DemandeAcces;
+use App\Support\Organisations\DomainePropre;
+use App\Support\Organisations\Parrainage;
 use App\Support\Organisations\Staff as GestionDuStaff;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Accès de l'organisation à la plateforme : état de la demande et niveau.
+ * Accès de l'organisation à la plateforme : état de la demande, niveau, domaine propre et parrainage.
  */
 class AccesEtVisibilite extends Page
 {
@@ -37,7 +42,7 @@ class AccesEtVisibilite extends Page
 
     public function content(Schema $schema): Schema
     {
-        return $schema->components([$this->sectionAcces(), $this->sectionNiveau()]);
+        return $schema->components([$this->sectionAcces(), $this->sectionNiveau(), $this->sectionDomaine(), $this->sectionParrainage()]);
     }
 
     private function sectionAcces(): Section
@@ -77,6 +82,36 @@ class AccesEtVisibilite extends Page
                         ->helperText('N’envoyez pas de pièce d’identité ici : la plateforme vous contacte.')->required()->minLength(20)->maxLength(1000)->rows(4)])
                     ->action(fn (array $data) => $this->appliquer(fn () => DemandeAcces::demanderLaVerification($this->organisation(), Filament::auth()->user(), $data['message']), 'Demande envoyée.')),
             ] : []);
+    }
+
+    private function sectionDomaine(): Section
+    {
+        $organisation = $this->organisation();
+        $ouvert = $organisation->aLaFonction(Fonction::MarqueBlanche);
+
+        return Section::make('Domaine propre')->key('domaine')
+            ->description(match (true) {
+                ! $ouvert => $organisation->messageFonctionFermee(Fonction::MarqueBlanche),
+                $organisation->domaine === null => 'Servez vos pages publiques sur votre propre adresse, comme tournoi-exemple.ci.',
+                $organisation->domaine_active_at !== null => 'Actif : vos pages répondent sur '.$organisation->domaine.'.',
+                default => $organisation->domaine.' : chez votre vendeur de domaine, faites pointer l’adresse vers '.$organisation->slug.'.'.config('app.domaine').' (CNAME). La plateforme l’active ensuite.',
+            })
+            ->footerActions($ouvert ? [
+                Action::make('domaine')->label($organisation->domaine ? 'Changer le domaine' : 'Ajouter mon domaine')
+                    ->fillForm(['domaine' => $organisation->domaine])
+                    ->schema([TextInput::make('domaine')->label('Domaine')->placeholder('tournoi-exemple.ci')->maxLength(190)->helperText('Laissez vide pour le retirer.')])
+                    ->action(fn (array $data) => $this->appliquer(fn () => DomainePropre::demander($this->organisation(), Filament::auth()->user(), $data['domaine'] ?? null), 'Domaine enregistré.')),
+            ] : []);
+    }
+
+    private function sectionParrainage(): Section
+    {
+        $organisation = $this->organisation();
+        $nombre = $organisation->filleules()->count();
+
+        return Section::make('Parrainer un organisateur')->key('parrainage')
+            ->description('Partagez votre lien : les organisations créées avec lui vous sont rattachées. '.($nombre ? $nombre.' organisation(s) parrainée(s).' : 'Aucune pour l’instant.'))
+            ->schema([Text::make(Parrainage::lien($organisation))->copyable()]);
     }
 
     private function appliquer(callable $traitement, string $succes): void

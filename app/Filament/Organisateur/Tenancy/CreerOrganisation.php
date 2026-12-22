@@ -7,6 +7,7 @@ use App\Enums\StatutOrganisation;
 use App\Models\Forfait;
 use App\Models\Organisation;
 use App\Support\Organisations\DemandeAcces;
+use App\Support\Organisations\Parrainage;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Pages\Tenancy\RegisterTenant;
@@ -94,6 +95,7 @@ class CreerOrganisation extends RegisterTenant
             return $organisation;
         });
 
+        Parrainage::rattacher($organisation, auth()->user(), request()->cookie(Parrainage::COOKIE));
         DemandeAcces::annoncer($organisation);
 
         return $organisation;

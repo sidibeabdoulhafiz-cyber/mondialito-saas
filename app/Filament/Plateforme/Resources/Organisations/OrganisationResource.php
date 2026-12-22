@@ -2,12 +2,14 @@
 
 namespace App\Filament\Plateforme\Resources\Organisations;
 
+use App\Enums\Fonction;
 use App\Enums\NiveauOrganisation;
 use App\Enums\StatutOrganisation;
 use App\Filament\Plateforme\Resources\Organisations\Pages\ManageOrganisations;
 use App\Models\Forfait;
 use App\Models\Organisation;
 use App\Support\Organisations\DemandeAcces;
+use App\Support\Organisations\DomainePropre;
 use App\Support\Organisations\Moderation;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -75,7 +77,7 @@ class OrganisationResource extends Resource
     {
         return $table
             // Comptage direct en base : la console plateforme voit toutes les organisations, sans organisation courante.
-            ->modifyQueryUsing(fn (Builder $query) => $query->with('forfait')->addSelect(['tournois_count' => DB::table('tournois')->selectRaw('count(*)')
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['forfait', 'parraineePar'])->addSelect(['tournois_count' => DB::table('tournois')->selectRaw('count(*)')
                 ->whereColumn('tournois.organisation_id', 'organisations.id')]))
             ->defaultSort(fn (Builder $query) => $query->orderByRaw("statut = 'en_attente' desc")->orderByDesc('created_at'))
             ->columns([
@@ -98,7 +100,8 @@ class OrganisationResource extends Resource
                     ->formatStateUsing(fn (NiveauOrganisation $state): string => $state->libelle())
                     ->color(fn (NiveauOrganisation $state): string => $state === NiveauOrganisation::Verifie ? 'success' : 'gray')
                     ->description(fn (Organisation $record): ?string => $record->verification_demandee_at ? 'Vérification demandée' : null),
-                TextColumn::make('created_at')->label('Créée le')->dateTime('d/m/Y')->visibleFrom('lg'),
+                TextColumn::make('created_at')->label('Créée le')->dateTime('d/m/Y')
+                    ->description(fn (Organisation $record): ?string => $record->parraineePar ? 'Parrainée par '.$record->parraineePar->nom : null)->visibleFrom('lg'),
             ])
             ->filters([
                 SelectFilter::make('statut')->options(collect(StatutOrganisation::cases())
@@ -140,6 +143,14 @@ class OrganisationResource extends Resource
                     ->action(function (Organisation $record, array $data): void {
                         DemandeAcces::retirerLeNiveau($record, auth()->user(), $data['motif']);
                         Notification::make()->success()->title('Niveau vérifié retiré.')->send();
+                    }),
+                Action::make('activerDomaine')->label('Activer le domaine propre')->icon(Heroicon::OutlinedGlobeAlt)->color('warning')->iconButton()
+                    ->visible(fn (Organisation $record): bool => $record->domaine !== null && $record->domaine_active_at === null && $record->aLaFonction(Fonction::MarqueBlanche))
+                    ->requiresConfirmation()
+                    ->modalDescription(fn (Organisation $record): string => 'Vérifiez d’abord que '.$record->domaine.' pointe vers '.$record->slug.'.'.config('app.domaine').' et que son certificat HTTPS est prêt.')
+                    ->action(function (Organisation $record): void {
+                        DomainePropre::activer($record, auth()->user());
+                        Notification::make()->success()->title('Domaine activé.')->send();
                     }),
                 Action::make('suspendre')->label('Suspendre')->icon(Heroicon::OutlinedNoSymbol)->color('danger')->iconButton()
                     ->visible(fn (Organisation $record): bool => $record->statut === StatutOrganisation::Active)

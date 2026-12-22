@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
 
 /**
@@ -55,6 +56,10 @@ class Organisation extends Model implements HasName
 
     protected static function booted(): void
     {
+        static::creating(function (Organisation $organisation): void {
+            $organisation->code_parrainage ??= Str::lower(Str::random(10));
+        });
+
         // Changement de forfait : les drapeaux Pennant de l'organisation se recalculent.
         static::saved(function (Organisation $organisation): void {
             if ($organisation->wasChanged('forfait_id')) {
@@ -119,6 +124,7 @@ class Organisation extends Model implements HasName
             'suspendu_at' => 'datetime',
             'niveau' => NiveauOrganisation::class,
             'dans_annuaire' => 'boolean',
+            'domaine_active_at' => 'datetime',
             'acces_refuse_at' => 'datetime',
             'verification_demandee_at' => 'datetime',
             'verifie_at' => 'datetime',
@@ -143,6 +149,26 @@ class Organisation extends Model implements HasName
     public function tournois(): HasMany
     {
         return $this->hasMany(Tournoi::class);
+    }
+
+    /**
+     * Organisation qui l'a parrainée.
+     *
+     * @return BelongsTo<Organisation, $this>
+     */
+    public function parraineePar(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'parrainee_par_id');
+    }
+
+    /**
+     * Organisations qu'elle a parrainées.
+     *
+     * @return HasMany<Organisation, $this>
+     */
+    public function filleules(): HasMany
+    {
+        return $this->hasMany(self::class, 'parrainee_par_id');
     }
 
     public function ajouterMembre(User $user, RoleOrganisation $role): void
