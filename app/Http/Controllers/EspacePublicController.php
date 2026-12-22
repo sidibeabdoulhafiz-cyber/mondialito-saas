@@ -12,6 +12,7 @@ use App\Filament\Equipe\Pages\Votes as PageVotes;
 use App\Filament\Organisateur\Resources\PagesLegales\PageLegaleResource;
 use App\Models\Actualite;
 use App\Models\Annonce;
+use App\Models\Circuit;
 use App\Models\Club;
 use App\Models\Distinction;
 use App\Models\Entraineur;
@@ -29,6 +30,7 @@ use App\Support\OrganisationCourante;
 use App\Support\QrPng;
 use App\Support\Tournois\Barrages;
 use App\Support\Tournois\Classement;
+use App\Support\Tournois\ClassementCircuit;
 use App\Support\Tournois\FeuilleDeMatch;
 use App\Support\Tournois\Palmares;
 use App\Support\Tournois\ParcoursPrevu;
@@ -66,6 +68,7 @@ class EspacePublicController extends Controller
             'annonces' => $this->annonces($organisationCourante, 'accueil', null),
             'organisation' => $organisationCourante->get(),
             'tournois' => $tournois,
+            'circuits' => $organisationCourante->get()->aLaFonction(Fonction::GrandsOrganisateurs) ? Circuit::query()->publies()->orderBy('nom')->get() : collect(),
             'actualites' => $organisationCourante->get()->aLaFonction(Fonction::PagePublique)
                 ? Actualite::query()->publiees()->orderByDesc('a_la_une')->latest('published_at')->limit(3)->get() : collect(),
         ]);
@@ -170,6 +173,22 @@ class EspacePublicController extends Controller
             'palmares' => ! $organisationCourante->get()->aLaFonction(Fonction::Palmares) ? collect() : Distinction::query()->validees()->where('tournoi_id', $tournoi->id)->with(['equipe', 'joueur'])->orderBy('ordre')->get(),
             'rencontres' => $tournoi->rencontres()->dePoule()->with(['equipeDomicile', 'equipeExterieur', 'poule'])
                 ->orderBy('journee')->orderBy('numero')->get()->groupBy('journee'),
+        ]);
+    }
+
+    /**
+     * Classement général d'un circuit de tournois.
+     */
+    public function circuit(OrganisationCourante $organisationCourante, Circuit $circuit): View
+    {
+        $organisation = $organisationCourante->get();
+        abort_unless($circuit->est_publie && $organisation->aLaFonction(Fonction::GrandsOrganisateurs), 404);
+
+        return view('organisation.circuit', [
+            'organisation' => $organisation,
+            'circuit' => $circuit,
+            'tournois' => $circuit->tournois()->publics()->get(),
+            'classement' => ClassementCircuit::de($circuit),
         ]);
     }
 
