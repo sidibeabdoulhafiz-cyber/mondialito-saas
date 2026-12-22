@@ -18,6 +18,7 @@
     <title>@yield('titre') · {{ $organisation->nom }}</title>
 </head>
 <body>
+    @php($fete = request()->routeIs('organisation.accueil') ? \App\Support\Fetes::enCours($organisation) : null)
     <header>
         <a href="/">
             @if ($logo = \App\Support\Marque::logoDe($organisation))
@@ -30,9 +31,15 @@
             <a href="/">Tournois</a> · <a href="/actualites">Actualités</a>
         </nav>
     </header>
+    @if ($fete)
+        @include('organisation.partials.fetes.haut')
+    @endif
     <main>
         @yield('contenu')
     </main>
+    @if ($fete === 'noel')
+        @include('organisation.partials.fetes.scene')
+    @endif
     <footer>
         @if ($alertes)
             <section data-alertes aria-label="Alertes">
