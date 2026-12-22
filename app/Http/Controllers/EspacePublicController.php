@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\Fonction;
 use App\Enums\FormatTournoi;
 use App\Enums\StatutEquipe;
+use App\Enums\StatutRencontre;
 use App\Enums\StatutTournoi;
 use App\Filament\Equipe\Pages\MonEspace;
 use App\Filament\Equipe\Pages\Votes as PageVotes;
@@ -35,6 +36,7 @@ use App\Support\Tournois\PhaseFinale;
 use App\Support\Tournois\Regles;
 use App\Support\Tournois\SchemaTournoi;
 use App\Support\Visuels\AfficheCalendrier;
+use App\Support\Visuels\ResumeMatch;
 use App\Support\Visuels\VisuelPartage;
 use App\Support\Votes\Votes;
 use Illuminate\Contracts\View\View;
@@ -267,6 +269,20 @@ class EspacePublicController extends Controller
         return request()->boolean('telecharger')
             ? response()->download($chemin, Str::slug($rencontre->affiche()).'-'.$format.'.jpg', $entetes)
             : response()->file($chemin, $entetes);
+    }
+
+    /**
+     * Résumé du match en PDF (repris de Mondialito Sports) : score, buteurs, cartons, terrain, arbitre ; ?telecharger=1.
+     */
+    public function resumeMatch(OrganisationCourante $organisationCourante, Rencontre $rencontre): Response
+    {
+        abort_unless($rencontre->est_publie && $organisationCourante->get()->aLaFonction(Fonction::PartageWhatsapp)
+            && $rencontre->tournoi?->statut->estPublic() && $rencontre->statut === StatutRencontre::Termine, 404);
+        $pdf = ResumeMatch::pdf($rencontre);
+        abort_unless($pdf !== null, 503, 'La création du PDF est indisponible sur ce serveur (extension GD).');
+
+        return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Cache-Control' => 'public, max-age=600',
+            'Content-Disposition' => (request()->boolean('telecharger') ? 'attachment' : 'inline').'; filename="resume-'.Str::slug($rencontre->affiche()).'.pdf"']);
     }
 
     /**

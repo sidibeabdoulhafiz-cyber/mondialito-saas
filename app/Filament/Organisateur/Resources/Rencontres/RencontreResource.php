@@ -349,6 +349,7 @@ class RencontreResource extends Resource
                     .'<div style="display:flex;flex-wrap:wrap;gap:.5rem">'
                     .'<a href="'.e($affiche).'?telecharger=1" style="border-radius:9999px;padding:.5rem 1rem;font-weight:600;font-size:.875rem;background:#111827;color:#fff">Télécharger l’affiche</a>'
                     .'<a href="https://wa.me/?text='.rawurlencode($texte).'" target="_blank" rel="noopener" style="border-radius:9999px;padding:.5rem 1rem;font-weight:600;font-size:.875rem;background:#25D366;color:#fff">WhatsApp</a>'
+                    .($record->statut === StatutRencontre::Termine ? '<a href="'.e(route('organisation.visuel.resume', ['organisation' => $organisation->slug, 'rencontre' => $record->ulid])).'" target="_blank" rel="noopener" style="border-radius:9999px;padding:.5rem 1rem;font-weight:600;font-size:.875rem;background:#e5e7eb;color:#111827">Résumé PDF</a>' : '')
                     .'</div>'
                 ))];
             })

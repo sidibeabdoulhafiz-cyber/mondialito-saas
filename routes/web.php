@@ -28,6 +28,8 @@ Route::domain('{organisation}.'.config('app.domaine'))
         });
         Route::get('/visuels/actualite/{actualite:slug}/{format}.jpg', [EspacePublicController::class, 'visuelActualite'])->whereIn('format', ['lien', 'affiche'])
             ->middleware('throttle:60,1')->name('visuel.actualite');
+        Route::get('/visuels/match/{rencontre}/resume.pdf', [EspacePublicController::class, 'resumeMatch'])
+            ->middleware('throttle:30,1')->name('visuel.resume');
         Route::get('/visuels/match/{rencontre}/{format}.jpg', [EspacePublicController::class, 'visuelMatch'])->whereIn('format', ['lien', 'affiche'])
             ->middleware('throttle:60,1')->name('visuel.match');
         Route::middleware('throttle:20,1')->prefix('/alertes')->controller(AbonnementPushController::class)->group(function (): void {
