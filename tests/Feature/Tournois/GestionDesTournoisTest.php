@@ -14,7 +14,7 @@ use App\Support\OrganisationCourante;
 use Livewire\Livewire;
 
 beforeEach(function () {
-    $this->admin = User::factory()->create();
+    $this->admin = User::factory()->avecDoubleAuthentification()->create();
     $this->organisation = Organisation::factory()->avecMembre($this->admin, RoleOrganisation::Administrateur)->create();
 });
 

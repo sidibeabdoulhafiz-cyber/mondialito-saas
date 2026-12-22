@@ -13,7 +13,7 @@ test('seul un super-administrateur entre dans la console plateforme', function (
         ->get('/plateforme')
         ->assertForbidden();
 
-    $this->actingAs(User::factory()->superAdmin()->create())
+    $this->actingAs(User::factory()->avecDoubleAuthentification()->superAdmin()->create())
         ->get('/plateforme')
         ->assertOk();
 });
@@ -35,7 +35,7 @@ test('l\'accès à une organisation dépend du rôle et du statut', function (Ro
 ]);
 
 test('un membre ouvre le back-office de son organisation', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->avecDoubleAuthentification()->create();
     $organisation = Organisation::factory()->avecMembre($user)->create();
 
     $this->actingAs($user)

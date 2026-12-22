@@ -53,4 +53,14 @@ class UserFactory extends Factory
             'est_super_admin' => true,
         ]);
     }
+
+    /**
+     * Double authentification activée (clé de test).
+     */
+    public function avecDoubleAuthentification(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'app_authentication_secret' => 'JBSWY3DPEHPK3PXP',
+        ]);
+    }
 }

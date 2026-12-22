@@ -12,7 +12,7 @@ use Filament\Pages\Dashboard;
 use Livewire\Livewire;
 
 test('le tableau de bord compte ce qui attend l\'organisation, et rien d\'une autre organisation', function () {
-    $admin = User::factory()->create();
+    $admin = User::factory()->avecDoubleAuthentification()->create();
     $organisation = Organisation::factory()->avecMembre($admin, RoleOrganisation::Administrateur)->create(['statut' => StatutOrganisation::Active]);
     $autre = Organisation::factory()->create(['statut' => StatutOrganisation::Active]);
 

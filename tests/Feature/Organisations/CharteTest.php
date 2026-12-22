@@ -61,7 +61,7 @@ test('un logo sans couleur franche ne donne pas de couleur', function () {
 });
 
 test('dans l\'espace organisateur, les écrans prennent la couleur de l\'organisation', function () {
-    $admin = User::factory()->create();
+    $admin = User::factory()->avecDoubleAuthentification()->create();
     $organisation = Organisation::factory()->avecMembre($admin, RoleOrganisation::Administrateur)
         ->create(['statut' => StatutOrganisation::Active, 'couleur' => '#16A34A']);
 

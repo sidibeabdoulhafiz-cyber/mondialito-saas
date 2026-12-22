@@ -4,12 +4,14 @@ namespace App\Filament\Plateforme\Resources\Comptes;
 
 use App\Filament\Plateforme\Resources\Comptes\Pages\ManageComptes;
 use App\Models\User;
+use App\Support\Comptes\DoubleAuthentification;
 use App\Support\Comptes\SuppressionCompte;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Table;
@@ -56,6 +58,8 @@ class CompteResource extends Resource
             ->columns([
                 TextColumn::make('name')->label('Nom')->weight('semibold')->searchable(['name', 'email'])->description(fn (User $record): string => $record->email),
                 TextColumn::make('organisations_count')->label('Organisations')->numeric()->visibleFrom('md'),
+                IconColumn::make('double_authentification')->label('Double authentification')->boolean()->visibleFrom('md')
+                    ->state(fn (User $record): bool => filled($record->getAppAuthenticationSecret())),
                 TextColumn::make('created_at')->label('Inscrit le')->date('d/m/Y')->sortable()->visibleFrom('md'),
                 TextColumn::make('supprime_at')->label('Supprimé le')->date('d/m/Y')->placeholder('—')->toggleable(isToggledHiddenByDefault: true),
             ])
@@ -63,7 +67,19 @@ class CompteResource extends Resource
                 Filter::make('actifs')->label('Comptes actifs')->default()->query(fn (Builder $query) => $query->whereNull('supprime_at')),
                 Filter::make('supprimes')->label('Comptes supprimés')->query(fn (Builder $query) => $query->whereNotNull('supprime_at')),
             ])
-            ->recordActions([static::actionSupprimer()]);
+            ->recordActions([static::actionReinitialiserDoubleAuthentification(), static::actionSupprimer()]);
+    }
+
+    public static function actionReinitialiserDoubleAuthentification(): Action
+    {
+        return Action::make('reinitialiserDoubleAuthentification')->label('Réinitialiser la double authentification')->icon(Heroicon::OutlinedKey)->color('gray')
+            ->visible(fn (User $record): bool => filled($record->getAppAuthenticationSecret()) && ! $record->is(auth()->user()))
+            ->requiresConfirmation()
+            ->modalDescription('À faire seulement si la personne a perdu son téléphone et ses codes de secours, après avoir vérifié son identité. D’ici à ce qu’elle la réactive, son mot de passe suffira pour se connecter.')
+            ->action(function (User $record): void {
+                DoubleAuthentification::reinitialiser($record, auth()->user());
+                Notification::make()->success()->title('Double authentification réinitialisée.')->send();
+            });
     }
 
     public static function actionSupprimer(): Action

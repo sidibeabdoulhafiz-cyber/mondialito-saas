@@ -16,7 +16,7 @@ use App\Support\Tournois\Poules;
 use App\Support\Tournois\Resultats;
 
 beforeEach(function () {
-    $this->admin = User::factory()->create();
+    $this->admin = User::factory()->avecDoubleAuthentification()->create();
     $this->controleur = User::factory()->create();
     $this->organisation = Organisation::factory()->avecMembre($this->admin, RoleOrganisation::Administrateur)
         ->create(['statut' => StatutOrganisation::Active]);
