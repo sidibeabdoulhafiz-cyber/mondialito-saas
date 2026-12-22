@@ -72,6 +72,9 @@ class TournoiResource extends Resource
                     ->visible(fn (Tournoi $record): bool => PoulesDuTournoi::canAccess(['record' => $record]))
                     ->url(fn (Tournoi $record): string => PoulesDuTournoi::getUrl(['record' => $record])),
                 ActionGroup::make([
+                    Action::make('tv')->label('Mode TV')->icon(Heroicon::OutlinedTv)
+                        ->visible(fn (Tournoi $record): bool => $record->statut->estPublic() && $record->organisation->aLaFonction(Fonction::GrandsOrganisateurs))
+                        ->url(fn (Tournoi $record): string => route('organisation.tournoi.tv', ['organisation' => $record->organisation->slug, 'tournoi' => $record->slug]), shouldOpenInNewTab: true),
                     Action::make('phaseFinale')->label('Phase finale')->icon(Heroicon::OutlinedTrophy)
                         ->visible(fn (Tournoi $record): bool => PhaseFinaleDuTournoi::canAccess(['record' => $record]) && $record->statut !== StatutTournoi::Brouillon)
                         ->url(fn (Tournoi $record): string => PhaseFinaleDuTournoi::getUrl(['record' => $record])),

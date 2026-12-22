@@ -18,7 +18,7 @@ use Livewire\Livewire;
 
 beforeEach(function () {
     Mail::fake();
-    $this->admin = User::factory()->create();
+    $this->admin = User::factory()->avecDoubleAuthentification()->create();
     $this->organisation = Organisation::factory()->avecMembre($this->admin, RoleOrganisation::Administrateur)
         ->create(['statut' => StatutOrganisation::Active, 'slug' => 'toumodi', 'email' => 'contact@toumodi.example']);
     $this->site = 'http://toumodi.'.config('app.domaine');

@@ -3,8 +3,10 @@
 namespace App\Filament\Organisateur\Resources\Tournois\Pages;
 
 use App\Enums\StatutTournoi;
+use App\Filament\Organisateur\Concerns\ProposeAnnonce;
 use App\Filament\Organisateur\Resources\Tournois\TournoiResource;
 use App\Models\Tournoi;
+use App\Support\Tournois\AnnonceChangement;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Resources\Pages\EditRecord;
@@ -12,7 +14,26 @@ use Filament\Support\Icons\Heroicon;
 
 class EditTournoi extends EditRecord
 {
+    use ProposeAnnonce;
+
     protected static string $resource = TournoiResource::class;
+
+    /**
+     * Valeurs avant l'enregistrement, pour décrire le changement.
+     *
+     * @var array<string, mixed>
+     */
+    protected array $valeursAvant = [];
+
+    protected function beforeSave(): void
+    {
+        $this->valeursAvant = AnnonceChangement::avant($this->record);
+    }
+
+    protected function afterSave(): void
+    {
+        $this->proposerAnnonce($this->record, $this->valeursAvant);
+    }
 
     protected function getHeaderActions(): array
     {

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Fonction;
+use App\Enums\NiveauOrganisation;
 use App\Enums\RoleOrganisation;
 use App\Enums\StatutOrganisation;
 use App\Support\Marque;
@@ -16,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
 
 /**
@@ -23,11 +25,16 @@ use Laravel\Pennant\Feature;
  *
  * Elle n'est pas elle-même filtrée par organisation : c'est elle qui sert de filtre aux données métier.
  */
-#[Fillable(['nom', 'slug', 'statut', 'email', 'telephone', 'logo', 'couleur'])]
+#[Fillable(['nom', 'slug', 'statut', 'email', 'telephone', 'logo', 'couleur', 'decor_noel', 'decor_nouvel_an', 'ville', 'presentation', 'dans_annuaire'])]
 class Organisation extends Model implements HasName
 {
     /** @use HasFactory<OrganisationFactory> */
     use HasFactory, HasUlids;
+
+    /**
+     * @var array<string, mixed>
+     */
+    protected $attributes = ['decor_noel' => 'auto', 'decor_nouvel_an' => 'auto', 'niveau' => 'basique', 'dans_annuaire' => true];
 
     /**
      * Sous-domaines réservés à la plateforme.
@@ -49,6 +56,10 @@ class Organisation extends Model implements HasName
 
     protected static function booted(): void
     {
+        static::creating(function (Organisation $organisation): void {
+            $organisation->code_parrainage ??= Str::lower(Str::random(10));
+        });
+
         // Changement de forfait : les drapeaux Pennant de l'organisation se recalculent.
         static::saved(function (Organisation $organisation): void {
             if ($organisation->wasChanged('forfait_id')) {
@@ -111,6 +122,13 @@ class Organisation extends Model implements HasName
             'statut' => StatutOrganisation::class,
             'valide_at' => 'datetime',
             'suspendu_at' => 'datetime',
+            'niveau' => NiveauOrganisation::class,
+            'dans_annuaire' => 'boolean',
+            'domaine_active_at' => 'datetime',
+            'acces_refuse_at' => 'datetime',
+            'verification_demandee_at' => 'datetime',
+            'verifie_at' => 'datetime',
+            'demarrage_masque_at' => 'datetime',
         ];
     }
 
@@ -133,6 +151,26 @@ class Organisation extends Model implements HasName
         return $this->hasMany(Tournoi::class);
     }
 
+    /**
+     * Organisation qui l'a parrainée.
+     *
+     * @return BelongsTo<Organisation, $this>
+     */
+    public function parraineePar(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'parrainee_par_id');
+    }
+
+    /**
+     * Organisations qu'elle a parrainées.
+     *
+     * @return HasMany<Organisation, $this>
+     */
+    public function filleules(): HasMany
+    {
+        return $this->hasMany(self::class, 'parrainee_par_id');
+    }
+
     public function ajouterMembre(User $user, RoleOrganisation $role): void
     {
         $this->membres()->syncWithoutDetaching([$user->getKey() => ['role' => $role->value]]);
@@ -147,6 +185,11 @@ class Organisation extends Model implements HasName
             ->first();
 
         return $membre?->role;
+    }
+
+    public function estVerifiee(): bool
+    {
+        return $this->niveau === NiveauOrganisation::Verifie;
     }
 
     public function getFilamentName(): string

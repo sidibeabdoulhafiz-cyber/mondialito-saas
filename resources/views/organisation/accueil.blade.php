@@ -34,5 +34,13 @@
     @empty
         <p>Aucun tournoi pour le moment.</p>
     @endforelse
+    @if ($circuits->isNotEmpty())
+        <h2>Circuits</h2>
+        <ul>
+            @foreach ($circuits as $circuit)
+                <li><a href="/circuits/{{ $circuit->slug }}">{{ $circuit->nom }}</a></li>
+            @endforeach
+        </ul>
+    @endif
     @include('organisation.partials.annonces')
 @endsection

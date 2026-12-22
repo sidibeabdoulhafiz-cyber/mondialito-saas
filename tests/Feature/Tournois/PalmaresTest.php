@@ -64,7 +64,7 @@ test('seules les distinctions validées par l\'organisation paraissent sur l\'es
     Livewire::test(ManageDistinctions::class)->callAction('proposer', data: ['tournoi' => $this->tournoi->id]);
 
     $url = 'http://toumodi.'.config('app.domaine').'/tournois/'.$this->tournoi->slug;
-    $this->get($url)->assertOk()->assertDontSee('Palmarès');
+    $this->get($url)->assertOk()->assertDontSee('<h2>Palmarès</h2>', false);
 
     $champion = dansOrganisation($this->organisation, fn () => Distinction::query()->firstWhere('type', 'champion'));
     Livewire::test(ManageDistinctions::class)->callTableAction('valider', $champion);

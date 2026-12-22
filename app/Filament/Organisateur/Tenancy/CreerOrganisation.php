@@ -6,6 +6,9 @@ use App\Enums\RoleOrganisation;
 use App\Enums\StatutOrganisation;
 use App\Models\Forfait;
 use App\Models\Organisation;
+use App\Support\Organisations\DemandeAcces;
+use App\Support\Organisations\Parrainage;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Pages\Tenancy\RegisterTenant;
 use Filament\Schemas\Components\Utilities\Get;
@@ -59,6 +62,17 @@ class CreerOrganisation extends RegisterTenant
                     ->label('Téléphone')
                     ->tel()
                     ->maxLength(30),
+                TextInput::make('ville')
+                    ->label('Ville')
+                    ->required()
+                    ->maxLength(80),
+                Textarea::make('presentation')
+                    ->label('Présentez votre organisation et vos tournois')
+                    ->helperText('La plateforme lit cette présentation avant d’ouvrir vos pages au public.')
+                    ->required()
+                    ->minLength(20)
+                    ->maxLength(1000)
+                    ->rows(4),
             ]);
     }
 
@@ -67,7 +81,7 @@ class CreerOrganisation extends RegisterTenant
      */
     protected function handleRegistration(array $data): Model
     {
-        return DB::transaction(function () use ($data): Organisation {
+        $organisation = DB::transaction(function () use ($data): Organisation {
             $organisation = Organisation::create([
                 ...$data,
                 'statut' => StatutOrganisation::EnAttente,
@@ -80,5 +94,10 @@ class CreerOrganisation extends RegisterTenant
 
             return $organisation;
         });
+
+        Parrainage::rattacher($organisation, auth()->user(), request()->cookie(Parrainage::COOKIE));
+        DemandeAcces::annoncer($organisation);
+
+        return $organisation;
     }
 }

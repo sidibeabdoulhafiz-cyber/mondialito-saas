@@ -3,6 +3,7 @@
 namespace App\Filament\Organisateur\Resources\Rencontres\Pages;
 
 use App\Enums\StatutRencontre;
+use App\Filament\Organisateur\Concerns\ProposeAnnonce;
 use App\Filament\Organisateur\Resources\Rencontres\RencontreResource;
 use App\Models\Rencontre;
 use App\Models\Tournoi;
@@ -16,6 +17,8 @@ use Filament\Support\Icons\Heroicon;
 
 class ListRencontres extends ListRecords
 {
+    use ProposeAnnonce;
+
     protected static string $resource = RencontreResource::class;
 
     protected function getHeaderActions(): array

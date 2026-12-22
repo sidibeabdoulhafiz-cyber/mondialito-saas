@@ -183,6 +183,7 @@ class Equipe extends Model
         }
 
         $this->save();
+        JournalAction::noter((int) $this->organisation_id, 'equipe', $this->nom.' : '.mb_strtolower($nouveau->getLabel()).($motif ? ' ('.$motif.')' : ''));
     }
 
     public function aDesMatchs(): bool

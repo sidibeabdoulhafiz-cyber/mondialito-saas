@@ -5,12 +5,14 @@ namespace App\Http\Controllers;
 use App\Enums\Fonction;
 use App\Enums\FormatTournoi;
 use App\Enums\StatutEquipe;
+use App\Enums\StatutRencontre;
 use App\Enums\StatutTournoi;
 use App\Filament\Equipe\Pages\MonEspace;
 use App\Filament\Equipe\Pages\Votes as PageVotes;
 use App\Filament\Organisateur\Resources\PagesLegales\PageLegaleResource;
 use App\Models\Actualite;
 use App\Models\Annonce;
+use App\Models\Circuit;
 use App\Models\Club;
 use App\Models\Distinction;
 use App\Models\Entraineur;
@@ -28,12 +30,15 @@ use App\Support\OrganisationCourante;
 use App\Support\QrPng;
 use App\Support\Tournois\Barrages;
 use App\Support\Tournois\Classement;
+use App\Support\Tournois\ClassementCircuit;
 use App\Support\Tournois\FeuilleDeMatch;
+use App\Support\Tournois\Palmares;
 use App\Support\Tournois\ParcoursPrevu;
 use App\Support\Tournois\PhaseFinale;
 use App\Support\Tournois\Regles;
 use App\Support\Tournois\SchemaTournoi;
 use App\Support\Visuels\AfficheCalendrier;
+use App\Support\Visuels\ResumeMatch;
 use App\Support\Visuels\VisuelPartage;
 use App\Support\Votes\Votes;
 use Illuminate\Contracts\View\View;
@@ -63,8 +68,49 @@ class EspacePublicController extends Controller
             'annonces' => $this->annonces($organisationCourante, 'accueil', null),
             'organisation' => $organisationCourante->get(),
             'tournois' => $tournois,
+            'circuits' => $organisationCourante->get()->aLaFonction(Fonction::GrandsOrganisateurs) ? Circuit::query()->publies()->orderBy('nom')->get() : collect(),
             'actualites' => $organisationCourante->get()->aLaFonction(Fonction::PagePublique)
                 ? Actualite::query()->publiees()->orderByDesc('a_la_une')->latest('published_at')->limit(3)->get() : collect(),
+        ]);
+    }
+
+    /**
+     * Historique (repris de Mondialito Sports) : les éditions terminées, leur champion, leur meilleur buteur et leurs
+     * chiffres.
+     */
+    public function historique(OrganisationCourante $organisationCourante): View
+    {
+        abort_unless($organisationCourante->get()->aLaFonction(Fonction::Palmares), 404);
+        $tournois = Tournoi::query()->where('statut', StatutTournoi::Termine)
+            ->with(['distinctions' => fn ($query) => $query->validees()->with(['equipe', 'joueur'])])->orderByDesc('date_debut')->get();
+
+        return view('organisation.historique', [
+            'organisation' => $organisationCourante->get(),
+            'tournois' => $tournois,
+            'chiffres' => $tournois->mapWithKeys(fn (Tournoi $tournoi): array => [$tournoi->id => Palmares::chiffres($tournoi)]),
+        ]);
+    }
+
+    /**
+     * Palmarès (repris de Mondialito Sports) : titres et distinctions validés, par édition, et équipes les plus
+     * titrées ; ?q= pour chercher une équipe, un joueur ou un tournoi.
+     */
+    public function palmares(OrganisationCourante $organisationCourante, Request $request): View
+    {
+        abort_unless($organisationCourante->get()->aLaFonction(Fonction::Palmares), 404);
+        $recherche = mb_strtolower(trim($request->string('q')->limit(80, '')->toString()));
+        $distinctions = Distinction::query()->validees()->whereHas('tournoi', fn ($query) => $query->where('statut', StatutTournoi::Termine))
+            ->with(['tournoi', 'equipe', 'joueur'])->get()
+            ->filter(fn (Distinction $distinction): bool => $recherche === '' || str_contains(mb_strtolower($distinction->equipe?->nom.' '.$distinction->joueur?->prenom.' '.$distinction->joueur?->nom.' '.$distinction->tournoi?->nom), $recherche));
+
+        return view('organisation.palmares', [
+            'organisation' => $organisationCourante->get(),
+            'recherche' => $recherche,
+            'editions' => $distinctions->groupBy('tournoi_id')
+                ->map(fn ($groupe): array => ['tournoi' => $groupe->first()->tournoi, 'distinctions' => $groupe->sortBy('ordre')->values()])
+                ->sortByDesc(fn (array $edition) => $edition['tournoi']->date_debut)->values(),
+            'titrees' => $recherche === '' ? Palmares::equipesTitrees() : collect(),
+            'aucunHistorique' => ! Tournoi::query()->where('statut', StatutTournoi::Termine)->exists(),
         ]);
     }
 
@@ -127,6 +173,49 @@ class EspacePublicController extends Controller
             'palmares' => ! $organisationCourante->get()->aLaFonction(Fonction::Palmares) ? collect() : Distinction::query()->validees()->where('tournoi_id', $tournoi->id)->with(['equipe', 'joueur'])->orderBy('ordre')->get(),
             'rencontres' => $tournoi->rencontres()->dePoule()->with(['equipeDomicile', 'equipeExterieur', 'poule'])
                 ->orderBy('journee')->orderBy('numero')->get()->groupBy('journee'),
+        ]);
+    }
+
+    /**
+     * Classement général d'un circuit de tournois.
+     */
+    public function circuit(OrganisationCourante $organisationCourante, Circuit $circuit): View
+    {
+        $organisation = $organisationCourante->get();
+        abort_unless($circuit->est_publie && $organisation->aLaFonction(Fonction::GrandsOrganisateurs), 404);
+
+        return view('organisation.circuit', [
+            'organisation' => $organisation,
+            'circuit' => $circuit,
+            'tournois' => $circuit->tournois()->publics()->get(),
+            'classement' => ClassementCircuit::de($circuit),
+        ]);
+    }
+
+    /**
+     * Mode TV (cahier des charges, forfait des grands organisateurs) : écran géant ou télévision au bord du terrain.
+     * Les écrans défilent seuls et les scores arrivent en direct.
+     */
+    public function tv(OrganisationCourante $organisationCourante, Tournoi $tournoi): View
+    {
+        $organisation = $organisationCourante->get();
+        abort_unless($tournoi->statut->estPublic() && $organisation->aLaFonction(Fonction::GrandsOrganisateurs), 404);
+        $matchs = $tournoi->rencontres()->publies()->with(['equipeDomicile', 'equipeExterieur', 'poule', 'tournoi'])->get();
+
+        return view('organisation.tv', [
+            'organisation' => $organisation,
+            'tournoi' => $tournoi,
+            'enDirect' => $tournoi->statut === StatutTournoi::EnCours,
+            'listes' => array_filter([
+                'En direct' => $matchs->where('statut', StatutRencontre::EnCours)->values(),
+                'Prochains matchs' => $matchs->where('statut', StatutRencontre::Planifie)->filter(fn (Rencontre $match): bool => $match->date_heure?->isAfter(now()->subHours(2)) ?? false)
+                    ->sortBy('date_heure')->take(6)->values(),
+                'Derniers résultats' => $matchs->where('statut', StatutRencontre::Termine)->sortByDesc('date_heure')->take(6)->values(),
+            ], fn ($liste): bool => $liste->isNotEmpty()),
+            'classements' => $tournoi->rencontres()->dePoule()->exists()
+                ? $tournoi->poules()->get()->mapWithKeys(fn (Poule $poule): array => [$poule->nom => Classement::dePoule($poule)]) : collect(),
+            'buteurs' => FeuilleDeMatch::meilleursButeurs($tournoi, 5),
+            'annonces' => $this->annonces($organisationCourante, 'tournoi', $tournoi),
         ]);
     }
 
@@ -226,6 +315,20 @@ class EspacePublicController extends Controller
         return request()->boolean('telecharger')
             ? response()->download($chemin, Str::slug($rencontre->affiche()).'-'.$format.'.jpg', $entetes)
             : response()->file($chemin, $entetes);
+    }
+
+    /**
+     * Résumé du match en PDF (repris de Mondialito Sports) : score, buteurs, cartons, terrain, arbitre ; ?telecharger=1.
+     */
+    public function resumeMatch(OrganisationCourante $organisationCourante, Rencontre $rencontre): Response
+    {
+        abort_unless($rencontre->est_publie && $organisationCourante->get()->aLaFonction(Fonction::PartageWhatsapp)
+            && $rencontre->tournoi?->statut->estPublic() && $rencontre->statut === StatutRencontre::Termine, 404);
+        $pdf = ResumeMatch::pdf($rencontre);
+        abort_unless($pdf !== null, 503, 'La création du PDF est indisponible sur ce serveur (extension GD).');
+
+        return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Cache-Control' => 'public, max-age=600',
+            'Content-Disposition' => (request()->boolean('telecharger') ? 'attachment' : 'inline').'; filename="resume-'.Str::slug($rencontre->affiche()).'.pdf"']);
     }
 
     /**

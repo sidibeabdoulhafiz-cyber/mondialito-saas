@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\AjouterEnTetesDeSecurite;
 use App\Http\Middleware\ResoudreOrganisationParSousDomaine;
+use App\Http\Middleware\ServirLeDomainePropre;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -17,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(AjouterEnTetesDeSecurite::class);
+        $middleware->append(ServirLeDomainePropre::class);
 
         // Le service worker renouvelle un abonnement aux alertes sans page ouverte, donc sans jeton.
         $middleware->validateCsrfTokens(except: ['alertes/renouveler']);

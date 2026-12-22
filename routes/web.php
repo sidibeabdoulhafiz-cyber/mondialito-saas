@@ -1,8 +1,11 @@
 <?php
 
 use App\Http\Controllers\AbonnementPushController;
+use App\Http\Controllers\AnnuaireController;
 use App\Http\Controllers\EspacePublicController;
 use App\Http\Controllers\FeuilleDeMatchPdfController;
+use App\Http\Controllers\ParrainageController;
+use App\Http\Middleware\ExigerDoubleAuthentification;
 use App\Http\Middleware\ResoudreOrganisationParSousDomaine;
 use Illuminate\Support\Facades\Route;
 
@@ -17,6 +20,10 @@ Route::domain('{organisation}.'.config('app.domaine'))
         Route::get('/', [EspacePublicController::class, 'accueil'])->name('accueil');
         Route::get('/tournois/{tournoi:slug}', [EspacePublicController::class, 'tournoi'])->name('tournoi');
         Route::get('/tournois/{tournoi:slug}/comment-se-joue', [EspacePublicController::class, 'commentSeJoue'])->name('tournoi.comment-se-joue');
+        Route::get('/historique', [EspacePublicController::class, 'historique'])->name('historique');
+        Route::get('/palmares', [EspacePublicController::class, 'palmares'])->name('palmares');
+        Route::get('/tournois/{tournoi:slug}/tv', [EspacePublicController::class, 'tv'])->name('tournoi.tv');
+        Route::get('/circuits/{circuit:slug}', [EspacePublicController::class, 'circuit'])->name('circuit');
         Route::get('/actualites', [EspacePublicController::class, 'actualites'])->name('actualites');
         Route::get('/actualites/{actualite:slug}', [EspacePublicController::class, 'actualite'])->name('actualite');
         Route::middleware('throttle:30,1')->group(function (): void {
@@ -25,6 +32,8 @@ Route::domain('{organisation}.'.config('app.domaine'))
         });
         Route::get('/visuels/actualite/{actualite:slug}/{format}.jpg', [EspacePublicController::class, 'visuelActualite'])->whereIn('format', ['lien', 'affiche'])
             ->middleware('throttle:60,1')->name('visuel.actualite');
+        Route::get('/visuels/match/{rencontre}/resume.pdf', [EspacePublicController::class, 'resumeMatch'])
+            ->middleware('throttle:30,1')->name('visuel.resume');
         Route::get('/visuels/match/{rencontre}/{format}.jpg', [EspacePublicController::class, 'visuelMatch'])->whereIn('format', ['lien', 'affiche'])
             ->middleware('throttle:60,1')->name('visuel.match');
         Route::middleware('throttle:20,1')->prefix('/alertes')->controller(AbonnementPushController::class)->group(function (): void {
@@ -50,19 +59,21 @@ Route::domain('{organisation}.'.config('app.domaine'))
     });
 
 // Liste des équipes inscrites d'un tournoi (PDF), pour l'organisation.
-Route::middleware('throttle:20,1')->get('/organisateur/{organisation:slug}/tournois/{tournoi}/equipes-inscrites.pdf', [FeuilleDeMatchPdfController::class, 'equipes'])
+Route::middleware(['throttle:20,1', ExigerDoubleAuthentification::class])->get('/organisateur/{organisation:slug}/tournois/{tournoi}/equipes-inscrites.pdf', [FeuilleDeMatchPdfController::class, 'equipes'])
     ->name('tournoi.equipes.pdf');
 
 // Pièce jointe d'une réponse au formulaire de contact, pour le staff de l'organisation.
-Route::middleware('throttle:30,1')->get('/organisateur/{organisation:slug}/contact/piece/{historique}', [FeuilleDeMatchPdfController::class, 'pieceContact'])
+Route::middleware(['throttle:30,1', ExigerDoubleAuthentification::class])->get('/organisateur/{organisation:slug}/contact/piece/{historique}', [FeuilleDeMatchPdfController::class, 'pieceContact'])
     ->whereNumber('historique')->name('contact.piece');
 
 // Documents imprimables d'un match (PDF), pour l'organisation.
-Route::middleware('throttle:20,1')->prefix('/organisateur/{organisation:slug}/matchs/{rencontre}')->group(function (): void {
+Route::middleware(['throttle:20,1', ExigerDoubleAuthentification::class])->prefix('/organisateur/{organisation:slug}/matchs/{rencontre}')->group(function (): void {
     Route::get('/feuille.pdf', [FeuilleDeMatchPdfController::class, 'feuille'])->name('rencontre.feuille.pdf');
     Route::get('/fiche-a-cocher.pdf', [FeuilleDeMatchPdfController::class, 'fiche'])->name('rencontre.fiche.pdf');
 });
 
-Route::get('/', function () {
-    return view('welcome');
-});
+// Accueil de la plateforme : annuaire des tournois. Seulement sur le domaine principal.
+Route::domain(config('app.domaine'))->middleware('throttle:60,1')->get('/', AnnuaireController::class)->name('annuaire');
+
+// Lien de parrainage d'un organisateur.
+Route::domain(config('app.domaine'))->middleware('throttle:30,1')->get('/parrainage/{code}', ParrainageController::class)->where('code', '[a-z0-9]{6,12}')->name('parrainage');

@@ -11,6 +11,7 @@ use App\Filament\Organisateur\Resources\Rencontres\Pages\ListRencontres;
 use App\Filament\Organisateur\Resources\Rencontres\Pages\VerifierLaFiche;
 use App\Models\Arbitre;
 use App\Models\Rencontre;
+use App\Support\Tournois\AnnonceChangement;
 use App\Support\Tournois\FeuilleDeMatch;
 use App\Support\Tournois\Notifications;
 use App\Support\Tournois\Programmation;
@@ -125,7 +126,8 @@ class RencontreResource extends Resource
                     static::action('reporter', 'Reporter', Heroicon::OutlinedClock)
                         ->visible(fn (Rencontre $record): bool => static::peutGerer($record) && in_array($record->statut, [StatutRencontre::Planifie, StatutRencontre::Reporte], true))
                         ->schema([TextInput::make('motif')->label('Motif (affiché)')->maxLength(200)])
-                        ->action(fn (Rencontre $record, array $data) => static::appliquer(fn () => Resultats::reporter($record, $data['motif'] ?? null), 'Match reporté.')),
+                        ->action(fn (Rencontre $record, array $data, $livewire) => static::appliquerEtAnnoncer($record, $livewire,
+                            fn () => Resultats::reporter($record, $data['motif'] ?? null), 'Match reporté.')),
                     static::action('remettreAVenir', 'Remettre à venir (effacer le score)', Heroicon::OutlinedArrowUturnLeft)
                         ->visible(fn (Rencontre $record): bool => static::peutGerer($record) && ($record->statut->aCommence() || $record->statut === StatutRencontre::Annule))
                         ->requiresConfirmation()
@@ -232,7 +234,7 @@ class RencontreResource extends Resource
                 Select::make('arbitre_id')->label('Arbitre')->searchable()->placeholder('Pas encore désigné')
                     ->options(fn (): array => Arbitre::query()->actifs()->orderBy('nom')->get()->mapWithKeys(fn (Arbitre $arbitre): array => [$arbitre->id => $arbitre->nomComplet()])->all()),
             ])
-            ->action(fn (Rencontre $record, array $data) => static::appliquer(
+            ->action(fn (Rencontre $record, array $data, $livewire) => static::appliquerEtAnnoncer($record, $livewire,
                 fn () => Resultats::programmer($record, $data['date_heure'], $data['terrain'] ?? null, filled($data['arbitre_id'] ?? null) ? (int) $data['arbitre_id'] : null),
                 'Match programmé.',
             ));
@@ -349,6 +351,7 @@ class RencontreResource extends Resource
                     .'<div style="display:flex;flex-wrap:wrap;gap:.5rem">'
                     .'<a href="'.e($affiche).'?telecharger=1" style="border-radius:9999px;padding:.5rem 1rem;font-weight:600;font-size:.875rem;background:#111827;color:#fff">Télécharger l’affiche</a>'
                     .'<a href="https://wa.me/?text='.rawurlencode($texte).'" target="_blank" rel="noopener" style="border-radius:9999px;padding:.5rem 1rem;font-weight:600;font-size:.875rem;background:#25D366;color:#fff">WhatsApp</a>'
+                    .($record->statut === StatutRencontre::Termine ? '<a href="'.e(route('organisation.visuel.resume', ['organisation' => $organisation->slug, 'rencontre' => $record->ulid])).'" target="_blank" rel="noopener" style="border-radius:9999px;padding:.5rem 1rem;font-weight:600;font-size:.875rem;background:#e5e7eb;color:#111827">Résumé PDF</a>' : '')
                     .'</div>'
                 ))];
             })
@@ -377,6 +380,21 @@ class RencontreResource extends Resource
     /**
      * Applique une règle ; son refus s'affiche, et une fenêtre de saisie reste ouverte pour corriger.
      */
+    /**
+     * Applique le changement d'un match puis, si la date ou le terrain a changé, propose une annonce au public
+     * (repris de Mondialito Sports : ProposeAnnonce).
+     */
+    private static function appliquerEtAnnoncer(Rencontre $rencontre, mixed $livewire, callable $traitement, string $succes): void
+    {
+        $avant = AnnonceChangement::avant($rencontre);
+        static::appliquer($traitement, $succes);
+
+        // Rien d'enregistré (règle enfreinte) : la base n'a pas changé, aucune annonce n'est proposée.
+        if (method_exists($livewire, 'proposerAnnonce')) {
+            $livewire->proposerAnnonce($rencontre, $avant, apresUneAction: true);
+        }
+    }
+
     private static function appliquer(callable $traitement, ?string $succes, ?Action $fenetre = null): void
     {
         try {

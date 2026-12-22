@@ -6,6 +6,7 @@ use App\Filament\Equipe\Pages\MonEspace;
 use App\Http\Middleware\AppliquerLaCharte;
 use App\Http\Middleware\DefinirOrganisationCouranteFilament;
 use App\Models\Organisation;
+use App\Support\Comptes\DoubleAuthentification;
 use App\Support\Marque;
 use Filament\Facades\Filament;
 use Filament\Http\Middleware\Authenticate;
@@ -34,6 +35,8 @@ class EquipePanelProvider extends PanelProvider
             // Seulement sur le domaine principal : jamais sous l'adresse d'une organisation.
             ->domain(config('app.domaine'))
             ->login()
+            // Facultative ici, mais le code est demandé à qui l'a activée : sinon cet espace la contournerait.
+            ->multiFactorAuthentication(DoubleAuthentification::application())
             ->registration()
             ->emailVerification()
             ->tenant(Organisation::class, slugAttribute: 'slug')

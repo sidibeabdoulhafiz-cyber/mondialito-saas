@@ -43,7 +43,23 @@ class Rencontre extends Model
         static::saved(function (Rencontre $rencontre): void {
             RencontreMiseAJour::siNecessaire($rencontre);
             AlertesPush::rencontre($rencontre);
+            $rencontre->journaliserUnResultatModifie();
         });
+    }
+
+    /**
+     * Un match déjà terminé dont le résultat change laisse une trace dans le journal de l'organisation.
+     */
+    private function journaliserUnResultatModifie(): void
+    {
+        if ($this->wasRecentlyCreated || $this->getRawOriginal('statut') !== StatutRencontre::Termine->value
+            || ! $this->wasChanged(['score_domicile', 'score_exterieur', 'tab_domicile', 'tab_exterieur', 'vainqueur_designe_id', 'forfait', 'statut'])) {
+            return;
+        }
+
+        $avant = $this->getRawOriginal('score_domicile').' - '.$this->getRawOriginal('score_exterieur');
+        JournalAction::noter((int) $this->organisation_id, 'resultat', 'Match '.$this->numero.' ('.$this->affiche().') : '.$avant.' devient '.($this->score() ?? 'sans score')
+            .($this->wasChanged('statut') ? ', '.mb_strtolower($this->statut->getLabel()) : ''));
     }
 
     public function getRouteKeyName(): string

@@ -1,0 +1,78 @@
+/* Décors de fête (accueil seulement). Noël : rouge, vert et or traditionnels, avec la couleur de l'organisation.
+   Tout est décoratif : pointer-events désactivé, animations en transform/opacity, coupées si le visiteur préfère moins de mouvement. */
+:root { --fete-sombre: color-mix(in srgb, var(--couleur-principale) 45%, #000); --fete-nuit: color-mix(in srgb, var(--couleur-principale) 22%, #000); }
+.fete-bande { position: relative; height: 104px; overflow: hidden; background: linear-gradient(var(--fete-nuit), var(--fete-sombre)); color: #fff; pointer-events: none; }
+.fete-etoiles { position: absolute; inset: 0; background:
+    radial-gradient(circle, #fff 1px, transparent 1.6px) 0 0 / 74px 46px,
+    radial-gradient(circle, #f5b82e 1px, transparent 1.6px) 31px 17px / 118px 62px; opacity: .5; animation: fete-scintille 3.6s ease-in-out infinite alternate; }
+.fete-mot { position: absolute; inset: 0; margin: 0; display: grid; place-content: center; grid-auto-flow: column; gap: .3em; font: 700 clamp(1.05rem, 3.4vw, 1.5rem)/1.1 'Barlow', sans-serif; letter-spacing: -.02em; text-align: center; }
+.fete-mot b { color: #f5b82e; }
+
+/* ---------- Noël ---------- */
+.fete-ciel { position: relative; z-index: 31; height: 0; pointer-events: none; }
+.fete-guirlande { position: absolute; top: -4px; left: 0; right: 0; height: 50px; background: url('/images/fetes/guirlande.svg') 50% 0 repeat-x; filter: drop-shadow(0 3px 3px rgba(0,6,61,.25)); }
+.fete-guirlande::after { content: ''; position: absolute; inset: 0; background: url('/images/fetes/lueurs.svg') 50% 0 repeat-x; animation: fete-scintille 1.5s ease-in-out infinite alternate; }
+/* Le traîneau traverse tout l'écran, disparaît quelques secondes, puis revient. */
+.fete-attelage { position: absolute; z-index: 1; left: 0; top: 22px; max-width: none; width: 448px; height: 120px; overflow: visible; filter: drop-shadow(0 8px 8px rgba(0,6,61,.28)); transform: translateX(-480px); animation: fete-defile 28s linear infinite; }
+.patte { transform-box: fill-box; transform-origin: 50% 0; animation: fete-trot .42s ease-in-out infinite alternate; }
+.patte.p2 { animation-direction: alternate-reverse; }
+.fete-compte { position: absolute; top: 62px; right: max(28px, calc(50% - 590px)); margin: 0; display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 99px; background: #14532d; color: #fff; font: 600 14px/1.2 'Barlow', sans-serif; font-variant-numeric: tabular-nums; box-shadow: 0 6px 16px rgba(0,6,61,.25); }
+
+/* Place pour le passage du traîneau : il ne cache pas le titre. */
+
+/* Neige et cadeaux : au-dessus du contenu, sous l'en-tête et les menus, jamais cliquables. */
+.fete-chute { position: fixed; inset: 0; z-index: 30; overflow: hidden; pointer-events: none; }
+.fete-chute i { position: absolute; top: -30px; width: var(--t); height: var(--t); border-radius: 50%; color: #a9c6e0; animation: fete-tombe var(--d) linear var(--r) infinite; }
+.fete-chute-noel i:not(:has(svg)) { background: #bcd4ea; }
+.fete-chute i svg { display: block; width: 100%; height: 100%; }
+.fete-etoile { position: absolute; animation: fete-scintille 1.9s ease-in-out infinite alternate; }
+.fete-parachute { position: absolute; top: -110px; width: 46px; height: 70px; animation: fete-parachute 34s linear infinite backwards; }
+.fete-chute-nouvel-an i { border-radius: 2px; height: calc(var(--t) * 1.7); background: #f5b82e; opacity: .75; }
+.fete-chute-nouvel-an i:nth-child(3n) { background: var(--fete-sombre); }
+.fete-chute-nouvel-an i:nth-child(3n + 1) { background: #f5b82e; }
+
+/* Scène au-dessus du pied de page : dans le flux, elle ne recouvre rien. */
+.fete-scene { position: relative; height: 170px; overflow: hidden; display: flex; align-items: flex-end; gap: 26px; padding: 0 max(24px, calc(50% - 600px)) 12px; pointer-events: none; }
+.fete-scene > svg { position: relative; z-index: 1; flex: none; }
+.fete-bonhomme { margin-left: auto; }
+.fete-sol { position: absolute; left: -5%; right: -5%; bottom: -34px; height: 66px; border-radius: 50% 50% 0 0 / 60% 60% 0 0; background: #fff; box-shadow: 0 -6px 18px rgba(0,10,103,.08); }
+.fete-lampe { animation: fete-scintille 1.3s ease-in-out infinite alternate; }
+
+
+@media (max-width: 1400px) { .fete-parachute { display: none; } }
+@media (max-width: 700px) {
+    .fete-bande { height: 84px; }
+    .fete-chute i:nth-of-type(n + 12) { display: none; }
+    .fete-attelage { width: 300px; height: 80px; top: 24px; }
+    .fete-guirlande { background-size: 105px 35px; }
+    .fete-guirlande::after { background-size: 105px 35px; }
+    .fete-compte { top: 40px; right: 24px; font-size: 12.5px; padding: 5px 11px; }
+    .fete-scene { height: 120px; gap: 6px; padding: 0 12px 10px; }
+    .fete-car { width: 158px; height: 83px; } .fete-sapin { width: 58px; height: 81px; } .fete-bonhomme { width: 112px; height: 86px; }
+}
+
+/* Petites gerbes de la bande du Nouvel An */
+.fete-gerbe { position: absolute; width: 74px; height: 74px; border-radius: 50%; background: repeating-conic-gradient(#f5b82e 0 4deg, transparent 4deg 30deg); -webkit-mask: radial-gradient(circle, transparent 34%, #000 36% 66%, transparent 68%); mask: radial-gradient(circle, transparent 34%, #000 36% 66%, transparent 68%); animation: fete-eclat 4.2s ease-out infinite; }
+.g1 { left: 9%; top: 10px; } .g2 { right: 10%; top: 18px; animation-delay: 1.4s; } .g3 { left: 27%; top: 32px; animation-delay: 2.6s; }
+
+/* Écran d'ouverture du Nouvel An */
+.fete-ouverture { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 24px; overflow: auto; cursor: pointer; color: #fff; background: radial-gradient(ellipse at 50% 40%, var(--fete-sombre), var(--fete-nuit) 72%); transition: opacity .4s ease; }
+.fete-ouverture[hidden] { display: none; }
+.fete-ouverture.fermee { opacity: 0; pointer-events: none; }
+.fete-carte { position: relative; text-align: center; max-width: 560px; display: grid; justify-items: center; }
+.fete-annee { font: 800 clamp(6rem, 27vw, 13rem)/.95 'Barlow', sans-serif; letter-spacing: -.06em; margin: 22px 0 14px; color: #f5b82e; }
+.fete-carte h2 { font-size: clamp(1.5rem, 5vw, 2.2rem); color: #fff; }
+.fete-carte p:not(.fete-annee) { color: #c9d8ea; margin: 0 0 26px; max-width: 42ch; }
+.fete-feu { position: absolute; width: clamp(110px, 22vw, 220px); margin: calc(clamp(110px, 22vw, 220px) / -2); animation: fete-eclat 3.4s ease-out infinite backwards; }
+
+@keyframes fete-defile { 0% { transform: translateX(-480px); } 66%, 100% { transform: translateX(calc(100vw + 40px)); } }
+@keyframes fete-parachute { 0% { transform: translate(0, 0) rotate(-6deg); } 15% { transform: translate(16px, 20vh) rotate(6deg); } 30% { transform: translate(-6px, 42vh) rotate(-6deg); } 45% { transform: translate(14px, 64vh) rotate(6deg); } 70%, 100% { transform: translate(0, calc(100vh + 130px)) rotate(-4deg); } }
+@keyframes fete-trot { from { transform: rotate(-13deg); } to { transform: rotate(13deg); } }
+@keyframes fete-tombe { from { transform: translate3d(0, 0, 0) rotate(0); } to { transform: translate3d(var(--x), 104vh, 0) rotate(300deg); } }
+@keyframes fete-scintille { from { opacity: .35; } to { opacity: 1; } }
+@keyframes fete-eclat { 0% { transform: scale(.1); opacity: 0; } 25% { opacity: 1; } 70%, 100% { transform: scale(1.1); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .fete-chute, .fete-attelage { display: none; } }
+
+.fete-bouton { display: inline-flex; min-height: 48px; align-items: center; padding: 0 28px; border-radius: 999px; background: #f5b82e; color: var(--fete-sombre); font: 700 1rem/1 'Barlow', sans-serif; cursor: pointer; }
+.fete-carte img { height: 68px; width: auto; }
+@media print { .noprint { display: none !important; } }

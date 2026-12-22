@@ -5,6 +5,7 @@ namespace App\Support\Organisations;
 use App\Enums\RoleOrganisation;
 use App\Enums\StatutOrganisation;
 use App\Models\Forfait;
+use App\Models\JournalAction;
 use App\Models\Organisation;
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
@@ -20,7 +21,9 @@ final class Moderation
         self::verifier($par);
         self::exiger($organisation, StatutOrganisation::EnAttente, 'Seule une organisation en attente se valide.');
 
-        $organisation->forceFill(['statut' => StatutOrganisation::Active, 'valide_at' => now()])->save();
+        $organisation->forceFill(['statut' => StatutOrganisation::Active, 'valide_at' => now(), 'acces_refuse_at' => null, 'acces_reponse' => null])->save();
+        JournalAction::noter($organisation, 'organisation', 'Accès validé par la plateforme');
+        DemandeAcces::prevenirLOrganisateur($organisation, 'Votre accès organisateur est ouvert', ['« '.$organisation->nom.' » est validée : vos pages publiques sont en ligne.']);
     }
 
     public static function suspendre(Organisation $organisation, User $par, string $motif): void
@@ -29,6 +32,7 @@ final class Moderation
         self::exiger($organisation, StatutOrganisation::Active, 'Seule une organisation active se suspend.');
 
         $organisation->forceFill(['statut' => StatutOrganisation::Suspendue, 'suspendu_at' => now(), 'motif_suspension' => trim($motif)])->save();
+        JournalAction::noter($organisation, 'organisation', 'Suspendue par la plateforme : '.trim($motif));
     }
 
     public static function reactiver(Organisation $organisation, User $par): void
@@ -37,6 +41,7 @@ final class Moderation
         self::exiger($organisation, StatutOrganisation::Suspendue, 'Seule une organisation suspendue se réactive.');
 
         $organisation->forceFill(['statut' => StatutOrganisation::Active, 'suspendu_at' => null, 'motif_suspension' => null])->save();
+        JournalAction::noter($organisation, 'organisation', 'Réactivée par la plateforme');
     }
 
     /**
@@ -47,6 +52,7 @@ final class Moderation
         self::verifier($par);
 
         $organisation->forceFill(['forfait_id' => $forfait?->id])->save();
+        JournalAction::noter($organisation, 'organisation', 'Forfait : '.($forfait?->nom ?? 'aucun (pilote)'));
     }
 
     public static function proprietaire(Organisation $organisation): ?User

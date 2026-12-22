@@ -162,6 +162,16 @@ class Tournoi extends Model
     }
 
     /**
+     * Palmarès de l'édition.
+     *
+     * @return HasMany<Distinction, $this>
+     */
+    public function distinctions(): HasMany
+    {
+        return $this->hasMany(Distinction::class);
+    }
+
+    /**
      * @return HasMany<Poule, $this>
      */
     public function poules(): HasMany
@@ -392,6 +402,7 @@ class Tournoi extends Model
 
         $this->statut = $nouveau;
         $this->save();
+        JournalAction::noter((int) $this->organisation_id, 'tournoi', $this->nom.' : '.mb_strtolower($nouveau->getLabel()));
     }
 
     /**

@@ -94,6 +94,7 @@ class DemandePresidence extends Model
 
         DB::transaction(function () use ($par): void {
             $this->organisation->ajouterMembre($this->user, RoleOrganisation::PresidentEquipe);
+            JournalAction::noter((int) $this->organisation_id, 'role', 'Accepté comme président d’équipe', $this->user);
             $this->traiter(StatutDemandePresidence::Acceptee, $par, null);
         });
     }

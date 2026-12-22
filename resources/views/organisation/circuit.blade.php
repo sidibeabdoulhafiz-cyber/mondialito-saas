@@ -1,0 +1,36 @@
+@extends('organisation.layout')
+
+@section('titre', $circuit->nom)
+
+@section('contenu')
+    <h1>{{ $circuit->nom }}</h1>
+    @if ($circuit->description)<p>{{ $circuit->description }}</p>@endif
+
+    <h2>Classement général</h2>
+    @if ($classement->isEmpty())
+        <p>Le classement commencera à la fin du premier tournoi.</p>
+    @else
+        <table>
+            <thead><tr><th>#</th><th>Équipe</th><th>Points</th><th>Titres</th><th>Tournois</th></tr></thead>
+            <tbody>
+                @foreach ($classement as $ligne)
+                    <tr><td>{{ $ligne['rang'] }}</td><td>{{ $ligne['nom'] }}</td><td>{{ $ligne['points'] }}</td><td>{{ $ligne['titres'] }}</td><td>{{ $ligne['tournois'] }}</td></tr>
+                @endforeach
+            </tbody>
+        </table>
+    @endif
+
+    <h2>Tournois du circuit</h2>
+    <ul>
+        @foreach ($tournois as $tournoi)
+            <li><a href="/tournois/{{ $tournoi->slug }}">{{ $tournoi->nom }}</a> · {{ $tournoi->statut->getLabel() }}</li>
+        @endforeach
+    </ul>
+
+    <h2>Barème</h2>
+    <ul>
+        @foreach (\App\Models\Circuit::PLACES as $place => $libelle)
+            <li>{{ $libelle }} : {{ $circuit->bareme[$place] ?? 0 }} pt(s)</li>
+        @endforeach
+    </ul>
+@endsection

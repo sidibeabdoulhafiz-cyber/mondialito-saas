@@ -12,7 +12,7 @@ use App\Models\User;
 use Livewire\Livewire;
 
 beforeEach(function () {
-    $this->admin = User::factory()->create();
+    $this->admin = User::factory()->avecDoubleAuthentification()->create();
     $this->organisation = Organisation::factory()->avecMembre($this->admin, RoleOrganisation::Administrateur)->create();
     $this->tournoi = dansOrganisation($this->organisation, fn () => Tournoi::factory()->create([
         'statut' => StatutTournoi::Ouvert,

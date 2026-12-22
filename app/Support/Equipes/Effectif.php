@@ -5,6 +5,7 @@ namespace App\Support\Equipes;
 use App\Enums\RoleOrganisation;
 use App\Models\Equipe;
 use App\Models\Joueur;
+use App\Models\JournalAction;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -252,6 +253,8 @@ class Effectif
     public static function retirer(Joueur $joueur): string
     {
         return DB::transaction(function () use ($joueur): string {
+            JournalAction::noter((int) $joueur->organisation_id, 'joueur', $joueur->nomComplet().' ('.$joueur->equipe->nom.')'.($joueur->retrait_motif ? ' : '.$joueur->retrait_motif : ''));
+
             if ($joueur->aUnHistorique()) {
                 $joueur->forceFill([
                     'est_actif' => false,

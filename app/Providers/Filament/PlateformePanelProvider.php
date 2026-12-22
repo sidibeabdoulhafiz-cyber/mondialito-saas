@@ -2,6 +2,8 @@
 
 namespace App\Providers\Filament;
 
+use App\Http\Middleware\ExigerDoubleAuthentification;
+use App\Support\Comptes\DoubleAuthentification;
 use App\Support\Marque;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -29,6 +31,11 @@ class PlateformePanelProvider extends PanelProvider
             // Seulement sur le domaine principal : jamais sous l'adresse d'une organisation.
             ->domain(config('app.domaine'))
             ->login()
+            ->profile()
+            ->emailChangeVerification()
+            // Le middleware dit pour qui elle est obligatoire.
+            ->multiFactorAuthentication(DoubleAuthentification::application(), isRequired: true)
+            ->multiFactorAuthenticationRequiredMiddlewareName(ExigerDoubleAuthentification::class)
             ->brandName(Marque::nom())
             ->colors(['primary' => Marque::palette(Marque::couleur())])
             ->brandLogo(fn (): ?string => Marque::logo())

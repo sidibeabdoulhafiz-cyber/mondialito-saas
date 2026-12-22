@@ -11,7 +11,7 @@ use App\Models\User;
 use App\Support\Tournois\ListeEquipesPdf;
 
 beforeEach(function () {
-    $this->admin = User::factory()->create();
+    $this->admin = User::factory()->avecDoubleAuthentification()->create();
     $this->president = User::factory()->create();
     $this->organisation = Organisation::factory()->avecMembre($this->admin, RoleOrganisation::Administrateur)
         ->create(['statut' => StatutOrganisation::Active]);

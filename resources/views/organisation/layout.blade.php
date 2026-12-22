@@ -18,6 +18,7 @@
     <title>@yield('titre') · {{ $organisation->nom }}</title>
 </head>
 <body>
+    @php($fete = request()->routeIs('organisation.accueil') ? \App\Support\Fetes::enCours($organisation) : null)
     <header>
         <a href="/">
             @if ($logo = \App\Support\Marque::logoDe($organisation))
@@ -27,12 +28,18 @@
             @endif
         </a>
         <nav aria-label="Menu">
-            <a href="/">Tournois</a> · <a href="/actualites">Actualités</a>
+            <a href="/">Tournois</a> · <a href="/actualites">Actualités</a>@if ($organisation->aLaFonction(\App\Enums\Fonction::Palmares)) · <a href="/historique">Historique</a> · <a href="/palmares">Palmarès</a>@endif
         </nav>
     </header>
+    @if ($fete)
+        @include('organisation.partials.fetes.haut')
+    @endif
     <main>
         @yield('contenu')
     </main>
+    @if ($fete === 'noel')
+        @include('organisation.partials.fetes.scene')
+    @endif
     <footer>
         @if ($alertes)
             <section data-alertes aria-label="Alertes">
@@ -53,6 +60,9 @@
             <a href="/conditions-utilisation">Conditions d’utilisation</a> ·
             <a href="/cookies">Cookies</a>
         </nav>
+        @if ($organisation->estVerifiee())
+            <p><small>Organisateur vérifié</small></p>
+        @endif
         @if ($organisation->afficheLaMentionPlateforme())
             <p><small>Propulsé par {{ \App\Support\Marque::nom() }}</small></p>
         @endif

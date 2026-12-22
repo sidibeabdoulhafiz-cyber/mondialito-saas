@@ -6,7 +6,9 @@ use App\Filament\Organisateur\Tenancy\CreerOrganisation;
 use App\Filament\Organisateur\Tenancy\ProfilOrganisation;
 use App\Http\Middleware\AppliquerLaCharte;
 use App\Http\Middleware\DefinirOrganisationCouranteFilament;
+use App\Http\Middleware\ExigerDoubleAuthentification;
 use App\Models\Organisation;
+use App\Support\Comptes\DoubleAuthentification;
 use App\Support\Marque;
 use Filament\Facades\Filament;
 use Filament\Http\Middleware\Authenticate;
@@ -34,6 +36,11 @@ class OrganisateurPanelProvider extends PanelProvider
             // Seulement sur le domaine principal : jamais sous l'adresse d'une organisation.
             ->domain(config('app.domaine'))
             ->login()
+            ->profile()
+            ->emailChangeVerification()
+            // Le middleware dit pour qui elle est obligatoire.
+            ->multiFactorAuthentication(DoubleAuthentification::application(), isRequired: true)
+            ->multiFactorAuthenticationRequiredMiddlewareName(ExigerDoubleAuthentification::class)
             ->registration()
             ->emailVerification()
             ->tenant(Organisation::class, slugAttribute: 'slug')
