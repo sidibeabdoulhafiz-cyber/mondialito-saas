@@ -20,7 +20,7 @@
         <button type="button" class="fete-bouton">Entrer sur le site</button>
     </div>
 </div>
-<script>
+<script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
     (function () {
         var o = document.getElementById('fete-ouverture'), cle = 'fete_annee_{{ \App\Support\Fetes::annee() }}';
         try { if (sessionStorage.getItem(cle)) return; } catch (e) {}
@@ -92,7 +92,7 @@
         @endif
     </div>
     @if ($noel)
-        <script>
+        <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
             (function () {
                 var p = document.querySelector('.fete-compte'), s = p.querySelector('span'), fin = p.dataset.fin * 1000;
                 function maj() {
