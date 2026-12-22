@@ -30,6 +30,7 @@
         @endif
     </article>
 
-    <p><button type="button" onclick="window.print()">Imprimer</button></p>
+    <p><button type="button" id="imprimer">Imprimer</button></p>
+    <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">document.getElementById('imprimer').addEventListener('click', () => window.print());</script>
     <p><small>Scannez le QR code pour vérifier la licence en direct.</small></p>
 @endsection

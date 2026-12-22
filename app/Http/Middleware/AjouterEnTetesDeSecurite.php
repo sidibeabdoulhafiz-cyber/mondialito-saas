@@ -2,8 +2,10 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\PolitiqueDeContenu;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Vite;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -11,6 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * - les pages ne s'affichent pas dans le cadre d'un autre site (piège au clic sur la connexion) ;
  * - le navigateur ne devine pas le type d'un fichier (un fichier envoyé ne s'exécute pas comme une page) ;
+ * - seuls nos scripts s'exécutent dans les pages (voir PolitiqueDeContenu) ;
  * - l'adresse complète des pages n'est pas transmise aux autres sites.
  */
 class AjouterEnTetesDeSecurite
@@ -30,6 +33,8 @@ class AjouterEnTetesDeSecurite
      */
     public function handle(Request $request, Closure $next): Response
     {
+        // Jeton de la politique de contenu : Vite, Livewire et Filament le posent d'eux-mêmes sur leurs scripts.
+        Vite::useCspNonce();
         $response = $next($request);
 
         foreach (self::EN_TETES as $nom => $valeur) {
@@ -38,10 +43,23 @@ class AjouterEnTetesDeSecurite
             }
         }
 
+        if ($this->estUnePage($response)) {
+            $response->headers->set('Content-Security-Policy', PolitiqueDeContenu::pour($request));
+        }
+
         if ($request->isSecure()) {
             $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
         }
 
         return $response;
+    }
+
+    /**
+     * Pages HTML seulement ; la page d'erreur détaillée de Laravel (en développement) a ses propres scripts.
+     */
+    private function estUnePage(Response $response): bool
+    {
+        return str_starts_with((string) $response->headers->get('Content-Type'), 'text/html')
+            && ! (config('app.debug') && $response->isServerError());
     }
 }
