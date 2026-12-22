@@ -23,11 +23,16 @@ use Laravel\Pennant\Feature;
  *
  * Elle n'est pas elle-même filtrée par organisation : c'est elle qui sert de filtre aux données métier.
  */
-#[Fillable(['nom', 'slug', 'statut', 'email', 'telephone', 'logo', 'couleur'])]
+#[Fillable(['nom', 'slug', 'statut', 'email', 'telephone', 'logo', 'couleur', 'decor_noel', 'decor_nouvel_an'])]
 class Organisation extends Model implements HasName
 {
     /** @use HasFactory<OrganisationFactory> */
     use HasFactory, HasUlids;
+
+    /**
+     * @var array<string, mixed>
+     */
+    protected $attributes = ['decor_noel' => 'auto', 'decor_nouvel_an' => 'auto'];
 
     /**
      * Sous-domaines réservés à la plateforme.

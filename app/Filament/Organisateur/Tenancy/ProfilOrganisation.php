@@ -6,6 +6,7 @@ use App\Models\Organisation;
 use App\Support\Marque;
 use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Pages\Tenancy\EditTenantProfile;
 use Filament\Schemas\Components\Section;
@@ -49,6 +50,15 @@ class ProfilOrganisation extends EditTenantProfile
                         ->regex('/^#[0-9A-Fa-f]{6}$/')
                         ->helperText('Laissez vide : elle sera tirée du logo à l’enregistrement.'),
                 ]),
+            Section::make('Décors de fête')->columns(2)
+                ->description('Affichés sur la page d’accueil de votre site. « Automatique » : le décor apparaît et disparaît tout seul aux dates indiquées.')
+                ->schema([
+                    Select::make('decor_noel')->label('Noël : guirlande, neige et traîneau')->selectablePlaceholder(false)->required()
+                        ->options(['auto' => 'Automatique (du 15 au 31 décembre)', 'oui' => 'Activé', 'non' => 'Désactivé']),
+                    Select::make('decor_nouvel_an')->label('Nouvel An : écran « Bonne année » et confettis')->selectablePlaceholder(false)->required()
+                        ->options(['auto' => 'Automatique (du 1er au 7 janvier)', 'oui' => 'Activé', 'non' => 'Désactivé'])
+                        ->helperText('S’il est affiché, il remplace le décor de Noël.'),
+                ]),
         ]);
     }
 
@@ -62,7 +72,7 @@ class ProfilOrganisation extends EditTenantProfile
         $nouveauLogo = $data['logo'] ?? null;
         $couleurChoisie = filled($data['couleur'] ?? null) && ($data['couleur'] !== $record->couleur || $nouveauLogo === $ancienLogo);
 
-        $record->fill(collect($data)->only(['nom', 'email', 'telephone'])->all());
+        $record->fill(collect($data)->only(['nom', 'email', 'telephone', 'decor_noel', 'decor_nouvel_an'])->all());
 
         if ($nouveauLogo !== $ancienLogo) {
             $record->definirLogo($nouveauLogo);   // la couleur suit le nouveau logo…
