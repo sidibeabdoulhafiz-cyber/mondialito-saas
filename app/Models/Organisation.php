@@ -24,7 +24,7 @@ use Laravel\Pennant\Feature;
  *
  * Elle n'est pas elle-même filtrée par organisation : c'est elle qui sert de filtre aux données métier.
  */
-#[Fillable(['nom', 'slug', 'statut', 'email', 'telephone', 'logo', 'couleur', 'decor_noel', 'decor_nouvel_an', 'ville', 'presentation'])]
+#[Fillable(['nom', 'slug', 'statut', 'email', 'telephone', 'logo', 'couleur', 'decor_noel', 'decor_nouvel_an', 'ville', 'presentation', 'dans_annuaire'])]
 class Organisation extends Model implements HasName
 {
     /** @use HasFactory<OrganisationFactory> */
@@ -33,7 +33,7 @@ class Organisation extends Model implements HasName
     /**
      * @var array<string, mixed>
      */
-    protected $attributes = ['decor_noel' => 'auto', 'decor_nouvel_an' => 'auto', 'niveau' => 'basique'];
+    protected $attributes = ['decor_noel' => 'auto', 'decor_nouvel_an' => 'auto', 'niveau' => 'basique', 'dans_annuaire' => true];
 
     /**
      * Sous-domaines réservés à la plateforme.
@@ -118,6 +118,7 @@ class Organisation extends Model implements HasName
             'valide_at' => 'datetime',
             'suspendu_at' => 'datetime',
             'niveau' => NiveauOrganisation::class,
+            'dans_annuaire' => 'boolean',
             'acces_refuse_at' => 'datetime',
             'verification_demandee_at' => 'datetime',
             'verifie_at' => 'datetime',

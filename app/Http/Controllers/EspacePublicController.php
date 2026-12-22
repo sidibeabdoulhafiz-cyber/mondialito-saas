@@ -174,6 +174,33 @@ class EspacePublicController extends Controller
     }
 
     /**
+     * Mode TV (cahier des charges, forfait des grands organisateurs) : écran géant ou télévision au bord du terrain.
+     * Les écrans défilent seuls et les scores arrivent en direct.
+     */
+    public function tv(OrganisationCourante $organisationCourante, Tournoi $tournoi): View
+    {
+        $organisation = $organisationCourante->get();
+        abort_unless($tournoi->statut->estPublic() && $organisation->aLaFonction(Fonction::GrandsOrganisateurs), 404);
+        $matchs = $tournoi->rencontres()->publies()->with(['equipeDomicile', 'equipeExterieur', 'poule', 'tournoi'])->get();
+
+        return view('organisation.tv', [
+            'organisation' => $organisation,
+            'tournoi' => $tournoi,
+            'enDirect' => $tournoi->statut === StatutTournoi::EnCours,
+            'listes' => array_filter([
+                'En direct' => $matchs->where('statut', StatutRencontre::EnCours)->values(),
+                'Prochains matchs' => $matchs->where('statut', StatutRencontre::Planifie)->filter(fn (Rencontre $match): bool => $match->date_heure?->isAfter(now()->subHours(2)) ?? false)
+                    ->sortBy('date_heure')->take(6)->values(),
+                'Derniers résultats' => $matchs->where('statut', StatutRencontre::Termine)->sortByDesc('date_heure')->take(6)->values(),
+            ], fn ($liste): bool => $liste->isNotEmpty()),
+            'classements' => $tournoi->rencontres()->dePoule()->exists()
+                ? $tournoi->poules()->get()->mapWithKeys(fn (Poule $poule): array => [$poule->nom => Classement::dePoule($poule)]) : collect(),
+            'buteurs' => FeuilleDeMatch::meilleursButeurs($tournoi, 5),
+            'annonces' => $this->annonces($organisationCourante, 'tournoi', $tournoi),
+        ]);
+    }
+
+    /**
      * Page publique d'un vote (reprise de Mondialito Sports) : candidats, résultats si publics, et lien pour voter
      * depuis l'espace équipe, où chaque compte a une voix.
      */

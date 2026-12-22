@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AbonnementPushController;
+use App\Http\Controllers\AnnuaireController;
 use App\Http\Controllers\EspacePublicController;
 use App\Http\Controllers\FeuilleDeMatchPdfController;
 use App\Http\Middleware\ExigerDoubleAuthentification;
@@ -20,6 +21,7 @@ Route::domain('{organisation}.'.config('app.domaine'))
         Route::get('/tournois/{tournoi:slug}/comment-se-joue', [EspacePublicController::class, 'commentSeJoue'])->name('tournoi.comment-se-joue');
         Route::get('/historique', [EspacePublicController::class, 'historique'])->name('historique');
         Route::get('/palmares', [EspacePublicController::class, 'palmares'])->name('palmares');
+        Route::get('/tournois/{tournoi:slug}/tv', [EspacePublicController::class, 'tv'])->name('tournoi.tv');
         Route::get('/actualites', [EspacePublicController::class, 'actualites'])->name('actualites');
         Route::get('/actualites/{actualite:slug}', [EspacePublicController::class, 'actualite'])->name('actualite');
         Route::middleware('throttle:30,1')->group(function (): void {
@@ -68,6 +70,5 @@ Route::middleware(['throttle:20,1', ExigerDoubleAuthentification::class])->prefi
     Route::get('/fiche-a-cocher.pdf', [FeuilleDeMatchPdfController::class, 'fiche'])->name('rencontre.fiche.pdf');
 });
 
-Route::get('/', function () {
-    return view('welcome');
-});
+// Accueil de la plateforme : annuaire des tournois. Seulement sur le domaine principal.
+Route::domain(config('app.domaine'))->middleware('throttle:60,1')->get('/', AnnuaireController::class)->name('annuaire');
