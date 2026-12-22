@@ -162,6 +162,16 @@ class Tournoi extends Model
     }
 
     /**
+     * Palmarès de l'édition.
+     *
+     * @return HasMany<Distinction, $this>
+     */
+    public function distinctions(): HasMany
+    {
+        return $this->hasMany(Distinction::class);
+    }
+
+    /**
      * @return HasMany<Poule, $this>
      */
     public function poules(): HasMany

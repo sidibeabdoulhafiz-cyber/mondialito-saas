@@ -4,6 +4,7 @@ namespace App\Support\Tournois;
 
 use App\Enums\StatutEquipe;
 use App\Enums\StatutRencontre;
+use App\Enums\StatutTournoi;
 use App\Enums\TypeBut;
 use App\Models\But;
 use App\Models\Distinction;
@@ -11,6 +12,7 @@ use App\Models\Equipe;
 use App\Models\Joueur;
 use App\Models\Tournoi;
 use App\Models\User;
+use App\Support\Equipes\Effectif;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -90,6 +92,21 @@ final class Palmares
     {
         abort_unless($distinction->organisation->roleDe($admin)?->peutAdministrer() ?? false, 403);
         $distinction->forceFill(['statut' => 'proposee', 'valide_par' => null, 'valide_at' => null])->save();
+    }
+
+    /**
+     * Équipes les plus titrées de l'organisation (repris de Mondialito Sports) : titres de champion validés des
+     * tournois terminés, regroupés par nom d'équipe.
+     *
+     * @return Collection<int, array{nom: string, titres: int}>
+     */
+    public static function equipesTitrees(): Collection
+    {
+        return Distinction::query()->validees()->where('type', 'champion')->whereHas('tournoi', fn ($query) => $query->where('statut', StatutTournoi::Termine))
+            ->with('equipe')->get()->filter(fn (Distinction $distinction): bool => $distinction->equipe !== null)
+            ->groupBy(fn (Distinction $distinction): string => Effectif::normaliser($distinction->equipe->nom))
+            ->map(fn (Collection $titres): array => ['nom' => $titres->first()->equipe->nom, 'titres' => $titres->count()])
+            ->sortByDesc('titres')->values();
     }
 
     /**

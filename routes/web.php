@@ -18,6 +18,8 @@ Route::domain('{organisation}.'.config('app.domaine'))
         Route::get('/', [EspacePublicController::class, 'accueil'])->name('accueil');
         Route::get('/tournois/{tournoi:slug}', [EspacePublicController::class, 'tournoi'])->name('tournoi');
         Route::get('/tournois/{tournoi:slug}/comment-se-joue', [EspacePublicController::class, 'commentSeJoue'])->name('tournoi.comment-se-joue');
+        Route::get('/historique', [EspacePublicController::class, 'historique'])->name('historique');
+        Route::get('/palmares', [EspacePublicController::class, 'palmares'])->name('palmares');
         Route::get('/actualites', [EspacePublicController::class, 'actualites'])->name('actualites');
         Route::get('/actualites/{actualite:slug}', [EspacePublicController::class, 'actualite'])->name('actualite');
         Route::middleware('throttle:30,1')->group(function (): void {
