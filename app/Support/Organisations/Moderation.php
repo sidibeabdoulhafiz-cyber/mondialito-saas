@@ -20,7 +20,8 @@ final class Moderation
         self::verifier($par);
         self::exiger($organisation, StatutOrganisation::EnAttente, 'Seule une organisation en attente se valide.');
 
-        $organisation->forceFill(['statut' => StatutOrganisation::Active, 'valide_at' => now()])->save();
+        $organisation->forceFill(['statut' => StatutOrganisation::Active, 'valide_at' => now(), 'acces_refuse_at' => null, 'acces_reponse' => null])->save();
+        DemandeAcces::prevenirLOrganisateur($organisation, 'Votre accès organisateur est ouvert', ['« '.$organisation->nom.' » est validée : vos pages publiques sont en ligne.']);
     }
 
     public static function suspendre(Organisation $organisation, User $par, string $motif): void

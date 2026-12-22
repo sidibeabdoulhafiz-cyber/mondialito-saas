@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Fonction;
+use App\Enums\NiveauOrganisation;
 use App\Enums\RoleOrganisation;
 use App\Enums\StatutOrganisation;
 use App\Support\Marque;
@@ -23,7 +24,7 @@ use Laravel\Pennant\Feature;
  *
  * Elle n'est pas elle-même filtrée par organisation : c'est elle qui sert de filtre aux données métier.
  */
-#[Fillable(['nom', 'slug', 'statut', 'email', 'telephone', 'logo', 'couleur', 'decor_noel', 'decor_nouvel_an'])]
+#[Fillable(['nom', 'slug', 'statut', 'email', 'telephone', 'logo', 'couleur', 'decor_noel', 'decor_nouvel_an', 'ville', 'presentation'])]
 class Organisation extends Model implements HasName
 {
     /** @use HasFactory<OrganisationFactory> */
@@ -32,7 +33,7 @@ class Organisation extends Model implements HasName
     /**
      * @var array<string, mixed>
      */
-    protected $attributes = ['decor_noel' => 'auto', 'decor_nouvel_an' => 'auto'];
+    protected $attributes = ['decor_noel' => 'auto', 'decor_nouvel_an' => 'auto', 'niveau' => 'basique'];
 
     /**
      * Sous-domaines réservés à la plateforme.
@@ -116,6 +117,11 @@ class Organisation extends Model implements HasName
             'statut' => StatutOrganisation::class,
             'valide_at' => 'datetime',
             'suspendu_at' => 'datetime',
+            'niveau' => NiveauOrganisation::class,
+            'acces_refuse_at' => 'datetime',
+            'verification_demandee_at' => 'datetime',
+            'verifie_at' => 'datetime',
+            'demarrage_masque_at' => 'datetime',
         ];
     }
 
@@ -152,6 +158,11 @@ class Organisation extends Model implements HasName
             ->first();
 
         return $membre?->role;
+    }
+
+    public function estVerifiee(): bool
+    {
+        return $this->niveau === NiveauOrganisation::Verifie;
     }
 
     public function getFilamentName(): string

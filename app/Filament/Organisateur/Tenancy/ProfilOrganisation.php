@@ -38,6 +38,7 @@ class ProfilOrganisation extends EditTenantProfile
                 TextInput::make('nom')->label('Nom de l’organisation')->required()->maxLength(120),
                 TextInput::make('email')->label('E-mail de contact')->email()->maxLength(255),
                 TextInput::make('telephone')->label('Téléphone')->tel()->maxLength(30),
+                TextInput::make('ville')->label('Ville')->maxLength(80),
             ]),
             Section::make('Logo et couleur')
                 ->description('Votre espace et vos pages publiques prennent la couleur de votre logo. Sans logo, ce sont les couleurs de '.Marque::nom().'.')
@@ -72,7 +73,7 @@ class ProfilOrganisation extends EditTenantProfile
         $nouveauLogo = $data['logo'] ?? null;
         $couleurChoisie = filled($data['couleur'] ?? null) && ($data['couleur'] !== $record->couleur || $nouveauLogo === $ancienLogo);
 
-        $record->fill(collect($data)->only(['nom', 'email', 'telephone', 'decor_noel', 'decor_nouvel_an'])->all());
+        $record->fill(collect($data)->only(['nom', 'email', 'telephone', 'ville', 'decor_noel', 'decor_nouvel_an'])->all());
 
         if ($nouveauLogo !== $ancienLogo) {
             $record->definirLogo($nouveauLogo);   // la couleur suit le nouveau logo…

@@ -2,13 +2,16 @@
 
 namespace App\Filament\Plateforme\Resources\Organisations;
 
+use App\Enums\NiveauOrganisation;
 use App\Enums\StatutOrganisation;
 use App\Filament\Plateforme\Resources\Organisations\Pages\ManageOrganisations;
 use App\Models\Forfait;
 use App\Models\Organisation;
+use App\Support\Organisations\DemandeAcces;
 use App\Support\Organisations\Moderation;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
@@ -90,7 +93,11 @@ class OrganisationResource extends Resource
                         StatutOrganisation::Active => 'success',
                         StatutOrganisation::Suspendue => 'danger',
                     })
-                    ->description(fn (Organisation $record): ?string => $record->motif_suspension),
+                    ->description(fn (Organisation $record): ?string => $record->motif_suspension ?? ($record->acces_refuse_at ? 'Refusée : '.$record->acces_reponse : null)),
+                TextColumn::make('niveau')->badge()
+                    ->formatStateUsing(fn (NiveauOrganisation $state): string => $state->libelle())
+                    ->color(fn (NiveauOrganisation $state): string => $state === NiveauOrganisation::Verifie ? 'success' : 'gray')
+                    ->description(fn (Organisation $record): ?string => $record->verification_demandee_at ? 'Vérification demandée' : null),
                 TextColumn::make('created_at')->label('Créée le')->dateTime('d/m/Y')->visibleFrom('lg'),
             ])
             ->filters([
@@ -101,10 +108,38 @@ class OrganisationResource extends Resource
                 Action::make('valider')->label('Valider')->icon(Heroicon::OutlinedCheckBadge)->color('success')->iconButton()
                     ->visible(fn (Organisation $record): bool => $record->statut === StatutOrganisation::EnAttente)
                     ->requiresConfirmation()
-                    ->modalDescription(fn (Organisation $record): string => 'Les pages publiques de « '.$record->nom.' » seront visibles.')
+                    ->modalDescription(fn (Organisation $record): string => 'Les pages publiques de « '.$record->nom.' » seront visibles.'.($record->presentation ? ' Présentation : '.$record->presentation : ''))
                     ->action(function (Organisation $record): void {
                         Moderation::valider($record, auth()->user());
                         Notification::make()->success()->title('Organisation validée.')->send();
+                    }),
+                Action::make('refuser')->label('Refuser')->icon(Heroicon::OutlinedXCircle)->color('danger')->iconButton()
+                    ->visible(fn (Organisation $record): bool => $record->statut === StatutOrganisation::EnAttente && $record->acces_refuse_at === null)
+                    ->modalDescription(fn (Organisation $record): ?string => $record->presentation)
+                    ->schema([Textarea::make('motif')->label('Que doit-elle compléter ?')->required()->maxLength(500)
+                        ->helperText('Envoyé à l’organisateur, qui peut corriger et renvoyer sa demande.')])
+                    ->action(function (Organisation $record, array $data): void {
+                        DemandeAcces::refuser($record, auth()->user(), $data['motif']);
+                        Notification::make()->success()->title('Demande refusée : l’organisateur est prévenu.')->send();
+                    }),
+                Action::make('verification')->label('Décider du niveau vérifié')->icon(Heroicon::OutlinedShieldCheck)->color('warning')->iconButton()
+                    ->visible(fn (Organisation $record): bool => $record->verification_demandee_at !== null)
+                    ->modalDescription(fn (Organisation $record): ?string => $record->verification_message)
+                    ->schema([
+                        Radio::make('decision')->label('Décision')->required()->options(['oui' => 'Accorder le niveau vérifié', 'non' => 'Refuser']),
+                        Textarea::make('reponse')->label('Réponse à l’organisateur')->maxLength(500)->requiredIf('decision', 'non')
+                            ->validationMessages(['required_if' => 'Expliquez le refus.']),
+                    ])
+                    ->action(function (Organisation $record, array $data): void {
+                        DemandeAcces::deciderLaVerification($record, auth()->user(), $data['decision'] === 'oui', $data['reponse'] ?? null);
+                        Notification::make()->success()->title('Décision enregistrée : l’organisateur est prévenu.')->send();
+                    }),
+                Action::make('retirerNiveau')->label('Retirer le niveau vérifié')->icon(Heroicon::OutlinedShieldExclamation)->color('gray')->iconButton()
+                    ->visible(fn (Organisation $record): bool => $record->estVerifiee())
+                    ->schema([Textarea::make('motif')->label('Motif')->required()->maxLength(500)])
+                    ->action(function (Organisation $record, array $data): void {
+                        DemandeAcces::retirerLeNiveau($record, auth()->user(), $data['motif']);
+                        Notification::make()->success()->title('Niveau vérifié retiré.')->send();
                     }),
                 Action::make('suspendre')->label('Suspendre')->icon(Heroicon::OutlinedNoSymbol)->color('danger')->iconButton()
                     ->visible(fn (Organisation $record): bool => $record->statut === StatutOrganisation::Active)

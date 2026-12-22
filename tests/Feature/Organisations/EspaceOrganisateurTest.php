@@ -64,6 +64,8 @@ test('un organisateur crée son organisation et en devient propriétaire', funct
             'nom' => 'Mondialito de Toumodi',
             'slug' => 'toumodi',
             'telephone' => '0700000000',
+            'ville' => 'Toumodi',
+            'presentation' => 'Tournoi de quartier organisé chaque été depuis 2015.',
         ])
         ->call('register')
         ->assertHasNoFormErrors();

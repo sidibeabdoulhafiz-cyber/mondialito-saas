@@ -60,6 +60,9 @@
             <a href="/conditions-utilisation">Conditions d’utilisation</a> ·
             <a href="/cookies">Cookies</a>
         </nav>
+        @if ($organisation->estVerifiee())
+            <p><small>Organisateur vérifié</small></p>
+        @endif
         @if ($organisation->afficheLaMentionPlateforme())
             <p><small>Propulsé par {{ \App\Support\Marque::nom() }}</small></p>
         @endif
