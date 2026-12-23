@@ -47,6 +47,8 @@ class ForfaitResource extends Resource
             TextInput::make('nom')->required()->maxLength(60),
             TextInput::make('slug')->label('Identifiant')->required()->maxLength(40)->alphaDash()->unique(ignoreRecord: true),
             TextInput::make('prix')->label('Prix (F CFA)')->numeric()->minValue(0)->required()->default(0),
+            TextInput::make('commission')->label('Commission sur les ventes en ligne (%)')->numeric()->minValue(0)->maxValue(50)->step(0.01)->required()->default(0)
+                ->helperText('S’applique aux prochaines ventes ; les ventes passées gardent leur commission.'),
             Select::make('periode')->label('Période')->options(Forfait::PERIODES)->placeholder('Aucune')->native(false),
             TextInput::make('max_tournois_actifs')->label('Tournois actifs à la fois')->numeric()->minValue(1)->placeholder('Illimité'),
             TextInput::make('max_staff')->label('Membres du staff (propriétaire compris)')->numeric()->minValue(1)->placeholder('Illimité'),
