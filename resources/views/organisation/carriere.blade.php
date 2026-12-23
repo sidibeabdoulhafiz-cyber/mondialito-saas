@@ -17,7 +17,7 @@
         <h2>Carrière</h2>
         <table>
             <thead>
-                <tr><th>Tournoi</th><th>Équipe</th><th>Matchs</th><th>Buts</th><th>Cartons</th></tr>
+                <tr><th scope="col">Tournoi</th><th scope="col">Équipe</th><th scope="col">Matchs</th><th scope="col">Buts</th><th scope="col">Cartons</th></tr>
             </thead>
             <tbody>
                 @foreach ($saisons as $ligne)

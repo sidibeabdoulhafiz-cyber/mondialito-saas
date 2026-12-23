@@ -20,7 +20,7 @@ final class Classement
         $tournoi = $poule->tournoi;
         $equipes = $poule->equipes()->get()->keyBy('id');
         $ids = $equipes->keys()->map(fn ($id): int => (int) $id)->all();
-        $rencontres = $poule->rencontres()->comptes()->get();
+        $rencontres = $poule->rencontres()->comptes()->get()->each->setRelation('tournoi', $tournoi);
 
         $stats = new Statistiques($rencontres, $ids);
         $criteres = Regles::pour($tournoi, Regles::cles('groupes'))['criteres'];

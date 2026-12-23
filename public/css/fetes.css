@@ -19,6 +19,7 @@
 .fete-compte { position: absolute; top: 62px; right: max(28px, calc(50% - 590px)); margin: 0; display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 99px; background: #14532d; color: #fff; font: 600 14px/1.2 'Barlow', sans-serif; font-variant-numeric: tabular-nums; box-shadow: 0 6px 16px rgba(0,6,61,.25); }
 
 /* Place pour le passage du traîneau : il ne cache pas le titre. */
+.fete-ciel ~ main { padding-top: 104px; }
 
 /* Neige et cadeaux : au-dessus du contenu, sous l'en-tête et les menus, jamais cliquables. */
 .fete-chute { position: fixed; inset: 0; z-index: 30; overflow: hidden; pointer-events: none; }

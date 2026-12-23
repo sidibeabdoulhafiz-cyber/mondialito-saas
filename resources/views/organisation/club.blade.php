@@ -18,7 +18,7 @@
         <h2>Parcours</h2>
         <table>
             <thead>
-                <tr><th>Tournoi</th><th>J</th><th>G</th><th>N</th><th>P</th><th>Buts</th></tr>
+                <tr><th scope="col">Tournoi</th><th scope="col"><abbr title="Matchs joués">J</abbr></th><th scope="col"><abbr title="Gagnés">G</abbr></th><th scope="col"><abbr title="Nuls">N</abbr></th><th scope="col"><abbr title="Perdus">P</abbr></th><th scope="col">Buts</th></tr>
             </thead>
             <tbody>
                 @foreach ($saisons as $ligne)

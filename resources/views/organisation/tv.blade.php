@@ -52,7 +52,7 @@
             <section data-ecran>
                 <h2>{{ $nom }}</h2>
                 <table>
-                    <thead><tr><th>#</th><th>Équipe</th><th>Pts</th><th>J</th><th>Diff.</th></tr></thead>
+                    <thead><tr><th scope="col"><abbr title="Rang">#</abbr></th><th scope="col">Équipe</th><th scope="col"><abbr title="Points">Pts</abbr></th><th scope="col"><abbr title="Matchs joués">J</abbr></th><th scope="col"><abbr title="Différence de buts">Diff.</abbr></th></tr></thead>
                     <tbody>
                         @foreach ($lignes as $ligne)
                             <tr><td>{{ $ligne['rang'] }}</td><td>{{ $ligne['equipe']->nom }}</td><td>{{ $ligne['points'] }}</td><td>{{ $ligne['joues'] }}</td><td>{{ sprintf('%+d', $ligne['difference_buts']) }}</td></tr>
@@ -65,7 +65,7 @@
             <section data-ecran>
                 <h2>Meilleurs buteurs</h2>
                 <table>
-                    <thead><tr><th>Buts</th><th>Joueur</th></tr></thead>
+                    <thead><tr><th scope="col">Buts</th><th scope="col">Joueur</th></tr></thead>
                     <tbody>
                         @foreach ($buteurs as $ligne)
                             <tr><td>{{ $ligne['buts'] }}</td><td>{{ $ligne['joueur']->nomComplet() }} ({{ $ligne['joueur']->equipe->nom }})</td></tr>

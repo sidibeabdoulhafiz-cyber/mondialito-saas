@@ -13,11 +13,13 @@
     @endif
     @if ($favicon = \App\Support\Marque::favicon())<link rel="icon" href="{{ $favicon }}">@endif
     {{-- Couleur de l'organisation (tirée de son logo), sinon celle du SaaS : à utiliser par le futur design. --}}
+    @include('organisation.partials.base')
     <style>:root { --couleur-principale: {{ \App\Support\Marque::couleur($organisation) }}; }</style>
     @stack('scripts')
     <title>@yield('titre') · {{ $organisation->nom }}</title>
 </head>
 <body>
+    <a class="evitement" href="#contenu">Aller au contenu</a>
     @php($fete = request()->routeIs('organisation.accueil') ? \App\Support\Fetes::enCours($organisation) : null)
     <header>
         <a href="/">
@@ -34,7 +36,7 @@
     @if ($fete)
         @include('organisation.partials.fetes.haut')
     @endif
-    <main>
+    <main id="contenu" tabindex="-1">
         @yield('contenu')
     </main>
     @if ($fete === 'noel')
