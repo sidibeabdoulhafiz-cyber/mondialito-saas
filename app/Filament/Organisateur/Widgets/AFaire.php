@@ -45,6 +45,7 @@ class AFaire extends StatsOverviewWidget
     protected function getStats(): array
     {
         $equipes = Equipe::query()->where('statut', StatutEquipe::EnAttente)->count();
+        $surListe = Equipe::query()->where('statut', StatutEquipe::ListeAttente)->count();
         $presidences = DemandePresidence::query()->where('statut', StatutDemandePresidence::EnAttente)->count();
         $retraits = Joueur::query()->whereNotNull('retrait_demande_at')->count();
         $aujourdhui = Rencontre::query()->whereDate('date_heure', today())->count();
@@ -62,7 +63,7 @@ class AFaire extends StatsOverviewWidget
                     ->icon(Heroicon::OutlinedTicket)->color('primary')->url(OffreBilletResource::getUrl('index')),
             ] : []),
             Stat::make('Inscriptions à valider', $equipes)
-                ->description($equipes ? 'Équipes en attente' : 'Rien en attente')
+                ->description(($equipes ? 'Équipes en attente' : 'Rien en attente').($surListe ? ' · '.$surListe.' en liste d’attente' : ''))
                 ->icon(Heroicon::OutlinedUserGroup)->color($equipes ? 'warning' : 'success')
                 ->url(EquipeResource::getUrl('index')),
             Stat::make('Demandes de présidence', $presidences)

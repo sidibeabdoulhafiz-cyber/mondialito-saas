@@ -3,6 +3,7 @@
 namespace App\Filament\Equipe\Resources\Equipes\Pages;
 
 use App\Exceptions\RegleTournoiEnfreinte;
+use App\Filament\Equipe\Pages\PagePaiement;
 use App\Filament\Equipe\Resources\Equipes\EquipeResource;
 use App\Models\Equipe;
 use App\Support\Equipes\Effectif;
@@ -26,6 +27,11 @@ class ViewEquipe extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('payerLesFrais')
+                ->label('Payer les frais d’inscription')
+                ->icon(Heroicon::OutlinedCreditCard)
+                ->visible(fn (Equipe $record): bool => $record->fraisAPayerEnLigne() && $record->motifNonPayable() === null)
+                ->action(fn (Equipe $record) => $this->redirect(PagePaiement::urlDe($record->demanderLesFrais(auth()->user())))),
             Action::make('entraineur')
                 ->label('Entraîneur')
                 ->icon(Heroicon::OutlinedUser)

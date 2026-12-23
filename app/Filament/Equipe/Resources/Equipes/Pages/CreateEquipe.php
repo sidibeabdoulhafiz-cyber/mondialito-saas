@@ -2,7 +2,9 @@
 
 namespace App\Filament\Equipe\Resources\Equipes\Pages;
 
+use App\Enums\StatutEquipe;
 use App\Exceptions\RegleTournoiEnfreinte;
+use App\Filament\Equipe\Pages\PagePaiement;
 use App\Filament\Equipe\Resources\Equipes\EquipeResource;
 use App\Models\Tournoi;
 use Filament\Actions\Action;
@@ -52,11 +54,17 @@ class CreateEquipe extends CreateRecord
 
     protected function getCreatedNotificationTitle(): ?string
     {
-        return 'Inscription envoyée : l’organisation va la valider.';
+        return match (true) {
+            $this->record->statut === StatutEquipe::ListeAttente => 'Le tournoi est complet : votre équipe est en liste d’attente.',
+            $this->record->fraisAPayerEnLigne() => 'Place réservée : payez maintenant les frais d’inscription.',
+            default => 'Inscription envoyée : l’organisation va la valider.',
+        };
     }
 
     protected function getRedirectUrl(): string
     {
-        return EquipeResource::getUrl('view', ['record' => $this->record]);
+        return $this->record->fraisAPayerEnLigne()
+            ? PagePaiement::urlDe($this->record->demanderLesFrais(Filament::auth()->user()))
+            : EquipeResource::getUrl('view', ['record' => $this->record]);
     }
 }

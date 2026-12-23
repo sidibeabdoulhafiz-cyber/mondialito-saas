@@ -2,14 +2,17 @@
 
 namespace App\Filament\Equipe\Resources\Equipes;
 
+use App\Enums\StatutEquipe;
 use App\Enums\StatutTournoi;
 use App\Filament\Equipe\Resources\Equipes\Pages\CreateEquipe;
 use App\Filament\Equipe\Resources\Equipes\Pages\ListEquipes;
 use App\Filament\Equipe\Resources\Equipes\Pages\ViewEquipe;
 use App\Filament\Equipe\Resources\Equipes\RelationManagers\JoueursRelationManager;
 use App\Models\Equipe;
+use App\Models\Paiement;
 use App\Models\Rencontre;
 use App\Models\Tournoi;
+use App\Support\Equipes\ListeAttente;
 use BackedEnum;
 use Closure;
 use Filament\Facades\Filament;
@@ -106,6 +109,10 @@ class EquipeResource extends Resource
             ->components([
                 TextEntry::make('tournoi.nom')->label('Tournoi'),
                 TextEntry::make('statut')->label('Inscription')->badge(),
+                TextEntry::make('rang')->label('Rang dans la liste d’attente')->visible(fn (Equipe $record): bool => $record->statut === StatutEquipe::ListeAttente)
+                    ->state(fn (Equipe $record): int => ListeAttente::rang($record))->helperText('Vous serez prévenu par e-mail dès qu’une place se libère.'),
+                TextEntry::make('frais')->label('Frais d’inscription')->visible(fn (Equipe $record): bool => $record->fraisAPayerEnLigne() || $record->fraisPayes())
+                    ->state(fn (Equipe $record): string => $record->fraisPayes() ? 'Payés en ligne' : Paiement::francs($record->tournoi->montant_inscription).' à payer'),
                 TextEntry::make('motif_refus')->label('Motif du refus')->visible(fn (Equipe $record): bool => filled($record->motif_refus)),
                 TextEntry::make('poule.nom')->label('Poule')->placeholder('Tirage pas encore fait'),
                 TextEntry::make('ville')->label('Ville ou quartier')->placeholder('-'),
@@ -158,8 +165,12 @@ class EquipeResource extends Resource
 
         return collect([
             'Frais d’inscription : '.($montant > 0 ? number_format($montant, 0, ',', ' ').' F' : 'gratuit'),
-            'Places restantes : '.$tournoi->placesRestantes(),
-            $montant > 0 ? 'L’organisation confirme l’inscription après réception du paiement.' : null,
+            ($places = $tournoi->placesRestantes()) > 0 ? 'Places restantes : '.$places : 'Complet : votre équipe entre en liste d’attente et prend la prochaine place libre',
+            match (true) {
+                $places === 0 || $montant === 0 => null,
+                $tournoi->fraisEnLigne() => 'Vous payez en ligne juste après : l’équipe est inscrite dès le paiement confirmé.',
+                default => 'L’organisation confirme l’inscription après réception du paiement.',
+            },
         ])->filter()->implode(' · ');
     }
 

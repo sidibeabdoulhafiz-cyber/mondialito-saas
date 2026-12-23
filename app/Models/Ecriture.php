@@ -59,7 +59,7 @@ class Ecriture extends Model
         $ecriture = new self;
         $ecriture->forceFill([
             'organisation_id' => $paiement->organisation_id, 'paiement_id' => $paiement->id, 'type' => $type,
-            'libelle' => Str::limit($paiement->payable->libellePaiement(), 250),
+            'libelle' => Str::limit($paiement->libelle(), 250),
             'brut' => $brut, 'frais' => $frais, 'commission' => $commission, 'net' => $brut - $frais - $commission,
             'est_test' => $paiement->est_test,
         ])->save();

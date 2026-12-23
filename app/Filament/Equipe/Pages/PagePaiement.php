@@ -53,10 +53,10 @@ class PagePaiement extends Page
     {
         $paiement = $this->paiement();
         $enTest = $this->peutSimuler($paiement);
-        $suivi = $paiement->payable->suiviPaiement();
+        $suivi = $paiement->suivi();
 
         return $schema->components([
-            Section::make($paiement->payable->libellePaiement())->description($paiement->montantAffiche().', tout compris')->schema(array_values(array_filter([
+            Section::make($paiement->libelle())->description($paiement->montantAffiche().', tout compris')->schema(array_values(array_filter([
                 match ($paiement->statut) {
                     StatutPaiement::EnAttente => Text::make($suivi['attente']),
                     StatutPaiement::Valide => Callout::make('Paiement confirmé')->description($suivi['confirme'])->success(),
@@ -78,15 +78,15 @@ class PagePaiement extends Page
             Action::make('simulerEchoue')->label('Simuler un échec')->color('gray')
                 ->visible(fn (): bool => $this->peutSimuler($this->paiement()))->action(fn () => $this->simuler(false)),
             Action::make('annuler')->label('Annuler l’achat')->color('danger')->link()->requiresConfirmation()
-                ->modalDescription('Rien n’est débité et votre achat est abandonné.')
+                ->modalDescription(fn (): string => $this->paiement()->suivi()['annulation'] ?? 'Rien n’est débité et votre achat est abandonné.')
                 ->visible(fn (): bool => $this->paiement()->statut === StatutPaiement::EnAttente)
                 ->action(fn () => $this->tenter(function (): void {
                     Paiements::annulerParClient($this->paiement(), Filament::auth()->user());
                     Notification::make()->success()->title('Achat annulé.')->send();
-                    $this->redirect($this->paiement()->payable->suiviPaiement()['url']);
+                    $this->redirect($this->paiement()->suivi()['url']);
                 })),
-            Action::make('retour')->label(fn (): string => $this->paiement()->payable->suiviPaiement()['libelle'])->color('gray')
-                ->visible(fn (): bool => $this->paiement()->statut !== StatutPaiement::EnAttente)->url(fn (): string => $this->paiement()->payable->suiviPaiement()['url']),
+            Action::make('retour')->label(fn (): string => $this->paiement()->suivi()['libelle'])->color('gray')
+                ->visible(fn (): bool => $this->paiement()->statut !== StatutPaiement::EnAttente)->url(fn (): string => $this->paiement()->suivi()['url']),
         ];
     }
 

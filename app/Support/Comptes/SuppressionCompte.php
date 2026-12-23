@@ -31,6 +31,7 @@ final class SuppressionCompte
             'vote(s)' => DB::table('vote_participations')->where('user_id', $compte->id)->count(),
             'commande(s) de billets' => DB::table('commandes_billets')->where('user_id', $compte->id)->count(),
             'commande(s) de licences' => DB::table('commandes_licences')->where('user_id', $compte->id)->count(),
+            'paiement(s)' => DB::table('paiements')->where('user_id', $compte->id)->count(),
             'équipe(s) présidée(s)' => DB::table('equipes')->where('president_id', $compte->id)->count(),
             'club(s) présidé(s)' => DB::table('clubs')->where('president_id', $compte->id)->count(),
             'article(s)' => DB::table('actualites')->where('user_id', $compte->id)->count(),

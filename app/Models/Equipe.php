@@ -3,10 +3,15 @@
 namespace App\Models;
 
 use App\Enums\StatutEquipe;
+use App\Enums\StatutPaiement;
 use App\Enums\StatutTournoi;
 use App\Exceptions\RegleTournoiEnfreinte;
+use App\Filament\Equipe\Resources\Equipes\EquipeResource;
 use App\Models\Concerns\AppartientAOrganisation;
 use App\Support\Carrieres\Carrieres;
+use App\Support\Equipes\ListeAttente;
+use App\Support\Paiements\Paiements;
+use App\Support\Paiements\Payable;
 use Database\Factories\EquipeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -14,12 +19,14 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 /**
- * Inscription d'une équipe à un tournoi, envoyée par son président et validée par l'organisation.
+ * Inscription d'une équipe à un tournoi, envoyée par son président ; validée par l'organisation, ou par le
+ * paiement en ligne des frais.
  */
 #[Fillable(['nom', 'ville', 'telephone', 'entraineur'])]
-class Equipe extends Model
+class Equipe extends Model implements Payable
 {
     /** @use HasFactory<EquipeFactory> */
     use AppartientAOrganisation, HasFactory, HasUlids;
@@ -82,10 +89,16 @@ class Equipe extends Model
                 Carrieres::rattacherClub($equipe);
             }
 
+            if ($equipe->wasChanged('statut') && ! $equipe->statut->occupeUnePlace()) {
+                ListeAttente::avancer($equipe->tournoi);
+            }
+
             if ($equipe->wasChanged('entraineur') || (filled($equipe->entraineur) && ! $equipe->entraineur_id)) {
                 Carrieres::rattacherEntraineur($equipe);
             }
         });
+
+        static::deleted(fn (Equipe $equipe) => ListeAttente::avancer($equipe->tournoi));
     }
 
     /**
@@ -162,7 +175,7 @@ class Equipe extends Model
             throw new RegleTournoiEnfreinte('Une équipe '.mb_strtolower($this->statut->getLabel()).' ne peut pas passer à « '.$nouveau->getLabel().' ».');
         }
 
-        if ($nouveau === StatutEquipe::Inscrite && ! $this->statut->occupeUnePlace() && $this->tournoi->placesRestantes() === 0) {
+        if ($nouveau->occupeUnePlace() && ! $this->statut->occupeUnePlace() && $this->tournoi->placesRestantes() === 0) {
             throw new RegleTournoiEnfreinte('Le tournoi est complet : '.$this->tournoi->max_equipes.' équipes au maximum.');
         }
 
@@ -170,6 +183,17 @@ class Equipe extends Model
 
         if ($aDesMatchs && in_array($nouveau, [StatutEquipe::Refusee, StatutEquipe::EnAttente], true)) {
             throw new RegleTournoiEnfreinte('L’équipe a déjà des matchs au calendrier : disqualifiez-la, ou supprimez d’abord les matchs de poule.');
+        }
+
+        // L'organisation décide sans attendre le paiement en ligne (espèces, exonération, refus).
+        if ($nouveau !== StatutEquipe::EnAttente && $this->fermerLePaiement()) {
+            $this->refresh();
+
+            if ($nouveau === StatutEquipe::Inscrite) {
+                return;
+            }
+
+            throw new RegleTournoiEnfreinte('Le paiement en ligne de cette équipe vient d’être confirmé : elle est inscrite.');
         }
 
         $this->statut = $nouveau;
@@ -202,6 +226,7 @@ class Equipe extends Model
             $this->statut === StatutEquipe::Inscrite => 'L’équipe est déjà inscrite : contactez l’organisation pour la retirer.',
             $this->statut === StatutEquipe::Refusee => 'Cette inscription a déjà été refusée.',
             $this->statut === StatutEquipe::Disqualifiee => 'Cette équipe a été disqualifiée.',
+            $this->fraisPayes() => 'Les frais d’inscription sont payés : contactez l’organisation.',
             CommandeLicence::query()->where('equipe_id', $this->id)->where('statut', '!=', 'annulee')->exists() => 'Cette équipe a acheté des licences : son inscription ne se supprime plus.',
             ! in_array($this->tournoi->statut, [StatutTournoi::Brouillon, StatutTournoi::Ouvert], true) => 'Le tournoi a déjà commencé.',
             default => null,
@@ -219,6 +244,104 @@ class Equipe extends Model
             throw new RegleTournoiEnfreinte($motif);
         }
 
+        if ($this->fermerLePaiement()) {
+            throw new RegleTournoiEnfreinte('Le paiement vient d’être confirmé : l’équipe est inscrite.');
+        }
+
         $this->delete();
+    }
+
+    /**
+     * @return MorphMany<Paiement, $this>
+     */
+    public function paiements(): MorphMany
+    {
+        return $this->morphMany(Paiement::class, 'payable');
+    }
+
+    public function fraisPayes(): bool
+    {
+        return $this->paiements()->where('statut', StatutPaiement::Valide)->exists();
+    }
+
+    /**
+     * Une place est réservée, et ses frais se paient en ligne.
+     */
+    public function fraisAPayerEnLigne(): bool
+    {
+        return $this->statut === StatutEquipe::EnAttente && $this->tournoi->fraisEnLigne() && ! $this->fraisPayes();
+    }
+
+    /**
+     * Demande de paiement des frais, au montant actuel du tournoi.
+     */
+    public function demanderLesFrais(User $president): Paiement
+    {
+        abort_unless($this->fraisAPayerEnLigne() && (int) $this->president_id === $president->id, 403);
+        $enAttente = $this->paiements()->where('statut', StatutPaiement::EnAttente)->latest('id')->first();
+
+        if ($enAttente && $enAttente->montant !== (int) $this->tournoi->montant_inscription) {
+            Paiements::fermer($enAttente);
+        }
+
+        return Paiements::demander($this, 'inscriptions', (int) $this->tournoi->montant_inscription, $president);
+    }
+
+    /**
+     * @return bool vrai si le paiement vient en fait d'être confirmé
+     */
+    private function fermerLePaiement(): bool
+    {
+        $enAttente = $this->paiements()->where('statut', StatutPaiement::EnAttente)->latest('id')->first();
+
+        return $enAttente !== null && Paiements::fermer($enAttente);
+    }
+
+    public function libellePaiement(): string
+    {
+        return 'Inscription de '.$this->nom.' · '.$this->tournoi->nom;
+    }
+
+    public function motifNonPayable(): ?string
+    {
+        return match (true) {
+            $this->statut !== StatutEquipe::EnAttente => 'Cette inscription n’attend pas de paiement.',
+            $this->tournoi->statut !== StatutTournoi::Ouvert => 'Les inscriptions de ce tournoi sont closes : contactez l’organisation.',
+            default => null,
+        };
+    }
+
+    /**
+     * Frais payés : l'équipe est inscrite et apparaît sur le site (repris de Mondialito Sports).
+     */
+    public function apresPaiementValide(Paiement $paiement): void
+    {
+        if ($this->statut !== StatutEquipe::EnAttente) {
+            return;
+        }
+
+        $this->forceFill(['statut' => StatutEquipe::Inscrite, 'decision_at' => now()])->save();
+        JournalAction::noter((int) $this->organisation_id, 'equipe', $this->nom.' : inscrite, frais payés en ligne ('.$paiement->reference.')');
+    }
+
+    /**
+     * Inscription abandonnée avant paiement : la place et le nom sont libérés (repris de Mondialito Sports).
+     */
+    public function apresAnnulation(Paiement $paiement): void
+    {
+        if ($this->statut === StatutEquipe::EnAttente) {
+            $this->delete();
+        }
+    }
+
+    public function suiviPaiement(): array
+    {
+        return [
+            'attente' => 'Votre place est réservée. L’équipe est inscrite dès que le paiement est confirmé.',
+            'confirme' => $this->statut === StatutEquipe::Inscrite ? 'Votre équipe est inscrite : ajoutez vos joueurs et obtenez leurs licences.' : 'Vos frais d’inscription sont payés.',
+            'annulation' => 'Rien n’est débité, mais votre équipe et ses joueurs sont retirés du tournoi : la place est libérée.',
+            'libelle' => 'Mon équipe',
+            'url' => EquipeResource::getUrl('view', ['record' => $this], panel: 'equipe', tenant: $this->organisation),
+        ];
     }
 }

@@ -5,7 +5,8 @@ namespace App\Support\Paiements;
 use App\Models\Paiement;
 
 /**
- * Ce qui peut être payé en ligne (repris de Mondialito Sports) : billets, voix d'un vote, licences.
+ * Ce qui peut être payé en ligne (repris de Mondialito Sports) : billets, voix d'un vote, licences, inscription
+ * d'une équipe.
  */
 interface Payable
 {
@@ -37,7 +38,7 @@ interface Payable
     /**
      * Textes et lien de retour de la page de paiement.
      *
-     * @return array{attente: string, confirme: string, libelle: string, url: string}
+     * @return array{attente: string, confirme: string, annulation?: string, libelle: string, url: string}
      */
     public function suiviPaiement(): array;
 }

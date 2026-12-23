@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ChoixRepechage;
+use App\Enums\Fonction;
 use App\Enums\FormatTournoi;
 use App\Enums\RoleOrganisation;
 use App\Enums\StatutEquipe;
@@ -10,6 +11,8 @@ use App\Enums\StatutTournoi;
 use App\Enums\SystemeCroisement;
 use App\Exceptions\RegleTournoiEnfreinte;
 use App\Models\Concerns\AppartientAOrganisation;
+use App\Support\Equipes\ListeAttente;
+use App\Support\Paiements\Paiements;
 use App\Support\Push\AlertesPush;
 use App\Support\Tournois\Etapes;
 use App\Support\Tournois\FormatDuTableau;
@@ -24,6 +27,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 #[Fillable([
@@ -128,6 +132,10 @@ class Tournoi extends Model
 
         static::saved(function (Tournoi $tournoi): void {
             AlertesPush::tournoi($tournoi);
+
+            if ($tournoi->wasChanged('statut')) {
+                ListeAttente::avancer($tournoi);
+            }
 
             if ($tournoi->mis_en_avant && $tournoi->wasChanged('mis_en_avant')) {
                 static::query()
@@ -242,7 +250,16 @@ class Tournoi extends Model
     }
 
     /**
-     * Inscription d'une équipe par son président ; l'organisation la valide ensuite.
+     * Les frais d'inscription se paient en ligne ; sinon l'organisation les encaisse et valide elle-même.
+     */
+    public function fraisEnLigne(): bool
+    {
+        return $this->montant_inscription >= config('paiements.minimum') && $this->organisation->aLaFonction(Fonction::PaiementEnLigne) && Paiements::estOuvert();
+    }
+
+    /**
+     * Inscription d'une équipe par son président ; l'organisation la valide ensuite. Tournoi complet : elle entre en
+     * liste d'attente.
      *
      * @param  array{nom: string, ville?: ?string, telephone: string}  $donnees
      *
@@ -262,10 +279,6 @@ class Tournoi extends Model
             throw new RegleTournoiEnfreinte('Vous avez déjà inscrit une équipe à ce tournoi.');
         }
 
-        if ($this->placesRestantes() === 0) {
-            throw new RegleTournoiEnfreinte('Le tournoi est complet. Contactez l’organisation pour être sur liste d’attente.');
-        }
-
         $equipe = new Equipe([
             'nom' => trim($donnees['nom']),
             'ville' => filled($donnees['ville'] ?? null) ? trim($donnees['ville']) : null,
@@ -273,10 +286,13 @@ class Tournoi extends Model
         ]);
         $equipe->tournoi()->associate($this);
         $equipe->president()->associate($president);
-        $equipe->statut = StatutEquipe::EnAttente;
 
         try {
-            $equipe->save();
+            DB::transaction(function () use ($equipe): void {
+                static::query()->whereKey($this->id)->lockForUpdate()->first();   // deux présidents, une dernière place
+                $equipe->statut = $this->placesRestantes() > 0 ? StatutEquipe::EnAttente : StatutEquipe::ListeAttente;
+                $equipe->save();
+            });
         } catch (UniqueConstraintViolationException) {
             throw new RegleTournoiEnfreinte('Une équipe porte déjà ce nom dans ce tournoi, ou votre inscription a déjà été envoyée.');
         }
