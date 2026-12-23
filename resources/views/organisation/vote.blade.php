@@ -17,7 +17,7 @@
         @endif
 
         @if ($vote->estOuvert())
-            <p><a href="{{ $lienVoter }}"><strong>Voter</strong></a> (une voix par compte, créé en une minute)</p>
+            <p><a href="{{ $lienVoter }}"><strong>Voter</strong></a> ({{ $vote->estGratuit() ? 'une voix par compte' : $vote->regleAffichee() }}, compte créé en une minute)</p>
         @endif
 
         <h2>{{ $resultats !== null ? 'Résultats' : 'Candidats' }}</h2>

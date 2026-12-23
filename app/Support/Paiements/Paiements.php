@@ -7,6 +7,7 @@ use App\Models\Ecriture;
 use App\Models\JournalAction;
 use App\Models\Paiement;
 use App\Models\User;
+use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -32,6 +33,18 @@ final class Paiements
     public static function estOuvert(): bool
     {
         return self::passerelle() !== null;
+    }
+
+    /**
+     * Règle de formulaire d'un prix payé en ligne : gratuit, ou au moins le minimum.
+     */
+    public static function reglePrix(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail): void {
+            if ((int) $value > 0 && (int) $value < config('paiements.minimum')) {
+                $fail('Le paiement en ligne commence à '.Paiement::francs(config('paiements.minimum')).' : mettez 0 ou au moins ce montant.');
+            }
+        };
     }
 
     /**

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Filament\Equipe\Pages\MesBillets;
 use App\Models\Concerns\AppartientAOrganisation;
 use App\Support\Billetterie\Billetterie;
 use App\Support\Paiements\Payable;
@@ -129,5 +130,15 @@ class CommandeBillet extends Model implements Payable
     public function apresAnnulation(Paiement $paiement): void
     {
         static::query()->whereKey($this->id)->where('statut', 'en_attente')->update(['statut' => 'annulee']);
+    }
+
+    public function suiviPaiement(): array
+    {
+        return [
+            'attente' => 'Vos places sont réservées '.self::HEURES_RESERVEES.' heures. Payez pour recevoir vos billets.',
+            'confirme' => 'Vos billets sont dans « Mes billets » et dans votre boîte e-mail.',
+            'libelle' => 'Mes billets',
+            'url' => MesBillets::getUrl(panel: 'equipe', tenant: $this->organisation),
+        ];
     }
 }

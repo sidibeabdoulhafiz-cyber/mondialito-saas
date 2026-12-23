@@ -21,7 +21,7 @@ class Paiement extends Model
 {
     use AppartientAOrganisation;
 
-    public const OBJETS = ['billets' => 'Billetterie'];
+    public const OBJETS = ['billets' => 'Billetterie', 'votes' => 'Votes', 'licences' => 'Licences'];
 
     protected $guarded = ['*'];
 
