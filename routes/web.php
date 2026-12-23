@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AbonnementPushController;
 use App\Http\Controllers\AnnuaireController;
+use App\Http\Controllers\BilletsAImprimerController;
 use App\Http\Controllers\EspacePublicController;
 use App\Http\Controllers\FeuilleDeMatchPdfController;
 use App\Http\Controllers\ParrainageController;
@@ -51,6 +52,7 @@ Route::domain('{organisation}.'.config('app.domaine'))
         Route::get('/entraineurs/{entraineur:slug}', [EspacePublicController::class, 'entraineur'])->name('entraineur');
         Route::get('/presidents/{president}', [EspacePublicController::class, 'president'])->whereNumber('president')->name('president');
         Route::get('/joueurs/{sportif:slug}', [EspacePublicController::class, 'carriere'])->name('carriere');
+        Route::get('/billets/{offre}', [EspacePublicController::class, 'billets'])->name('billets');
         Route::get('/votes/{vote:slug}', [EspacePublicController::class, 'vote'])->name('vote');
         Route::get('/{page}', [EspacePublicController::class, 'pageLegale'])->whereIn('page', ['confidentialite', 'conditions-utilisation', 'cookies'])
             ->name('legal');
@@ -71,6 +73,9 @@ Route::middleware(['throttle:20,1', ExigerDoubleAuthentification::class])->prefi
     Route::get('/feuille.pdf', [FeuilleDeMatchPdfController::class, 'feuille'])->name('rencontre.feuille.pdf');
     Route::get('/fiche-a-cocher.pdf', [FeuilleDeMatchPdfController::class, 'fiche'])->name('rencontre.fiche.pdf');
 });
+
+// Billets d'une commande, un par page, avec leurs QR codes : pour l'acheteur seulement.
+Route::domain(config('app.domaine'))->middleware('throttle:30,1')->get('/espace/{organisation:slug}/commandes/{commande}/billets', BilletsAImprimerController::class)->name('billets.imprimer');
 
 // Accueil de la plateforme : annuaire des tournois. Seulement sur le domaine principal.
 Route::domain(config('app.domaine'))->middleware('throttle:60,1')->get('/', AnnuaireController::class)->name('annuaire');

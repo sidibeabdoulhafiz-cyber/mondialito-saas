@@ -36,6 +36,9 @@ final class ExportCompte
             'reclamations' => self::lignes('reclamations', 'user_id', $compte->id, ['motif', 'reclamations.statut', 'reponse', 'reclamations.created_at as envoyee_le']),
             'votes' => self::lignes('vote_participations', 'user_id', $compte->id, ['votes.titre as vote', 'vote_candidats.nom as candidat', 'vote_participations.created_at as vote_le'],
                 fn ($requete) => $requete->join('votes', 'votes.id', '=', 'vote_participations.vote_id')->join('vote_candidats', 'vote_candidats.id', '=', 'vote_participations.vote_candidat_id')),
+            'commandes_de_billets' => self::lignes('commandes_billets', 'user_id', $compte->id, ['offres_billets.libelle as offre', 'quantite', 'montant', 'commandes_billets.statut', 'commandes_billets.created_at as commandee_le'],
+                fn ($requete) => $requete->join('offres_billets', 'offres_billets.id', '=', 'commandes_billets.offre_billet_id')),
+            'paiements' => self::lignes('paiements', 'user_id', $compte->id, ['reference', 'paiements.montant', 'paiements.statut', 'paye_at as paye_le', 'est_test']),
             'articles' => self::lignes('actualites', 'user_id', $compte->id, ['titre', 'actualites.created_at as ecrit_le']),
             'messages_de_contact' => self::lignes('demandes_contact', 'email', $compte->email, ['demandes_contact.*'])
                 ->map(fn (array $ligne): array => collect($ligne)->only(['organisation', 'reference', 'nom', 'email', 'telephone', 'sujet', 'message', 'created_at'])->all()),

@@ -64,6 +64,15 @@
         <p><strong>Champion : {{ $tournoi->champion->nom }}</strong></p>
     @endif
 
+    @if ($billets->isNotEmpty())
+        <h2>Billetterie</h2>
+        <ul>
+            @foreach ($billets as $offre)
+                <li><a href="/billets/{{ $offre->ulid }}">{{ $offre->libelle }}</a> · {{ $offre->prixAffiche() }}@if ($offre->match()) · {{ $offre->match() }}@endif</li>
+            @endforeach
+        </ul>
+    @endif
+
     @if ($votes->isNotEmpty())
         <h2>Votes</h2>
         <ul>
