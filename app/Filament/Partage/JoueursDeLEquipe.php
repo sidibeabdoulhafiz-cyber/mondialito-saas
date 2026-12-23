@@ -104,7 +104,7 @@ abstract class JoueursDeLEquipe extends RelationManager
                 TextColumn::make('date_naissance')->label('Âge')->placeholder('-')
                     ->formatStateUsing(fn (Joueur $record): string => $record->date_naissance->age.' ans')
                     ->visibleFrom('md'),
-                TextColumn::make('licence')->label('Licence')->badge()->placeholder('Sans licence')
+                TextColumn::make('licence')->label('Licence')->badge()->placeholder(fn (Joueur $record): string => $this->sansLicence($record))
                     ->state(fn (Joueur $record): ?string => $this->licences()->get($record->id)?->numero_licence)
                     ->color(fn (Joueur $record): string => $this->licences()->get($record->id)?->statut->getColor() ?? 'gray'),
                 TextColumn::make('retrait_demande_at')->label('Retrait')->badge()->color('warning')->placeholder('')
@@ -162,6 +162,19 @@ abstract class JoueursDeLEquipe extends RelationManager
         ];
     }
 
+    protected function sansLicence(Joueur $joueur): string
+    {
+        return 'Sans licence';
+    }
+
+    /**
+     * @return list<string>
+     */
+    protected function resumeDesLicences(): array
+    {
+        return [];
+    }
+
     private function resume(): Htmlable
     {
         $equipe = $this->ownerRecord;
@@ -170,6 +183,7 @@ abstract class JoueursDeLEquipe extends RelationManager
 
         $lignes = [
             e($actifs.' joueur'.($actifs > 1 ? 's' : '').($plafond ? ' sur '.$plafond.' au maximum' : '')),
+            ...array_map(fn (string $ligne): string => '<strong>'.e($ligne).'</strong>', $this->resumeDesLicences()),
             ...array_map(fn (string $regle): string => '• '.e($regle), Effectif::regles($equipe)),
             ...array_map(fn (string $ligne): string => '<strong>'.e($ligne).'</strong>', self::verrou($equipe)),
         ];

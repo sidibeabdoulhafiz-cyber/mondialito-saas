@@ -6,6 +6,7 @@ use App\Enums\ChoixRepechage;
 use App\Enums\FormatTournoi;
 use App\Enums\SystemeCroisement;
 use App\Models\Tournoi;
+use App\Support\Paiements\Paiements;
 use App\Support\Tournois\Criteres;
 use App\Support\Tournois\Etapes;
 use App\Support\Tournois\FormatDuTableau;
@@ -327,7 +328,8 @@ final class TournoiForm
                 TextInput::make('licences_gratuites')->label('Licences offertes par équipe')->integer()->minValue(0)->maxValue(500)->default(10)
                     ->helperText('Données gratuitement à chaque équipe inscrite.'),
                 TextInput::make('prix_licence')->label('Prix d’une licence supplémentaire')->integer()->minValue(0)->maxValue(100000)->default(0)->suffix('F CFA')
-                    ->helperText('Au-delà des licences offertes, le président paie depuis l’onglet Licences du tournoi. 0 = pas de vente.'),
+                    ->rule(fn (): Closure => Paiements::reglePrix())
+                    ->helperText('Au-delà des licences offertes, le président paie en ligne depuis l’effectif de son équipe. 0 = pas de vente.'),
                 TextInput::make('licences_supplementaires_max')->label('Licences payantes au maximum par équipe')->integer()->minValue(0)->maxValue(500)->nullable()
                     ->helperText('Nombre de licences supplémentaires que chaque équipe peut acheter après les licences offertes. Vide = pas de plafond.'),
                 TextInput::make('score_forfait')->label('Score d’un forfait')->integer()->minValue(1)->maxValue(20)->default(3)->required()->suffix('-0')

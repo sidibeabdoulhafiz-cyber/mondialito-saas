@@ -202,6 +202,7 @@ class Equipe extends Model
             $this->statut === StatutEquipe::Inscrite => 'L’équipe est déjà inscrite : contactez l’organisation pour la retirer.',
             $this->statut === StatutEquipe::Refusee => 'Cette inscription a déjà été refusée.',
             $this->statut === StatutEquipe::Disqualifiee => 'Cette équipe a été disqualifiée.',
+            CommandeLicence::query()->where('equipe_id', $this->id)->where('statut', '!=', 'annulee')->exists() => 'Cette équipe a acheté des licences : son inscription ne se supprime plus.',
             ! in_array($this->tournoi->statut, [StatutTournoi::Brouillon, StatutTournoi::Ouvert], true) => 'Le tournoi a déjà commencé.',
             default => null,
         };

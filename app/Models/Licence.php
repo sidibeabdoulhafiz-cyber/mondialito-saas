@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
 
 /**
  * Licence d'un joueur pour un tournoi (reprise de Mondialito Sports). Chaque équipe inscrite reçoit
- * « licences_gratuites » licences offertes ; la vente des licences supplémentaires n'est pas reprise.
+ * « licences_gratuites » licences offertes ; son président peut en acheter d'autres (App\Support\Licences\VenteLicences).
  */
 #[Fillable(['joueur_id', 'equipe_id', 'tournoi_id', 'est_gratuit', 'statut', 'numero_licence', 'expire_at'])]
 class Licence extends Model
@@ -77,8 +77,41 @@ class Licence extends Model
     }
 
     /**
-     * Donne une licence offerte à un joueur sans licence. Retourne la licence (déjà là ou créée),
-     * ou null s'il n'y a plus de licence offerte.
+     * Licences payantes encore achetables par l'équipe : le plafond du tournoi moins celles déjà achetées et celles
+     * d'une commande en attente (null = pas de plafond).
+     */
+    public static function payantesRestantes(Equipe $equipe, Tournoi $tournoi): ?int
+    {
+        if ($tournoi->licences_supplementaires_max === null) {
+            return null;
+        }
+
+        $achetees = max(static::payantesEmises($equipe, $tournoi), static::commandees($equipe, $tournoi, 'payee'));
+
+        return max(0, (int) $tournoi->licences_supplementaires_max - $achetees - static::commandees($equipe, $tournoi, 'en_attente'));
+    }
+
+    /**
+     * Licences achetées d'avance et pas encore attribuées. Une licence retirée ou expirée ne revient pas en réserve.
+     */
+    public static function reserve(Equipe $equipe, Tournoi $tournoi): int
+    {
+        return max(0, static::commandees($equipe, $tournoi, 'payee') - static::payantesEmises($equipe, $tournoi));
+    }
+
+    private static function payantesEmises(Equipe $equipe, Tournoi $tournoi): int
+    {
+        return static::query()->where('tournoi_id', $tournoi->id)->where('equipe_id', $equipe->id)->where('est_gratuit', false)->count();
+    }
+
+    private static function commandees(Equipe $equipe, Tournoi $tournoi, string $statut): int
+    {
+        return (int) CommandeLicence::query()->where('equipe_id', $equipe->id)->where('tournoi_id', $tournoi->id)->where('statut', $statut)->sum('quantite');
+    }
+
+    /**
+     * Donne une licence à un joueur sans licence : une offerte s'il en reste, sinon une de la réserve (déjà payée).
+     * Retourne la licence (déjà là ou créée), ou null s'il n'y a plus ni offerte ni réserve.
      */
     public static function attribuer(Equipe $equipe, Tournoi $tournoi, Joueur $joueur): ?self
     {
@@ -93,11 +126,11 @@ class Licence extends Model
 
             $gratuites = static::gratuitesRestantes($equipe, $tournoi);
 
-            if ($gratuites !== null && $gratuites <= 0) {
-                return null;
+            if ($gratuites === null || $gratuites > 0) {
+                return static::creerPour($equipe, $tournoi, $joueur->id);
             }
 
-            return static::creerPour($equipe, $tournoi, $joueur->id);
+            return static::reserve($equipe, $tournoi) > 0 ? static::creerPour($equipe, $tournoi, $joueur->id, estGratuit: false) : null;
         });
     }
 
@@ -124,13 +157,13 @@ class Licence extends Model
         return $joueurs->count();
     }
 
-    private static function creerPour(Equipe $equipe, Tournoi $tournoi, int $joueurId): self
+    public static function creerPour(Equipe $equipe, Tournoi $tournoi, int $joueurId, bool $estGratuit = true): self
     {
         return static::query()->create([
             'joueur_id' => $joueurId,
             'equipe_id' => $equipe->id,
             'tournoi_id' => $tournoi->id,
-            'est_gratuit' => true,
+            'est_gratuit' => $estGratuit,
             'statut' => StatutLicence::Active,
             'numero_licence' => static::nouveauNumero($tournoi->date_debut?->year),
             'expire_at' => $tournoi->date_fin,

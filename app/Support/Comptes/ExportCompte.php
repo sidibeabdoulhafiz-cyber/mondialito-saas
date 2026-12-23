@@ -34,10 +34,11 @@ final class ExportCompte
             'demandes_presidence' => self::lignes('demandes_presidence', 'user_id', $compte->id, ['demandes_presidence.telephone', 'equipe', 'message', 'demandes_presidence.statut', 'reponse', 'demandes_presidence.created_at as envoyee_le']),
             'equipes_presidees' => self::lignes('equipes', 'president_id', $compte->id, ['equipes.nom', 'equipes.ville', 'equipes.telephone', 'equipes.statut', 'equipes.created_at as inscrite_le']),
             'reclamations' => self::lignes('reclamations', 'user_id', $compte->id, ['motif', 'reclamations.statut', 'reponse', 'reclamations.created_at as envoyee_le']),
-            'votes' => self::lignes('vote_participations', 'user_id', $compte->id, ['votes.titre as vote', 'vote_candidats.nom as candidat', 'vote_participations.created_at as vote_le'],
+            'votes' => self::lignes('vote_participations', 'user_id', $compte->id, ['votes.titre as vote', 'vote_candidats.nom as candidat', 'voix', 'vote_participations.statut', 'vote_participations.created_at as vote_le'],
                 fn ($requete) => $requete->join('votes', 'votes.id', '=', 'vote_participations.vote_id')->join('vote_candidats', 'vote_candidats.id', '=', 'vote_participations.vote_candidat_id')),
             'commandes_de_billets' => self::lignes('commandes_billets', 'user_id', $compte->id, ['offres_billets.libelle as offre', 'quantite', 'montant', 'commandes_billets.statut', 'commandes_billets.created_at as commandee_le'],
                 fn ($requete) => $requete->join('offres_billets', 'offres_billets.id', '=', 'commandes_billets.offre_billet_id')),
+            'commandes_de_licences' => self::lignes('commandes_licences', 'user_id', $compte->id, ['quantite', 'montant', 'commandes_licences.statut', 'commandes_licences.created_at as commandee_le']),
             'paiements' => self::lignes('paiements', 'user_id', $compte->id, ['reference', 'paiements.montant', 'paiements.statut', 'paye_at as paye_le', 'est_test']),
             'articles' => self::lignes('actualites', 'user_id', $compte->id, ['titre', 'actualites.created_at as ecrit_le']),
             'messages_de_contact' => self::lignes('demandes_contact', 'email', $compte->email, ['demandes_contact.*'])
