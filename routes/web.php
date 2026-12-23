@@ -3,6 +3,7 @@
 use App\Http\Controllers\AbonnementPushController;
 use App\Http\Controllers\AnnuaireController;
 use App\Http\Controllers\BilletsAImprimerController;
+use App\Http\Controllers\ControleHorsLigneController;
 use App\Http\Controllers\EspacePublicController;
 use App\Http\Controllers\FeuilleDeMatchPdfController;
 use App\Http\Controllers\ParrainageController;
@@ -73,6 +74,14 @@ Route::middleware(['throttle:20,1', ExigerDoubleAuthentification::class])->prefi
     Route::get('/feuille.pdf', [FeuilleDeMatchPdfController::class, 'feuille'])->name('rencontre.feuille.pdf');
     Route::get('/fiche-a-cocher.pdf', [FeuilleDeMatchPdfController::class, 'fiche'])->name('rencontre.fiche.pdf');
 });
+
+// Contrôle des billets sans connexion : page gardée par le téléphone, liste signée, envoi des entrées.
+Route::domain(config('app.domaine'))->middleware(ExigerDoubleAuthentification::class)->prefix('/organisateur/{organisation:slug}/controle-sans-connexion')
+    ->controller(ControleHorsLigneController::class)->name('controle.')->group(function (): void {
+        Route::get('/', 'page')->middleware('throttle:60,1')->name('hors-ligne');
+        Route::get('/liste', 'liste')->middleware('throttle:20,1')->name('liste');
+        Route::post('/entrees', 'entrees')->middleware('throttle:120,1')->name('entrees');
+    });
 
 // Billets d'une commande, un par page, avec leurs QR codes : pour l'acheteur seulement.
 Route::domain(config('app.domaine'))->middleware('throttle:30,1')->get('/espace/{organisation:slug}/commandes/{commande}/billets', BilletsAImprimerController::class)->name('billets.imprimer');

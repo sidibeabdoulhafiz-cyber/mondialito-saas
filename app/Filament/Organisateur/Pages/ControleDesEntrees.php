@@ -7,7 +7,9 @@ use App\Models\Billet;
 use App\Models\Licence;
 use App\Models\Organisation;
 use App\Support\Billetterie\Billetterie;
+use App\Support\Billetterie\ControleHorsLigne;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -50,6 +52,15 @@ class ControleDesEntrees extends Page
 
         return $organisation instanceof Organisation && ($organisation->roleDe(Filament::auth()->user())?->peutControler() ?? false)
             && ($organisation->aLaFonction(Fonction::Billetterie) || $organisation->aLaFonction(Fonction::Licences));
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('sansConnexion')->label('Contrôle sans connexion')->icon(Heroicon::OutlinedSignalSlash)->color('gray')
+                ->visible(fn (): bool => ControleHorsLigne::estPermis(Filament::getTenant(), Filament::auth()->user()))
+                ->url(fn (): string => route('controle.hors-ligne', Filament::getTenant())),
+        ];
     }
 
     public function mount(): void

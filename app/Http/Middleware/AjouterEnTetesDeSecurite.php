@@ -38,8 +38,8 @@ class AjouterEnTetesDeSecurite
         $response = $next($request);
 
         foreach (self::EN_TETES as $nom => $valeur) {
-            // La caméra ne s'ouvre que sur la page qui scanne les billets et licences.
-            if ($nom === 'Permissions-Policy' && $request->routeIs('filament.organisateur.pages.controle')) {
+            // La caméra ne s'ouvre que sur les pages qui scannent les billets et licences.
+            if ($nom === 'Permissions-Policy' && $request->routeIs('filament.organisateur.pages.controle', 'controle.hors-ligne')) {
                 $valeur = str_replace('camera=()', 'camera=(self)', $valeur);
             }
 
