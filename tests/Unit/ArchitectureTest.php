@@ -2,10 +2,12 @@
 
 use App\Models\Club;
 use App\Models\Concerns\AppartientAOrganisation;
+use App\Models\Contrat;
 use App\Models\Entraineur;
 use App\Models\Forfait;
 use App\Models\Membre;
 use App\Models\Organisation;
+use App\Models\RegleCommission;
 use App\Models\Sportif;
 use App\Models\User;
 
@@ -24,6 +26,9 @@ arch('chaque modèle métier appartient à une organisation')
         Membre::class,
         // Forfaits : réglés par la plateforme, communs à toutes les organisations.
         Forfait::class,
+        // Contrat organisateur et commissions : tenus par la plateforme.
+        Contrat::class,
+        RegleCommission::class,
         // Carrières : communes à toutes les organisations.
         Sportif::class,
         Club::class,
