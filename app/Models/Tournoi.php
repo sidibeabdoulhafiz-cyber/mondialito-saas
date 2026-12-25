@@ -12,6 +12,7 @@ use App\Enums\SystemeCroisement;
 use App\Exceptions\RegleTournoiEnfreinte;
 use App\Models\Concerns\AppartientAOrganisation;
 use App\Support\Equipes\ListeAttente;
+use App\Support\Facturation\Avantages;
 use App\Support\Paiements\Paiements;
 use App\Support\Push\AlertesPush;
 use App\Support\Tournois\Etapes;
@@ -419,6 +420,10 @@ class Tournoi extends Model
         $this->statut = $nouveau;
         $this->save();
         JournalAction::noter((int) $this->organisation_id, 'tournoi', $this->nom.' : '.mb_strtolower($nouveau->getLabel()));
+
+        if ($quitteLeBrouillon) {
+            Avantages::recompenserLeParrainage($this->organisation, 'tournoi');
+        }
     }
 
     /**

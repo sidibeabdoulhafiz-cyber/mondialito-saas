@@ -86,7 +86,7 @@
             <section data-ecran><h2>Les matchs seront bientôt affichés ici.</h2></section>
         @endif
     </main>
-    <footer>{{ $organisation->slug }}.{{ config('app.domaine') }}@if ($organisation->afficheLaMentionPlateforme()) · Propulsé par {{ \App\Support\Marque::nom() }}@endif</footer>
+    <footer>{{ $organisation->slug }}.{{ config('app.domaine') }}@if ($mention = \App\Support\Filigrane::pour($organisation)) · {{ $mention }}@endif</footer>
     <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
         const ecrans = [...document.querySelectorAll('[data-ecran]')];
         // La position survit au rechargement de la page (fin d'un match, secours sans direct).

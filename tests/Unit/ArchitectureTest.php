@@ -1,11 +1,16 @@
 <?php
 
 use App\Models\Club;
+use App\Models\CodePromo;
 use App\Models\Concerns\AppartientAOrganisation;
+use App\Models\Contrat;
 use App\Models\Entraineur;
 use App\Models\Forfait;
 use App\Models\Membre;
+use App\Models\ModeleAffiche;
 use App\Models\Organisation;
+use App\Models\Reglage;
+use App\Models\RegleCommission;
 use App\Models\Sportif;
 use App\Models\User;
 
@@ -24,6 +29,12 @@ arch('chaque modèle métier appartient à une organisation')
         Membre::class,
         // Forfaits : réglés par la plateforme, communs à toutes les organisations.
         Forfait::class,
+        // Contrat, commissions, réglages, codes promo et modèles d'affiches : tenus par la plateforme.
+        Contrat::class,
+        RegleCommission::class,
+        Reglage::class,
+        CodePromo::class,
+        ModeleAffiche::class,
         // Carrières : communes à toutes les organisations.
         Sportif::class,
         Club::class,

@@ -83,14 +83,49 @@ final class Marque
      */
     public static function couleurDominante(string $fichier): ?string
     {
+        return self::moyenne(collect(self::teintesDuLogo($fichier))->sortByDesc('n')->first());
+    }
+
+    /**
+     * Deuxième couleur d'un logo : la plus présente après la principale, nettement différente d'elle. Null s'il n'en a qu'une.
+     */
+    public static function couleurSecondaire(string $fichier, string $principale): ?string
+    {
+        [$r, $g, $b] = Gd::rgb($principale);
+        $repere = max($r, $g, $b) === min($r, $g, $b) ? null : self::teinte($r, $g, $b, max($r, $g, $b), min($r, $g, $b));
+        $teintes = collect(self::teintesDuLogo($fichier));
+        $total = $teintes->sum('n');
+
+        return self::moyenne($teintes->filter(function (array $teinte, int $case) use ($repere, $total): bool {
+            $ecart = $repere === null ? 180 : abs($case * 30 + 15 - $repere);
+
+            return min($ecart, 360 - $ecart) >= 40 && $teinte['n'] >= max(8, $total * 0.06);
+        })->sortByDesc('n')->first());
+    }
+
+    /**
+     * @param  array{n: int, r: int, g: int, b: int}|null  $teinte
+     */
+    private static function moyenne(?array $teinte): ?string
+    {
+        return $teinte ? sprintf('#%02X%02X%02X', intdiv($teinte['r'], $teinte['n']), intdiv($teinte['g'], $teinte['n']), intdiv($teinte['b'], $teinte['n'])) : null;
+    }
+
+    /**
+     * Pixels colorés d'un logo, rangés par teinte (12 cases de 30 degrés).
+     *
+     * @return array<int, array{n: int, r: int, g: int, b: int}>
+     */
+    private static function teintesDuLogo(string $fichier): array
+    {
         if (! extension_loaded('gd') || ! is_file($fichier)) {
-            return null;
+            return [];
         }
 
         $source = @imagecreatefromstring((string) file_get_contents($fichier));
 
         if (! $source) {
-            return null;
+            return [];
         }
 
         $cote = 64;
@@ -130,13 +165,7 @@ final class Marque
             }
         }
 
-        if ($teintes === []) {
-            return null;
-        }
-
-        $dominante = collect($teintes)->sortByDesc('n')->first();
-
-        return sprintf('#%02X%02X%02X', intdiv($dominante['r'], $dominante['n']), intdiv($dominante['g'], $dominante['n']), intdiv($dominante['b'], $dominante['n']));
+        return $teintes;
     }
 
     private static function couleurDuSaaS(string $cle): string

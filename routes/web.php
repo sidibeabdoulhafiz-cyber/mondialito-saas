@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AbonnementPushController;
+use App\Http\Controllers\AfficheController;
 use App\Http\Controllers\AnnuaireController;
 use App\Http\Controllers\BilletsAImprimerController;
 use App\Http\Controllers\ControleHorsLigneController;
@@ -103,6 +104,12 @@ Route::domain(config('app.domaine'))->middleware('throttle:120,1')->prefix('/web
 
 // Reçu Wave envoyé par un client : jamais public, pour les administrateurs de l'organisation.
 Route::domain(config('app.domaine'))->middleware(['throttle:60,1', ExigerDoubleAuthentification::class])->get('/organisateur/{organisation:slug}/paiements/{reference}/recu', RecuWaveController::class)->name('paiements.recu');
+
+// Affiches du studio et visuels livrés : pour les responsables de l'organisation.
+Route::domain(config('app.domaine'))->middleware(['throttle:120,1', ExigerDoubleAuthentification::class])->controller(AfficheController::class)->prefix('/organisateur/{organisation:slug}')->group(function (): void {
+    Route::get('/affiches/{affiche}/{format}', 'affiche')->whereIn('format', ['portrait', 'story', 'carre', 'impression'])->name('affiche');
+    Route::get('/conceptions/{conception}/fichier', 'conception')->whereNumber('conception')->name('conception');
+});
 
 // Facture d'un organisateur : elle reste ouverte quand sa gestion est suspendue, pour qu'il puisse payer.
 Route::domain(config('app.domaine'))->middleware(['throttle:30,1', ExigerDoubleAuthentification::class])->controller(FactureController::class)->group(function (): void {

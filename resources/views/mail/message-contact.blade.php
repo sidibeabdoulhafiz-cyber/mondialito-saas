@@ -28,4 +28,6 @@ Votre message ({{ $demande->reference }}) : {{ $demande->sujet }}
 @endif
 
 L’équipe {{ $organisation->nom }}
+
+@include('mail.partials.mention', ['de' => $organisation])
 </x-mail::message>

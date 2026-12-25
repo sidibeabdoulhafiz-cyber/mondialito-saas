@@ -65,8 +65,8 @@
         @if ($organisation->estVerifiee())
             <p><small>Organisateur vérifié</small></p>
         @endif
-        @if ($organisation->afficheLaMentionPlateforme())
-            <p><small>Propulsé par {{ \App\Support\Marque::nom() }}</small></p>
+        @if ($mention = \App\Support\Filigrane::pour($organisation))
+            <p><small>{{ $mention }}</small></p>
         @endif
     </footer>
 </body>
