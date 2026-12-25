@@ -123,7 +123,7 @@ class AfficheResource extends Resource
                 }
 
                 Notification::make()->success()->title('Votre affiche est prête.')->send();
-                $livewire->mountTableAction('voir', $affiche->getKey());
+                $livewire->replaceMountedAction('voir', context: ['table' => true, 'recordKey' => (string) $affiche->getKey()]);
             });
     }
 

@@ -61,7 +61,7 @@ test('l\'affiche de match se fait seule depuis une photo, puis se refait quand l
     entrerDansLEspace($this->admin, $this->organisation);
     Livewire::test(ManageAffiches::class)
         ->callAction('creer', ['type' => 'match', 'rencontre_id' => $this->match->id, 'photos' => [UploadedFile::fake()->image('joueur.jpg', 900, 1200)], 'accord' => true, 'places' => 'Tribune 1 000 F'])
-        ->assertHasNoFormErrors();
+        ->assertNotified('Votre affiche est prête.');
 
     $affiche = Affiche::query()->with('modele')->sole();
     expect($affiche->photos)->toHaveCount(1)->and($affiche->modele->nom)->toBe('Géométrique');
