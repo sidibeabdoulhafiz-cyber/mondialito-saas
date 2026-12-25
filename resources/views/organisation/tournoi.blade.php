@@ -149,11 +149,11 @@
             @if ($classements->has($poule->id))
                 <table>
                     <thead>
-                        <tr><th>#</th><th>Équipe</th><th>Pts</th><th>J</th><th>G</th><th>N</th><th>P</th><th>Diff.</th></tr>
+                        <tr><th scope="col"><abbr title="Rang">#</abbr></th><th scope="col">Équipe</th><th scope="col"><abbr title="Points">Pts</abbr></th><th scope="col"><abbr title="Matchs joués">J</abbr></th><th scope="col"><abbr title="Gagnés">G</abbr></th><th scope="col"><abbr title="Nuls">N</abbr></th><th scope="col"><abbr title="Perdus">P</abbr></th><th scope="col"><abbr title="Différence de buts">Diff.</abbr></th></tr>
                     </thead>
                     <tbody>
                         @foreach ($classements[$poule->id] as $ligne)
-                            <tr title="{{ $ligne['explication'] }}">
+                            <tr>
                                 <td>{{ $ligne['rang'] }}</td>
                                 <td>{{ $ligne['equipe']->nom }}</td>
                                 <td>{{ $ligne['points'] }}</td>
@@ -166,6 +166,16 @@
                         @endforeach
                     </tbody>
                 </table>
+                @if (array_filter(array_column($classements[$poule->id], 'explication')))
+                    <details>
+                        <summary>Pourquoi ce classement ?</summary>
+                        <ul>
+                            @foreach ($classements[$poule->id] as $ligne)
+                                @if ($ligne['explication'])<li>{{ $ligne['equipe']->nom }} : {{ $ligne['explication'] }}</li>@endif
+                            @endforeach
+                        </ul>
+                    </details>
+                @endif
             @else
                 <ul>
                     @forelse ($poule->equipes as $equipe)

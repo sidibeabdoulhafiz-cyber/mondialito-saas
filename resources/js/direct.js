@@ -11,6 +11,12 @@ const page = document.querySelector('[data-direct-tournoi]');
 
 if (page) {
     let connecte = false;
+    // Annonce du nouveau score aux lecteurs d'écran, sans rien montrer (WCAG 4.1.3).
+    const annonce = document.createElement('div');
+    annonce.setAttribute('role', 'status');
+    annonce.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)';
+    document.body.append(annonce);
+
     const connexion = window.Echo.connector.pusher.connection;
     connexion.bind('state_change', ({ current }) => {
         connecte = current === 'connected';
@@ -27,6 +33,8 @@ if (page) {
             element.textContent = evenement.etat;
             element.dataset.enDirect = evenement.en_direct ? '1' : '0';
         });
+
+        annonce.textContent = etats[0]?.closest('li, .match')?.textContent.replace(/\s+/g, ' ').trim() ?? '';
 
         if (etaitEnDirect && !evenement.en_direct) {
             window.setTimeout(() => window.location.reload(), 1500);

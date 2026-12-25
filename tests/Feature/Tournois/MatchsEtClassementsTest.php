@@ -234,6 +234,6 @@ test('le site public montre le classement et les matchs', function () {
     $this->get('http://'.$this->organisation->slug.'.'.config('app.domaine').'/tournois/'.$this->tournoi->slug)
         ->assertOk()
         ->assertSee('Journée 1')
-        ->assertSee('<th>Pts</th>', false)
+        ->assertSee('<th scope="col"><abbr title="Points">Pts</abbr></th>', false)
         ->assertSee('Devant ', false);
 });

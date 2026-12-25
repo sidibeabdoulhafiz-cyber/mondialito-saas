@@ -11,7 +11,7 @@
         <p>Le classement commencera à la fin du premier tournoi.</p>
     @else
         <table>
-            <thead><tr><th>#</th><th>Équipe</th><th>Points</th><th>Titres</th><th>Tournois</th></tr></thead>
+            <thead><tr><th scope="col"><abbr title="Rang">#</abbr></th><th scope="col">Équipe</th><th scope="col">Points</th><th scope="col">Titres</th><th scope="col">Tournois</th></tr></thead>
             <tbody>
                 @foreach ($classement as $ligne)
                     <tr><td>{{ $ligne['rang'] }}</td><td>{{ $ligne['nom'] }}</td><td>{{ $ligne['points'] }}</td><td>{{ $ligne['titres'] }}</td><td>{{ $ligne['tournois'] }}</td></tr>

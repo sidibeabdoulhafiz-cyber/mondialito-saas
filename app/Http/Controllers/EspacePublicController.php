@@ -165,7 +165,7 @@ class EspacePublicController extends Controller
             // Les poules ne sont publiées qu'une fois le tirage fait.
             'poules' => $tournoi->tirageFait() ? $tournoi->poules()->with('equipes.club')->get() : collect(),
             'classements' => $tournoi->rencontres()->dePoule()->exists()
-                ? $tournoi->poules()->get()->mapWithKeys(fn (Poule $poule): array => [$poule->id => Classement::dePoule($poule)])
+                ? $tournoi->poules()->get()->each->setRelation('tournoi', $tournoi)->mapWithKeys(fn (Poule $poule): array => [$poule->id => Classement::dePoule($poule)])
                 : collect(),
             'tableau' => PhaseFinale::tours($tournoi, publiesSeulement: true),
             'barrages' => Barrages::liste($tournoi),
@@ -218,7 +218,7 @@ class EspacePublicController extends Controller
                 'Derniers résultats' => $matchs->where('statut', StatutRencontre::Termine)->sortByDesc('date_heure')->take(6)->values(),
             ], fn ($liste): bool => $liste->isNotEmpty()),
             'classements' => $tournoi->rencontres()->dePoule()->exists()
-                ? $tournoi->poules()->get()->mapWithKeys(fn (Poule $poule): array => [$poule->nom => Classement::dePoule($poule)]) : collect(),
+                ? $tournoi->poules()->get()->each->setRelation('tournoi', $tournoi)->mapWithKeys(fn (Poule $poule): array => [$poule->nom => Classement::dePoule($poule)]) : collect(),
             'buteurs' => FeuilleDeMatch::meilleursButeurs($tournoi, 5),
             'annonces' => $this->annonces($organisationCourante, 'tournoi', $tournoi),
         ]);

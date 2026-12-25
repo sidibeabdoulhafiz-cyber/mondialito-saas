@@ -7,13 +7,15 @@
     <title>Tournois · {{ \App\Support\Marque::nom() }}</title>
     <meta name="description" content="Tous les tournois de football : inscriptions ouvertes, scores et résultats.">
     @if ($favicon = \App\Support\Marque::favicon())<link rel="icon" href="{{ $favicon }}">@endif
+    @include('organisation.partials.base')
 </head>
 <body>
+    <a class="evitement" href="#contenu">Aller au contenu</a>
     <header>
         <strong>{{ \App\Support\Marque::nom() }}</strong>
         <nav aria-label="Menu"><a href="/espace">Espace équipe</a> · <a href="/organisateur">Espace organisateur</a></nav>
     </header>
-    <main>
+    <main id="contenu" tabindex="-1">
         <h1>Trouver un tournoi</h1>
         <form method="get" action="/" role="search">
             <label>Tournoi, ville ou organisateur <input type="search" name="q" value="{{ $recherche }}" maxlength="80"></label>
