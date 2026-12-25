@@ -3,12 +3,15 @@
 namespace App\Filament\Organisateur\Resources\Equipes;
 
 use App\Enums\StatutEquipe;
+use App\Enums\StatutPaiement;
 use App\Exceptions\RegleTournoiEnfreinte;
 use App\Filament\Organisateur\Resources\Equipes\Pages\EditEquipe;
 use App\Filament\Organisateur\Resources\Equipes\Pages\ListEquipes;
 use App\Filament\Organisateur\Resources\Equipes\RelationManagers\JoueursRelationManager;
 use App\Models\Equipe;
+use App\Models\Paiement;
 use App\Support\Equipes\Effectif;
+use App\Support\Paiements\Paiements;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -73,9 +76,9 @@ class EquipeResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['tournoi', 'president']))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['tournoi', 'president', 'paiements']))
             ->defaultSort(fn (Builder $query) => $query
-                ->orderByRaw('case statut when ? then 0 when ? then 1 else 2 end', [StatutEquipe::EnAttente->value, StatutEquipe::Inscrite->value])
+                ->orderByRaw('case statut when ? then 0 when ? then 1 when ? then 2 else 3 end', [StatutEquipe::EnAttente->value, StatutEquipe::ListeAttente->value, StatutEquipe::Inscrite->value])
                 ->orderBy('nom'))
             ->columns([
                 TextColumn::make('nom')->label('Équipe')->searchable()->weight('bold')
@@ -83,7 +86,8 @@ class EquipeResource extends Resource
                 TextColumn::make('tournoi.nom')->label('Tournoi')->toggleable(),
                 TextColumn::make('president.name')->label('Président')->placeholder('-')
                     ->description(fn (Equipe $record): ?string => $record->telephone),
-                TextColumn::make('statut')->label('Inscription')->badge(),
+                TextColumn::make('statut')->label('Inscription')->badge()
+                    ->description(fn (Equipe $record): ?string => static::etatDesFrais($record)),
                 TextColumn::make('deverrouillage_demande_at')->label('Demande exceptionnelle')->badge()->color('warning')
                     ->formatStateUsing(fn ($state): string => 'Le '.$state->format('d/m'))
                     ->description(fn (Equipe $record): ?string => $record->deverrouillage_motif)
@@ -118,6 +122,14 @@ class EquipeResource extends Resource
                             Textarea::make('motif')->label('Motif (montré au président)')->rows(3)->maxLength(300),
                         ])
                         ->action(fn (Equipe $record, array $data) => static::decider($record, StatutEquipe::Refusee, $data['motif'] ?? null)),
+                    Action::make('rembourse')->label('Noter les frais remboursés')->icon(Heroicon::OutlinedArrowUturnLeft)
+                        ->visible(fn (Equipe $record): bool => static::peutDecider() && ! $record->statut->occupeUnePlace() && static::paiementConfirme($record) !== null)
+                        ->requiresConfirmation()
+                        ->modalDescription('À confirmer seulement une fois l’argent rendu au président : le registre des ventes reçoit l’écriture inverse.')
+                        ->action(function (Equipe $record): void {
+                            Paiements::noterRemboursement(static::paiementConfirme($record), auth()->user());
+                            Notification::make()->success()->title('Remboursement noté dans le registre des ventes.')->send();
+                        }),
                     Action::make('disqualifier')->label('Disqualifier')->icon(Heroicon::OutlinedNoSymbol)->color('danger')
                         ->visible(fn (Equipe $record): bool => static::peutPasserA($record, StatutEquipe::Disqualifiee))
                         ->requiresConfirmation()
@@ -128,7 +140,8 @@ class EquipeResource extends Resource
                         ->action(fn (Equipe $record) => static::decider($record, StatutEquipe::EnAttente)),
                     EditAction::make()->label('Modifier'),
                     DeleteAction::make()->label('Supprimer l’inscription')
-                        ->modalDescription('Seule une inscription encore à valider se supprime : la place et le nom sont libérés.'),
+                        ->modalDescription('Seule une inscription encore à valider se supprime : la place et le nom sont libérés.')
+                        ->action(fn (Equipe $record) => static::supprimer($record)),
                 ]),
             ])
             ->toolbarActions([
@@ -189,11 +202,38 @@ class EquipeResource extends Resource
     {
         return Action::make('inscrire')->label('Inscrire')->icon(Heroicon::OutlinedCheckBadge)->color('success')->button()
             ->visible(fn (Equipe $record): bool => static::peutPasserA($record, StatutEquipe::Inscrite))
-            ->requiresConfirmation(fn (Equipe $record): bool => (int) $record->tournoi->montant_inscription > 0)
+            ->requiresConfirmation(fn (Equipe $record): bool => (int) $record->tournoi->montant_inscription > 0 && static::paiementConfirme($record) === null)
             ->modalHeading('Inscrire cette équipe ?')
             ->modalDescription(fn (Equipe $record): string => 'Frais d’inscription : '.number_format((int) $record->tournoi->montant_inscription, 0, ',', ' ')
                 .' F. Confirmez-vous les avoir reçus (ou accorder une exonération) ?')
             ->action(fn (Equipe $record) => static::decider($record, StatutEquipe::Inscrite));
+    }
+
+    private static function paiementConfirme(Equipe $equipe): ?Paiement
+    {
+        return $equipe->paiements->firstWhere('statut', StatutPaiement::Valide);
+    }
+
+    private static function etatDesFrais(Equipe $equipe): ?string
+    {
+        $paiement = $equipe->paiements->sortByDesc('id')->first();
+
+        return match ($paiement?->statut) {
+            StatutPaiement::Valide => 'Frais payés en ligne',
+            StatutPaiement::EnAttente => 'Paiement en ligne attendu',
+            StatutPaiement::Rembourse => 'Frais remboursés',
+            default => null,
+        };
+    }
+
+    private static function supprimer(Equipe $equipe): void
+    {
+        try {
+            $equipe->annuler();
+            Notification::make()->success()->title('Inscription supprimée.')->send();
+        } catch (RegleTournoiEnfreinte $exception) {
+            Notification::make()->danger()->title($exception->getMessage())->send();
+        }
     }
 
     private static function peutPasserA(Equipe $equipe, StatutEquipe $statut): bool

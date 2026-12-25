@@ -56,8 +56,9 @@
     <p><a href="/tournois/{{ $tournoi->slug }}/comment-se-joue">Comment se joue le tournoi</a></p>
 
     @if ($inscriptionsOuvertes)
-        <p>Inscriptions ouvertes : {{ $tournoi->placesRestantes() }} place(s) restante(s).</p>
-        <p><a href="{{ $lienInscription }}">Inscrire une équipe</a></p>
+        @php($places = $tournoi->placesRestantes())
+        <p>{{ $places > 0 ? 'Inscriptions ouvertes : '.$places.' place(s) restante(s).' : 'Tournoi complet : une nouvelle équipe entre en liste d’attente.' }}</p>
+        <p><a href="{{ $lienInscription }}">{{ $places > 0 ? 'Inscrire une équipe' : 'Rejoindre la liste d’attente' }}</a></p>
     @endif
 
     @if ($tournoi->champion)

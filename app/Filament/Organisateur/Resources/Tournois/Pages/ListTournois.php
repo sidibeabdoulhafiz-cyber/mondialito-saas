@@ -4,7 +4,9 @@ namespace App\Filament\Organisateur\Resources\Tournois\Pages;
 
 use App\Filament\Organisateur\Resources\Tournois\TournoiResource;
 use App\Models\Tournoi;
+use App\Support\Paiements\Paiements;
 use App\Support\Tournois\ModelesTournoi;
+use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Forms\Components\DatePicker;
@@ -54,7 +56,8 @@ class ListTournois extends ListRecords
                     DatePicker::make('date_fin')->label('Fin')->native(false)->displayFormat('d/m/Y')->afterOrEqual('date_debut'),
                 ]),
                 Step::make('Inscriptions')->schema([
-                    TextInput::make('montant_inscription')->label('Frais par équipe (F CFA)')->numeric()->integer()->minValue(0)->default(0)->required(),
+                    TextInput::make('montant_inscription')->label('Frais par équipe (F CFA)')->numeric()->integer()->minValue(0)->default(0)->required()
+                        ->rule(fn (): Closure => Paiements::reglePrix()),
                     TextInput::make('max_joueurs_equipe')->label('Joueurs par équipe, au plus')->numeric()->integer()->minValue(5)->maxValue(50),
                     Toggle::make('petite_finale')->label('Jouer un match pour la 3e place'),
                 ]),

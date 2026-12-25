@@ -182,7 +182,7 @@ class MonEspace extends Page
             $description = collect([
                 $tournoi->date_debut ? 'À partir du '.$tournoi->date_debut->translatedFormat('j F Y') : null,
                 'Frais d’inscription : '.$frais,
-                $equipe ? 'Votre équipe : '.$equipe->nom.' ('.mb_strtolower($equipe->statut->getLabel()).')' : 'Places restantes : '.$places,
+                $equipe ? 'Votre équipe : '.$equipe->nom.' ('.mb_strtolower($equipe->statut->getLabel()).')' : ($places > 0 ? 'Places restantes : '.$places : 'Complet'),
             ])->filter()->implode(' · ');
 
             return Section::make($tournoi->nom)
@@ -191,9 +191,8 @@ class MonEspace extends Page
                     $equipe
                         ? Action::make('voir'.$tournoi->ulid)->label('Voir mon équipe')->link()
                             ->url(EquipeResource::getUrl('view', ['record' => $equipe]))
-                        : Action::make('inscrire'.$tournoi->ulid)->label($places > 0 ? 'Inscrire une équipe' : 'Complet')
-                            ->disabled($places === 0)
-                            ->url($places > 0 ? EquipeResource::getUrl('create', ['tournoi' => $tournoi->ulid]) : null),
+                        : Action::make('inscrire'.$tournoi->ulid)->label($places > 0 ? 'Inscrire une équipe' : 'Rejoindre la liste d’attente')
+                            ->url(EquipeResource::getUrl('create', ['tournoi' => $tournoi->ulid])),
                 ]);
         })->all();
     }

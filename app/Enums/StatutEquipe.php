@@ -13,6 +13,9 @@ enum StatutEquipe: string implements HasColor, HasLabel
     /** Inscription envoyée par le président : l'organisation doit la valider. */
     case EnAttente = 'en_attente';
 
+    /** Tournoi complet : l'équipe prendra la prochaine place libre. */
+    case ListeAttente = 'liste_attente';
+
     /** Inscription validée : l'équipe apparaît sur le site. */
     case Inscrite = 'inscrite';
 
@@ -25,6 +28,7 @@ enum StatutEquipe: string implements HasColor, HasLabel
     {
         return match ($this) {
             self::EnAttente => 'À valider',
+            self::ListeAttente => 'Liste d’attente',
             self::Inscrite => 'Inscrite',
             self::Refusee => 'Refusée',
             self::Disqualifiee => 'Disqualifiée',
@@ -35,6 +39,7 @@ enum StatutEquipe: string implements HasColor, HasLabel
     {
         return match ($this) {
             self::EnAttente => 'warning',
+            self::ListeAttente => 'info',
             self::Inscrite => 'success',
             self::Refusee => 'danger',
             self::Disqualifiee => 'gray',
@@ -54,6 +59,8 @@ enum StatutEquipe: string implements HasColor, HasLabel
         return match ($nouveau) {
             self::Inscrite, self::Refusee, self::EnAttente => $this !== $nouveau,
             self::Disqualifiee => $this === self::Inscrite,
+            // On n'y entre qu'à l'inscription, quand le tournoi est complet.
+            self::ListeAttente => false,
         };
     }
 }

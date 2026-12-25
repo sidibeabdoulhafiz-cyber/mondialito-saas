@@ -147,7 +147,7 @@ final class Paiements
 
             $paiement->refresh();
             Ecriture::vente($paiement, $frais);
-            $paiement->payable->apresPaiementValide($paiement);
+            $paiement->payable?->apresPaiementValide($paiement);
         });
     }
 
@@ -180,6 +180,19 @@ final class Paiements
     }
 
     /**
+     * L'organisation tranche sans attendre le paiement en ligne : la demande se ferme, sauf si l'argent est déjà parti.
+     *
+     * @return bool vrai si le paiement vient en fait d'être confirmé
+     */
+    public static function fermer(Paiement $paiement): bool
+    {
+        self::verifier($paiement);
+        Paiement::query()->whereKey($paiement->id)->where('statut', StatutPaiement::EnAttente)->update(['statut' => StatutPaiement::Annule]);
+
+        return $paiement->refresh()->statut === StatutPaiement::Valide;
+    }
+
+    /**
      * L'organisation a remboursé le client, hors du site : écriture inverse dans le registre.
      */
     public static function noterRemboursement(Paiement $paiement, User $par): void
@@ -190,7 +203,7 @@ final class Paiements
             }
 
             Ecriture::remboursement($paiement->refresh());
-            JournalAction::noter((int) $paiement->organisation_id, 'billetterie', 'Paiement '.$paiement->reference.' noté remboursé ('.$paiement->montantAffiche().')');
+            JournalAction::noter((int) $paiement->organisation_id, $paiement->objet === 'inscriptions' ? 'equipe' : 'billetterie', 'Paiement '.$paiement->reference.' noté remboursé ('.$paiement->montantAffiche().')');
             Log::info('Paiement noté remboursé', ['paiement' => $paiement->reference, 'par' => $par->id]);
         });
     }

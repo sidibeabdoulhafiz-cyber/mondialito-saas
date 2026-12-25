@@ -94,11 +94,6 @@ test('une inscription respecte les règles du tournoi', function (Closure $prepa
 })->with([
     'inscriptions pas ouvertes' => [fn ($test) => $test->tournoi->forceFill(['statut' => StatutTournoi::EnCours])->saveQuietly(), 'Les inscriptions ne sont pas ouvertes pour ce tournoi.'],
     'déjà une équipe' => [fn ($test) => inscrire($test->tournoi, $test->president, 'Première équipe'), 'Vous avez déjà inscrit une équipe à ce tournoi.'],
-    'complet, équipes en attente comprises' => [function ($test) {
-        foreach (range(1, 4) as $numero) {
-            inscrire($test->tournoi, User::factory()->create(), 'Équipe '.$numero);
-        }
-    }, 'Le tournoi est complet.'],
     'pas président' => [fn ($test) => $test->organisation->ajouterMembre($test->president, RoleOrganisation::Controleur), 'Seul un président d’équipe accepté par l’organisation peut inscrire une équipe.'],
 ]);
 

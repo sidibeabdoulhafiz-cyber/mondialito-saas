@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\StatutPaiement;
+use App\Filament\Equipe\Pages\MonEspace;
 use App\Models\Concerns\AppartientAOrganisation;
 use App\Support\Paiements\Payable;
 use Illuminate\Database\Eloquent\Model;
@@ -15,13 +16,13 @@ use Illuminate\Support\Str;
  * Paiement en ligne d'un achat (repris de Mondialito Sports). Rien ne vient d'un formulaire : le statut ne change que
  * par App\Support\Paiements\Paiements.
  *
- * @property-read Model&Payable $payable
+ * @property-read (Model&Payable)|null $payable
  */
 class Paiement extends Model
 {
     use AppartientAOrganisation;
 
-    public const OBJETS = ['billets' => 'Billetterie', 'votes' => 'Votes', 'licences' => 'Licences'];
+    public const OBJETS = ['billets' => 'Billetterie', 'votes' => 'Votes', 'licences' => 'Licences', 'inscriptions' => 'Inscriptions'];
 
     protected $guarded = ['*'];
 
@@ -61,6 +62,22 @@ class Paiement extends Model
     public function montantAffiche(): string
     {
         return self::francs($this->montant);
+    }
+
+    /**
+     * Libellé de l'achat, même s'il a été supprimé depuis (inscription retirée).
+     */
+    public function libelle(): string
+    {
+        return $this->payable?->libellePaiement() ?? self::OBJETS[$this->objet].' : achat retiré';
+    }
+
+    /**
+     * @return array{attente: string, confirme: string, annulation?: string, libelle: string, url: string}
+     */
+    public function suivi(): array
+    {
+        return $this->payable?->suiviPaiement() ?? ['attente' => '', 'confirme' => '', 'libelle' => 'Mon espace', 'url' => MonEspace::getUrl(panel: 'equipe', tenant: $this->organisation)];
     }
 
     public function payable(): MorphTo

@@ -324,6 +324,7 @@ final class TournoiForm
         return Section::make('Inscriptions')->schema([
             Grid::make(['default' => 1, 'sm' => 2])->schema([
                 TextInput::make('montant_inscription')->label('Frais d’inscription')->integer()->minValue(0)->default(0)->suffix('F CFA')
+                    ->rule(fn (): Closure => Paiements::reglePrix())
                     ->helperText('Payés au moment de l’inscription en ligne. 0 = gratuit.'),
                 TextInput::make('licences_gratuites')->label('Licences offertes par équipe')->integer()->minValue(0)->maxValue(500)->default(10)
                     ->helperText('Données gratuitement à chaque équipe inscrite.'),
