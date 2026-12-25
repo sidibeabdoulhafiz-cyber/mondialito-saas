@@ -54,7 +54,7 @@ beforeEach(function () {
     $this->factures = fn () => dansOrganisation($this->organisation, fn () => Facture::query()->with('lignes')->orderBy('id')->get());
 });
 
-function entrerDansLaPlateforme(User $user): void
+function ouvrirLaConsole(User $user): void
 {
     test()->actingAs($user);
     app(OrganisationCourante::class)->definir(null);
@@ -135,7 +135,7 @@ test('impayée : relance, 7 jours de grâce, suspension, puis réouverture au pa
     $this->post(route('facture.declarer', $facture->ulid), ['transaction' => 't_abc123'])->assertRedirect(route('facture', $facture->ulid));
     expect($facture->fresh()->transaction_declaree)->toBe('T_ABC123');
 
-    entrerDansLaPlateforme($this->plateforme);
+    ouvrirLaConsole($this->plateforme);
     Livewire::test(ManageFactures::class)->callAction(TestAction::make('confirmer')->table($facture), ['moyen' => 'Wave · T_ABC123'])->assertNotified('Facture payée.');
     expect($this->organisation->fresh()->statut)->toBe(StatutOrganisation::Active)->and(dansOrganisation($this->organisation, fn () => $facture->fresh()->statut))->toBe('payee');
 });
@@ -185,7 +185,7 @@ test('commission datée : la règle de l’organisation passe avant celle du for
     $this->travelTo('2027-02-21');
     expect($taux())->toBe(4.0);
 
-    entrerDansLaPlateforme($this->plateforme);
+    ouvrirLaConsole($this->plateforme);
     Livewire::test(ManageReglesCommission::class)->callAction('create', ['taux' => 3, 'debut' => '2027-03-01'])->assertHasActionErrors(['forfait_id']);
     Livewire::test(ManageReglesCommission::class)
         ->callAction('create', ['forfait_id' => $this->organisation->forfait_id, 'taux' => 3, 'debut' => '2027-03-01'])->assertHasNoActionErrors();
@@ -194,7 +194,7 @@ test('commission datée : la règle de l’organisation passe avant celle du for
 });
 
 test('contrat : une fois publié il ne change plus, et il se signe avant d’encaisser', function () {
-    entrerDansLaPlateforme($this->plateforme);
+    ouvrirLaConsole($this->plateforme);
     Livewire::test(ManageContrats::class)->callAction('create', ['version' => '1.0', 'contenu' => "## Objet\n\n<script>alert(1)</script>\n\nTexte du contrat."])->assertHasNoActionErrors();
     $contrat = Contrat::query()->sole();
     expect($contrat->html()->toHtml())->not->toContain('<script')->toContain('<h2>Objet</h2>');
@@ -218,7 +218,7 @@ test('support : l’organisateur demande, la plateforme répond, l’autre organ
     $demande = DemandeSupport::query()->sole();
     Mail::assertSent(MessagePlateforme::class, fn (MessagePlateforme $mail): bool => str_starts_with($mail->sujet, 'URGENT'));
 
-    entrerDansLaPlateforme($this->plateforme);
+    ouvrirLaConsole($this->plateforme);
     Livewire::test(ManageDemandesSupport::class)->callAction(TestAction::make('repondre')->table($demande), ['reponse' => 'Dans Poules, puis Refaire.'])->assertHasNoActionErrors();
     Mail::assertSent(MessagePlateforme::class, fn (MessagePlateforme $mail): bool => $mail->hasTo($this->proprietaire->email) && str_contains($mail->sujet, 'Réponse'));
 
@@ -232,7 +232,7 @@ test('support : l’organisateur demande, la plateforme répond, l’autre organ
 test('le tableau de bord de la plateforme compte sans les paiements de test', function () {
     ($this->vendre)('2027-02-01 07:00:00', 10000, 300);
     ($this->vendre)('2027-02-01 07:00:00', 50000, 1500, test: true);
-    entrerDansLaPlateforme($this->plateforme);
+    ouvrirLaConsole($this->plateforme);
     Livewire::test(ChiffresPlateforme::class)->assertSee('10 000 F CFA')->assertSee('9 700 F CFA')->assertSee('300 F CFA')->assertDontSee('60 000 F CFA');
     $this->get('/plateforme')->assertOk();
 });
