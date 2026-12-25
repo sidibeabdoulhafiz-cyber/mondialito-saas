@@ -24,6 +24,7 @@ class JournalAction extends Model
     public const ACTIONS = [
         'resultat' => 'Résultat modifié', 'joueur' => 'Joueur retiré', 'role' => 'Rôle changé', 'equipe' => 'Équipe',
         'tournoi' => 'Tournoi', 'organisation' => 'Organisation', 'reclamation' => 'Réclamation', 'billetterie' => 'Billetterie',
+        'paiement' => 'Paiement',
     ];
 
     protected $table = 'journal_actions';

@@ -21,7 +21,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(ServirLeDomainePropre::class);
 
         // Le service worker renouvelle un abonnement aux alertes sans page ouverte, donc sans jeton.
-        $middleware->validateCsrfTokens(except: ['alertes/renouveler']);
+        // Les notifications de paiement viennent du prestataire : elles sont signées.
+        $middleware->validateCsrfTokens(except: ['alertes/renouveler', 'webhooks/saspay/*']);
 
         // L'organisation doit être connue avant de retrouver les modèles des routes, qui sont filtrés par elle.
         $middleware->prependToPriorityList(

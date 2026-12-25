@@ -6,7 +6,9 @@ use App\Http\Controllers\BilletsAImprimerController;
 use App\Http\Controllers\ControleHorsLigneController;
 use App\Http\Controllers\EspacePublicController;
 use App\Http\Controllers\FeuilleDeMatchPdfController;
+use App\Http\Controllers\NotificationSasPayController;
 use App\Http\Controllers\ParrainageController;
+use App\Http\Controllers\RecuWaveController;
 use App\Http\Middleware\ExigerDoubleAuthentification;
 use App\Http\Middleware\ResoudreOrganisationParSousDomaine;
 use Illuminate\Support\Facades\Route;
@@ -91,3 +93,12 @@ Route::domain(config('app.domaine'))->middleware('throttle:60,1')->get('/', Annu
 
 // Lien de parrainage d'un organisateur.
 Route::domain(config('app.domaine'))->middleware('throttle:30,1')->get('/parrainage/{code}', ParrainageController::class)->where('code', '[a-z0-9]{6,12}')->name('parrainage');
+
+// Notifications signées de SasPay : une adresse par organisation, à déclarer dans son compte SasPay.
+Route::domain(config('app.domaine'))->middleware('throttle:120,1')->prefix('/webhooks/saspay/{organisation:ulid}')->controller(NotificationSasPayController::class)->group(function (): void {
+    Route::get('/', 'enLigne')->name('webhooks.saspay.essai');
+    Route::post('/', 'recevoir')->name('webhooks.saspay');
+});
+
+// Reçu Wave envoyé par un client : jamais public, pour les administrateurs de l'organisation.
+Route::domain(config('app.domaine'))->middleware(['throttle:60,1', ExigerDoubleAuthentification::class])->get('/organisateur/{organisation:slug}/paiements/{reference}/recu', RecuWaveController::class)->name('paiements.recu');

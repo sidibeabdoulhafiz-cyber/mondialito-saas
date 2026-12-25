@@ -278,7 +278,7 @@ class Equipe extends Model implements Payable
     public function demanderLesFrais(User $president): Paiement
     {
         abort_unless($this->fraisAPayerEnLigne() && (int) $this->president_id === $president->id, 403);
-        $enAttente = $this->paiements()->where('statut', StatutPaiement::EnAttente)->latest('id')->first();
+        $enAttente = $this->paiements()->whereIn('statut', StatutPaiement::aPayer())->latest('id')->first();
 
         if ($enAttente && $enAttente->montant !== (int) $this->tournoi->montant_inscription) {
             Paiements::fermer($enAttente);
@@ -289,12 +289,18 @@ class Equipe extends Model implements Payable
 
     /**
      * @return bool vrai si le paiement vient en fait d'être confirmé
+     *
+     * @throws RegleTournoiEnfreinte
      */
     private function fermerLePaiement(): bool
     {
-        $enAttente = $this->paiements()->where('statut', StatutPaiement::EnAttente)->latest('id')->first();
+        $ouvert = $this->paiements()->whereIn('statut', StatutPaiement::ouverts())->latest('id')->first();
 
-        return $enAttente !== null && Paiements::fermer($enAttente);
+        if ($ouvert?->statut === StatutPaiement::EnVerification) {
+            throw new RegleTournoiEnfreinte('Un reçu Wave attend la vérification de l’organisation pour cette équipe : il doit d’abord être validé ou refusé.');
+        }
+
+        return $ouvert !== null && Paiements::fermer($ouvert);
     }
 
     public function libellePaiement(): string

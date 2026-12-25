@@ -10,3 +10,6 @@ Artisan::command('inspire', function () {
 
 // Rappel du tirage au sort la veille (repris de Mondialito Sports).
 Schedule::command('tirage:rappels')->hourly()->withoutOverlapping();
+
+// Paiements SasPay en attente : contrôle régulier, au cas où une notification se perd (repris de Mondialito Sports).
+Schedule::command('paiements:verifier')->everyFiveMinutes()->withoutOverlapping();

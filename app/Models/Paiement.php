@@ -27,14 +27,23 @@ class Paiement extends Model
     protected $guarded = ['*'];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['statut' => 'en_attente', 'est_test' => false];
+    protected $attributes = ['statut' => 'en_attente', 'est_test' => false, 'est_tardif' => false];
 
     /**
      * @return array<string, string>
      */
     protected function casts(): array
     {
-        return ['statut' => StatutPaiement::class, 'montant' => 'integer', 'est_test' => 'boolean', 'paye_at' => 'datetime'];
+        return ['statut' => StatutPaiement::class, 'montant' => 'integer', 'est_test' => 'boolean', 'est_tardif' => 'boolean',
+            'paye_at' => 'datetime', 'recu_le' => 'datetime', 'soumis_at' => 'datetime', 'verifie_at' => 'datetime'];
+    }
+
+    /**
+     * Le client peut encore payer, ou envoyer un reçu corrigé.
+     */
+    public function attendLeClient(): bool
+    {
+        return in_array($this->statut, StatutPaiement::aPayer(), true);
     }
 
     public function getRouteKeyName(): string
@@ -91,6 +100,14 @@ class Paiement extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function verificateur(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'verifie_par');
     }
 
     /**

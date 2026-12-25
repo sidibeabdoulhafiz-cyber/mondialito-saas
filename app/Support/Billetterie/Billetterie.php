@@ -145,6 +145,10 @@ final class Billetterie
 
         if ($paiement) {
             Paiements::verifier($paiement);   // le client vient peut-être de payer
+
+            if ($paiement->statut === StatutPaiement::EnVerification) {
+                throw ValidationException::withMessages(['commande' => 'Le client a envoyé un reçu Wave : validez-le ou refusez-le d’abord dans « Paiements ».']);
+            }
         }
 
         DB::transaction(function () use ($commande, $par, $paiement, $rembourse): void {
@@ -164,7 +168,7 @@ final class Billetterie
             $commande->forceFill(['statut' => 'annulee'])->save();
             JournalAction::noter((int) $commande->organisation_id, 'billetterie', 'Commande annulée : '.$commande->libellePaiement(), $commande->user);
 
-            if ($paiement?->statut === StatutPaiement::EnAttente) {
+            if ($paiement?->attendLeClient()) {
                 $paiement->forceFill(['statut' => StatutPaiement::Annule])->save();
             } elseif ($paiement && $rembourse) {
                 Paiements::noterRemboursement($paiement, $par);

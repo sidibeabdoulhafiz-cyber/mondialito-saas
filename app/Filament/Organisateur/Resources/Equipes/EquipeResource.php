@@ -221,6 +221,8 @@ class EquipeResource extends Resource
         return match ($paiement?->statut) {
             StatutPaiement::Valide => 'Frais payés en ligne',
             StatutPaiement::EnAttente => 'Paiement en ligne attendu',
+            StatutPaiement::EnVerification => 'Reçu Wave à vérifier',
+            StatutPaiement::Refuse => 'Reçu Wave refusé',
             StatutPaiement::Rembourse => 'Frais remboursés',
             default => null,
         };

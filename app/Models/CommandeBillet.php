@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\StatutPaiement;
 use App\Filament\Equipe\Pages\MesBillets;
 use App\Models\Concerns\AppartientAOrganisation;
 use App\Support\Billetterie\Billetterie;
@@ -92,7 +93,9 @@ class CommandeBillet extends Model implements Payable
     public function scopeReservantes(Builder $query): void
     {
         $query->where(fn (Builder $query) => $query->where('statut', 'payee')
-            ->orWhere(fn (Builder $query) => $query->where('statut', 'en_attente')->where('created_at', '>', now()->subHours(self::HEURES_RESERVEES))));
+            ->orWhere(fn (Builder $query) => $query->where('statut', 'en_attente')->where(fn (Builder $query) => $query->where('created_at', '>', now()->subHours(self::HEURES_RESERVEES))
+                // Reçu envoyé : l'argent est sans doute déjà parti, les places restent gardées.
+                ->orWhereHas('paiements', fn (Builder $query) => $query->where('statut', StatutPaiement::EnVerification)))));
     }
 
     public function libelleStatut(): string
