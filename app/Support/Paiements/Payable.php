@@ -5,7 +5,7 @@ namespace App\Support\Paiements;
 use App\Models\Paiement;
 
 /**
- * Ce qui peut être payé en ligne (repris de Mondialito Sports) : commande de billets, puis votes et licences.
+ * Ce qui peut être payé en ligne (repris de Mondialito Sports) : billets, voix d'un vote, licences.
  */
 interface Payable
 {
@@ -33,4 +33,11 @@ interface Payable
      * Appelé quand le client renonce à un achat qu'il n'a pas payé.
      */
     public function apresAnnulation(Paiement $paiement): void;
+
+    /**
+     * Textes et lien de retour de la page de paiement.
+     *
+     * @return array{attente: string, confirme: string, libelle: string, url: string}
+     */
+    public function suiviPaiement(): array;
 }

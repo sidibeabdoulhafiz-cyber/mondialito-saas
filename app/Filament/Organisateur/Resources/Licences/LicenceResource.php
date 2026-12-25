@@ -69,6 +69,7 @@ class LicenceResource extends Resource
                     ->searchable(query: fn (Builder $query, string $search) => $query->where('numero_licence', 'like', "%{$search}%")
                         ->orWhereHas('joueur', fn (Builder $joueur) => $joueur->where('nom', 'like', "%{$search}%")->orWhere('prenom', 'like', "%{$search}%"))),
                 TextColumn::make('equipe.nom')->label('Équipe')->visibleFrom('md'),
+                TextColumn::make('est_gratuit')->label('Origine')->formatStateUsing(fn (bool $state): string => $state ? 'Offerte' : 'Payée')->visibleFrom('md'),
                 TextColumn::make('expire_at')->label('Expire le')->date('d/m/Y')->placeholder('-')->visibleFrom('md'),
                 TextColumn::make('statut')->label('État')->badge(),
             ])

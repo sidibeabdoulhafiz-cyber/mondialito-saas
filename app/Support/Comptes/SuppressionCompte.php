@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * Suppression d'un compte sur demande, par la plateforme (repris de Mondialito Sports : SuppressionCompte).
  *  - Compte sans historique : supprimé définitivement.
- *  - Compte avec votes, commandes de billets, équipes ou clubs présidés, ou articles : ces traces doivent rester (résultats des votes,
+ *  - Compte avec votes, commandes de billets ou de licences, équipes ou clubs présidés, ou articles : ces traces doivent rester (résultats des votes,
  *    historique des tournois). Le compte est donc ANONYMISÉ : nom, e-mail, mot de passe et alertes effacés, il quitte
  *    toutes les organisations, plus aucune connexion possible.
  * Jamais son propre compte, jamais le dernier super administrateur, jamais le dernier administrateur d'une organisation.
@@ -30,6 +30,7 @@ final class SuppressionCompte
         return array_filter([
             'vote(s)' => DB::table('vote_participations')->where('user_id', $compte->id)->count(),
             'commande(s) de billets' => DB::table('commandes_billets')->where('user_id', $compte->id)->count(),
+            'commande(s) de licences' => DB::table('commandes_licences')->where('user_id', $compte->id)->count(),
             'équipe(s) présidée(s)' => DB::table('equipes')->where('president_id', $compte->id)->count(),
             'club(s) présidé(s)' => DB::table('clubs')->where('president_id', $compte->id)->count(),
             'article(s)' => DB::table('actualites')->where('user_id', $compte->id)->count(),

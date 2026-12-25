@@ -11,22 +11,23 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 /**
- * Campagne de vote (repris de Mondialito Sports) : meilleur joueur, plus beau but… Gratuit : une voix par compte.
+ * Campagne de vote (repris de Mondialito Sports) : meilleur joueur, plus beau but… Gratuit : une voix par
+ * compte. Payant : voix achetées en ligne.
  */
-#[Fillable(['tournoi_id', 'titre', 'slug', 'description', 'debut_at', 'fin_at', 'est_publie', 'resultats_publics'])]
+#[Fillable(['tournoi_id', 'titre', 'slug', 'description', 'prix_voix', 'max_voix_par_achat', 'debut_at', 'fin_at', 'est_publie', 'resultats_publics'])]
 class Vote extends Model
 {
     use AppartientAOrganisation;
 
     /** @var array<string, mixed> */
-    protected $attributes = ['est_publie' => false, 'resultats_publics' => true];
+    protected $attributes = ['prix_voix' => 0, 'max_voix_par_achat' => 50, 'est_publie' => false, 'resultats_publics' => true];
 
     /**
      * @return array<string, string>
      */
     protected function casts(): array
     {
-        return ['debut_at' => 'datetime', 'fin_at' => 'datetime', 'est_publie' => 'boolean', 'resultats_publics' => 'boolean'];
+        return ['prix_voix' => 'integer', 'max_voix_par_achat' => 'integer', 'debut_at' => 'datetime', 'fin_at' => 'datetime', 'est_publie' => 'boolean', 'resultats_publics' => 'boolean'];
     }
 
     protected static function booted(): void
@@ -85,6 +86,19 @@ class Vote extends Model
         $query->where('est_publie', true);
     }
 
+    public function estGratuit(): bool
+    {
+        return $this->prix_voix === 0;
+    }
+
+    /**
+     * « Gratuit, une voix par compte » ou « 500 F CFA la voix ».
+     */
+    public function regleAffichee(): string
+    {
+        return $this->estGratuit() ? 'Gratuit, une voix par compte' : Paiement::francs($this->prix_voix).' la voix';
+    }
+
     /**
      * « a_venir », « clos » ou « ouvert ».
      */
@@ -108,7 +122,7 @@ class Vote extends Model
     }
 
     /**
-     * Voix comptées par candidat [id => total].
+     * Voix comptées par candidat [id => total] : les gratuites, et les payantes dont le paiement est confirmé.
      *
      * @return array<int, int>
      */

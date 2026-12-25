@@ -53,12 +53,13 @@ class PagePaiement extends Page
     {
         $paiement = $this->paiement();
         $enTest = $this->peutSimuler($paiement);
+        $suivi = $paiement->payable->suiviPaiement();
 
         return $schema->components([
             Section::make($paiement->payable->libellePaiement())->description($paiement->montantAffiche().', tout compris')->schema(array_values(array_filter([
                 match ($paiement->statut) {
-                    StatutPaiement::EnAttente => Text::make('Vos places sont réservées 24 heures. Payez pour recevoir vos billets.'),
-                    StatutPaiement::Valide => Callout::make('Paiement confirmé')->description('Vos billets sont dans « Mes billets » et dans votre boîte e-mail.')->success(),
+                    StatutPaiement::EnAttente => Text::make($suivi['attente']),
+                    StatutPaiement::Valide => Callout::make('Paiement confirmé')->description($suivi['confirme'])->success(),
                     default => Callout::make('Paiement '.mb_strtolower($paiement->statut->getLabel()))->info(),
                 },
                 $enTest ? Callout::make('Paiement de test')->description('Aucun argent n’est débité. Choisissez vous-même le résultat du paiement avec les boutons ci-dessus.')->warning() : null,
@@ -76,16 +77,16 @@ class PagePaiement extends Page
                 ->visible(fn (): bool => $this->peutSimuler($this->paiement()))->action(fn () => $this->simuler(true)),
             Action::make('simulerEchoue')->label('Simuler un échec')->color('gray')
                 ->visible(fn (): bool => $this->peutSimuler($this->paiement()))->action(fn () => $this->simuler(false)),
-            Action::make('annuler')->label('Annuler la commande')->color('danger')->link()->requiresConfirmation()
-                ->modalDescription('Vos places seront remises en vente.')
+            Action::make('annuler')->label('Annuler l’achat')->color('danger')->link()->requiresConfirmation()
+                ->modalDescription('Rien n’est débité et votre achat est abandonné.')
                 ->visible(fn (): bool => $this->paiement()->statut === StatutPaiement::EnAttente)
                 ->action(fn () => $this->tenter(function (): void {
                     Paiements::annulerParClient($this->paiement(), Filament::auth()->user());
-                    Notification::make()->success()->title('Commande annulée.')->send();
-                    $this->redirect(MesBillets::getUrl());
+                    Notification::make()->success()->title('Achat annulé.')->send();
+                    $this->redirect($this->paiement()->payable->suiviPaiement()['url']);
                 })),
-            Action::make('mesBillets')->label('Mes billets')->color('gray')
-                ->visible(fn (): bool => $this->paiement()->statut === StatutPaiement::Valide)->url(fn (): string => MesBillets::getUrl()),
+            Action::make('retour')->label(fn (): string => $this->paiement()->payable->suiviPaiement()['libelle'])->color('gray')
+                ->visible(fn (): bool => $this->paiement()->statut !== StatutPaiement::EnAttente)->url(fn (): string => $this->paiement()->payable->suiviPaiement()['url']),
         ];
     }
 
@@ -96,7 +97,7 @@ class PagePaiement extends Page
         Paiements::verifier($paiement);
 
         $reussi
-            ? Notification::make()->success()->title('Paiement de test réussi : vos billets sont prêts.')->send()
+            ? Notification::make()->success()->title('Paiement de test réussi.')->send()
             : Notification::make()->warning()->title('Paiement de test échoué : vous pouvez réessayer.')->send();
         $this->redirect(static::urlDe($paiement));
     }

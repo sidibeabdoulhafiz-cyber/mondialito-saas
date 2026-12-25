@@ -9,7 +9,6 @@ use App\Filament\Organisateur\Resources\OffresBillets\Pages\ListOffresBillets;
 use App\Filament\Organisateur\Resources\OffresBillets\RelationManagers\CommandesRelationManager;
 use App\Models\OffreBillet;
 use App\Models\Organisation;
-use App\Models\Paiement;
 use App\Models\Rencontre;
 use App\Models\Tournoi;
 use App\Support\Organisations\Staff;
@@ -94,11 +93,7 @@ class OffreBilletResource extends Resource
             ]),
             Section::make('Prix et places')->columns(['default' => 1, 'sm' => 2])->schema([
                 TextInput::make('prix')->label('Prix (F CFA)')->integer()->required()->default(0)->minValue(0)->maxValue(1000000)
-                    ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
-                        if ((int) $value > 0 && (int) $value < config('paiements.minimum')) {
-                            $fail('Le paiement en ligne commence à '.Paiement::francs(config('paiements.minimum')).' : mettez 0 (gratuit) ou au moins ce montant.');
-                        }
-                    })
+                    ->rule(fn (): Closure => Paiements::reglePrix())
                     ->helperText(Paiements::estOuvert() ? '0 = entrée gratuite sur réservation. Le client paie exactement ce prix.'
                         : '0 = entrée gratuite sur réservation. Le paiement en ligne n’est pas encore ouvert : une offre payante ne se vend pas pour l’instant.'),
                 TextInput::make('quota')->label('Places disponibles')->integer()->minValue(1)->maxValue(100000)->placeholder('Illimité')

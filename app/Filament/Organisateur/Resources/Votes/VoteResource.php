@@ -7,9 +7,12 @@ use App\Filament\Organisateur\Resources\Votes\Pages\CreateVote;
 use App\Filament\Organisateur\Resources\Votes\Pages\EditVote;
 use App\Filament\Organisateur\Resources\Votes\Pages\ListVotes;
 use App\Filament\Organisateur\Resources\Votes\RelationManagers\CandidatsRelationManager;
+use App\Models\Paiement;
 use App\Models\Tournoi;
 use App\Models\Vote;
+use App\Support\Paiements\Paiements;
 use BackedEnum;
+use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
@@ -24,6 +27,7 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -33,7 +37,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\HtmlString;
 
 /**
- * Votes du public (repris de Mondialito Sports) : meilleur joueur, plus beau but… Gratuits, une voix par compte.
+ * Votes du public (repris de Mondialito Sports) : meilleur joueur, plus beau but… Gratuits (une voix par
+ * compte) ou payants (voix achetées en ligne).
  */
 class VoteResource extends Resource
 {
@@ -67,6 +72,11 @@ class VoteResource extends Resource
         return static::canViewAny() && ! $record->participations()->exists();
     }
 
+    private static function venteOuverte(): bool
+    {
+        return Filament::getTenant()->aLaFonction(Fonction::VotesPayants) && Paiements::estOuvert();
+    }
+
     public static function urlPublique(Vote $vote): string
     {
         return route('organisation.vote', ['organisation' => $vote->organisation->slug, 'vote' => $vote->slug]);
@@ -83,7 +93,14 @@ class VoteResource extends Resource
                 Textarea::make('description')->maxLength(1000)->rows(3)->columnSpanFull(),
             ]),
             Section::make('Règles')->columns(['default' => 1, 'sm' => 2])->schema([
-                Text::make('Vote gratuit : une voix par compte. Les votes payants viendront avec le paiement en ligne.')->columnSpanFull(),
+                TextInput::make('prix_voix')->label('Prix d’une voix')->integer()->required()->default(0)->minValue(0)->maxValue(100000)->suffix('F CFA')->live(onBlur: true)
+                    ->rule(fn (): Closure => Paiements::reglePrix())
+                    ->helperText(fn (?Vote $record): string => $record?->participations()->exists() ? 'Des voix sont déjà enregistrées : le prix ne change plus.' : '0 = gratuit, une voix par compte.')
+                    ->disabled(fn (?Vote $record): bool => $record?->participations()->exists() ?? false)
+                    ->visible(fn (): bool => static::venteOuverte()),
+                TextInput::make('max_voix_par_achat')->label('Voix au maximum par achat')->integer()->required()->default(50)->minValue(1)->maxValue(1000)
+                    ->visible(fn (Get $get): bool => static::venteOuverte() && (int) $get('prix_voix') > 0),
+                Text::make('Vote gratuit : une voix par compte.')->visible(fn (): bool => ! static::venteOuverte())->columnSpanFull(),
                 DateTimePicker::make('debut_at')->label('Ouverture')->seconds(false)->native(false)->displayFormat('d/m/Y H:i'),
                 DateTimePicker::make('fin_at')->label('Clôture')->seconds(false)->native(false)->displayFormat('d/m/Y H:i')->after('debut_at'),
                 Toggle::make('resultats_publics')->label('Afficher les résultats au public')->default(true),
@@ -153,6 +170,7 @@ class VoteResource extends Resource
                 TextColumn::make('titre')->weight('bold')->searchable()->wrap()
                     ->description(fn (Vote $record): ?string => $record->tournoi?->nom),
                 TextColumn::make('candidats_count')->label('Candidats')->alignCenter()->visibleFrom('md'),
+                TextColumn::make('prix_voix')->label('Prix')->formatStateUsing(fn (int $state): string => $state === 0 ? 'Gratuit' : Paiement::francs($state))->visibleFrom('md'),
                 TextColumn::make('voix')->label('Voix')->numeric(thousandsSeparator: ' ')->placeholder('0')->alignCenter(),
                 TextColumn::make('etat')->label('État')->badge()
                     ->state(fn (Vote $record): string => ! $record->est_publie ? 'brouillon' : $record->etat())
