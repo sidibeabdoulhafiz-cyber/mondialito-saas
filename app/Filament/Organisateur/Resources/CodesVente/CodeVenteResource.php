@@ -41,6 +41,8 @@ class CodeVenteResource extends Resource
 
     protected static ?string $pluralModelLabel = 'codes de réduction';
 
+    protected static bool $hasTitleCaseModelLabel = false;
+
     protected static ?int $navigationSort = 62;
 
     public static function canViewAny(): bool

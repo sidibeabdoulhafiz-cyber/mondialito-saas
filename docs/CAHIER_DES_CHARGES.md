@@ -198,6 +198,10 @@ Encaissement.
 Modèle A par défaut : chaque organisateur encaisse sur son propre compte SasPay ; ses identifiants sont enregistrés chiffrés dans son organisation. La plateforme ne détient jamais l'argent des organisateurs.
 Modèle B ensuite (paiement fractionné avec commission automatique), dès qu'un prestataire agréé l'accepte ; il doit s'ajouter sans réécriture. Le modèle C (la plateforme encaisse puis reverse) est exclu sans avis juridique favorable.
 En modèle A, la commission et l'abonnement sont facturés à l'organisateur chaque mois, à partir du registre financier, et payés en Mobile Money.
+Portefeuille, en mode test seulement. Pour essayer le modèle C, un organisateur peut choisir un portefeuille d'essai : commission retenue à chaque vente, argent disponible après un délai, identité vérifiée une fois, puis retrait en Mobile Money traité dans la console. Aucun argent réel : le code le refuse en production tant que l'avis juridique et le prestataire agréé manquent.
+Vente sans compte (décision du 25 décembre 2026, sur le modèle de Chariow). Un billet ou des voix payantes s'achètent avec un nom, un e-mail et un téléphone ; un lien secret ouvre l'achat, et un compte créé plus tard avec la même adresse confirmée le retrouve. Le vote gratuit demande toujours un compte (une voix par personne).
+Codes de réduction et affiliés. L'organisateur crée ses codes (en % ou en F CFA, avec dates et nombre de commandes) et ses affiliés, qui gagnent une part de chaque vente faite avec leur lien ; il leur verse lui-même leurs gains.
+Ouverture immédiate. Une nouvelle organisation s'ouvre tout de suite, dans la limite de 3 par compte ; la console règle cette limite ou rétablit l'accord préalable.
 Chaque vente produit des écritures immuables : brut = frais du prestataire + commission + net de l'organisateur. Une correction passe par une écriture inverse.
 Frais et commission sont affichés avant le paiement, dans le prix tout compris.
 Abonnement impayé : gestion suspendue après 7 jours de grâce ; pages publiques et historique restent consultables (v1.2, section 30.3).

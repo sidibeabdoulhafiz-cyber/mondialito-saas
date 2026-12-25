@@ -62,7 +62,7 @@ class Portefeuille extends Page implements HasTable
         $carte = fn (string $titre, int $montant, string $note): Section => Section::make($titre)->schema([Text::make(Paiement::francs($montant))->weight('bold')->size('lg'), Text::make($note)]);
 
         return $schema->components([
-            Callout::make('Mode test')->description('Aucun argent réel ne circule : le portefeuille s’ouvrira pour de vrai avec un prestataire de paiement agréé.')->warning(),
+            Callout::make('Mode test')->description('Aucun argent réel ne circule : ce portefeuille sert à essayer la vente et les retraits.')->warning(),
             Grid::make(['default' => 1, 'md' => 3])->schema([
                 $carte('Disponible', $solde['disponible'], 'Vous pouvez le retirer.'),
                 $carte('En attente', $solde['attente'], $delai > 0 ? 'Disponible '.$delai.' heures après chaque vente.' : 'Disponible tout de suite.'),
