@@ -241,6 +241,8 @@ Déploiement : chaque version passe par GitHub Actions (tests, build des styles 
 Contrôle après déploiement : un script vérifie que le site en ligne sert la version et les fichiers attendus (empreinte du manifeste, page tournoi, paiement de test) ; en cas d'écart, alerte et retour à la version précédente.
 Environnements : production, pré-production avec données fictives, et un environnement de démonstration remis à zéro chaque nuit pour les prospects.
 Surveillance : erreurs applicatives remontées en temps réel, disponibilité testée chaque minute, file des e-mails et des webhooks de paiement suivie, alerte sur téléphone.
+Fait dans le code (25 décembre 2026) : tout ce qui précède, sauf ce qui demande un choix : le serveur, le stockage S3, le prestataire SMS, et un service extérieur qui lit la page /sante chaque minute (seul à voir un serveur éteint).
+Test de charge : la commande « charge:essayer » simule les 1 000 visiteurs. Elle reste à lancer sur le serveur choisi, depuis une autre machine ; une mesure sur un ordinateur de bureau ne prouve rien.
 Support : formulaire de contact par organisation, WhatsApp pour l'urgence le jour d'un match, délai de réponse de 4 h ouvrées pour les offres payantes.
 Feuille de route et critères d'acceptation
 La construction suit six phases ; une phase ne démarre que lorsque la porte de la précédente est franchie. Les durées seront fixées à la fin du cadrage.

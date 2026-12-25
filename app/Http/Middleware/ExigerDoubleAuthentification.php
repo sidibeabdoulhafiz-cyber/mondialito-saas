@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\Organisation;
 use App\Models\User;
+use App\Support\Exploitation\Demo;
 use Closure;
 use Filament\Facades\Filament;
 use Filament\Panel;
@@ -35,6 +36,11 @@ class ExigerDoubleAuthentification
     {
         if ($this->panneau()->getId() === 'plateforme') {
             return $user->estSuperAdmin();
+        }
+
+        // Démonstration : un prospect entre sans installer d'application. La console, elle, reste protégée.
+        if (Demo::estActive()) {
+            return false;
         }
 
         // Pages de l'espace : l'organisation vient de Filament ; documents PDF et pièces jointes : de l'adresse.

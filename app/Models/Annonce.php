@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\AIdentifiantPublic;
 use App\Models\Concerns\AppartientAOrganisation;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -14,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable(['tournoi_id', 'titre', 'texte', 'lien', 'libelle_bouton', 'annonceur', 'emplacements', 'debut_at', 'fin_at', 'ordre', 'est_active'])]
 class Annonce extends Model
 {
-    use AppartientAOrganisation;
+    use AIdentifiantPublic, AppartientAOrganisation;
 
     public const EMPLACEMENTS = [
         'accueil' => 'Page d’accueil',

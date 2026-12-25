@@ -13,7 +13,9 @@ use App\Http\Controllers\NotificationSasPayController;
 use App\Http\Controllers\ParrainageController;
 use App\Http\Controllers\PieceIdentiteController;
 use App\Http\Controllers\RecuWaveController;
+use App\Http\Controllers\SanteController;
 use App\Http\Middleware\ExigerDoubleAuthentification;
+use App\Http\Middleware\MemoriserLaPage;
 use App\Http\Middleware\ResoudreOrganisationParSousDomaine;
 use Illuminate\Support\Facades\Route;
 
@@ -25,12 +27,12 @@ Route::domain('{organisation}.'.config('app.domaine'))
     ->middleware(ResoudreOrganisationParSousDomaine::class)
     ->name('organisation.')
     ->group(function (): void {
-        Route::get('/', [EspacePublicController::class, 'accueil'])->name('accueil');
-        Route::get('/tournois/{tournoi:slug}', [EspacePublicController::class, 'tournoi'])->name('tournoi');
+        Route::get('/', [EspacePublicController::class, 'accueil'])->middleware(MemoriserLaPage::class)->name('accueil');
+        Route::get('/tournois/{tournoi:slug}', [EspacePublicController::class, 'tournoi'])->middleware(MemoriserLaPage::class)->name('tournoi');
         Route::get('/tournois/{tournoi:slug}/comment-se-joue', [EspacePublicController::class, 'commentSeJoue'])->name('tournoi.comment-se-joue');
         Route::get('/historique', [EspacePublicController::class, 'historique'])->name('historique');
         Route::get('/palmares', [EspacePublicController::class, 'palmares'])->name('palmares');
-        Route::get('/tournois/{tournoi:slug}/tv', [EspacePublicController::class, 'tv'])->name('tournoi.tv');
+        Route::get('/tournois/{tournoi:slug}/tv', [EspacePublicController::class, 'tv'])->middleware(MemoriserLaPage::class)->name('tournoi.tv');
         Route::get('/circuits/{circuit:slug}', [EspacePublicController::class, 'circuit'])->name('circuit');
         Route::get('/actualites', [EspacePublicController::class, 'actualites'])->name('actualites');
         Route::get('/actualites/{actualite:slug}', [EspacePublicController::class, 'actualite'])->name('actualite');
@@ -54,10 +56,10 @@ Route::domain('{organisation}.'.config('app.domaine'))
         });
         Route::get('/contact', [EspacePublicController::class, 'contact'])->name('contact');
         Route::post('/contact', [EspacePublicController::class, 'envoyerContact'])->middleware('throttle:5,10')->name('contact.envoyer');
-        Route::get('/annonce/{annonce}', [EspacePublicController::class, 'clicAnnonce'])->middleware('throttle:30,1')->name('annonce');
+        Route::get('/annonce/{annonce:ulid}', [EspacePublicController::class, 'clicAnnonce'])->middleware('throttle:30,1')->name('annonce');
         Route::get('/clubs/{club:slug}', [EspacePublicController::class, 'club'])->name('club');
         Route::get('/entraineurs/{entraineur:slug}', [EspacePublicController::class, 'entraineur'])->name('entraineur');
-        Route::get('/presidents/{president}', [EspacePublicController::class, 'president'])->whereNumber('president')->name('president');
+        Route::get('/presidents/{president}', [EspacePublicController::class, 'president'])->whereUlid('president')->name('president');
         Route::get('/joueurs/{sportif:slug}', [EspacePublicController::class, 'carriere'])->name('carriere');
         Route::get('/billets/{offre}', [EspacePublicController::class, 'billets'])->name('billets');
         // Achat sans compte : la clé secrète du lien ouvre l'achat.
@@ -127,6 +129,9 @@ Route::domain(config('app.domaine'))->middleware(['throttle:120,1', ExigerDouble
     Route::get('/affiches/{affiche}/{format}', 'affiche')->whereIn('format', ['portrait', 'story', 'carre', 'impression'])->name('affiche');
     Route::get('/conceptions/{conception}/fichier', 'conception')->whereNumber('conception')->name('conception');
 });
+
+// État du site, pour la mise en ligne et la surveillance extérieure. Sans session : elle répond même si la base est en panne.
+Route::domain(config('app.domaine'))->middleware('throttle:60,1')->withoutMiddleware('web')->get('/sante', SanteController::class)->name('sante');
 
 // Pièce d'identité d'un organisateur : pour la plateforme seulement, jusqu'à sa décision.
 Route::domain(config('app.domaine'))->middleware('throttle:60,1')->get('/plateforme/identites/{verification}/{face}', PieceIdentiteController::class)

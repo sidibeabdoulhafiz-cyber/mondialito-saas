@@ -17,6 +17,7 @@ use App\Models\GainAffilie;
 use App\Models\OffreBillet;
 use App\Models\Organisation;
 use App\Models\Paiement;
+use App\Models\SmsJournal;
 use App\Models\Tournoi;
 use App\Models\User;
 use App\Models\Vote;
@@ -66,6 +67,7 @@ test('on achète ses billets avec un nom, un e-mail et un téléphone, sans comp
     ($this->payer)($commande);
 
     expect(($this->derniere)()->statut)->toBe('payee');
+    dansOrganisation($this->organisation, fn () => expect(SmsJournal::query()->pluck('objet')->all())->toBe(['billets']));
     $this->get($suivi)->assertSee('Vos billets sont prêts')->assertSee('Yao Kouassi');
     $this->get($suivi.'/billets')->assertOk()->assertSee('data:image/png;base64', false);
     Mail::assertSent(BilletsEmis::class, fn (BilletsEmis $mail): bool => $mail->hasTo('awa@exemple.test') && str_contains($mail->content()->with['lien'], $commande->cle.'/billets'));

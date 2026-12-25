@@ -16,6 +16,7 @@ use App\Models\Joueur;
 use App\Models\Organisation;
 use App\Models\Tournoi;
 use App\Models\User;
+use App\Support\Exploitation\Demo;
 use App\Support\OrganisationCourante;
 use App\Support\Tournois\Etapes;
 use App\Support\Tournois\MatchsDePoule;
@@ -23,6 +24,7 @@ use App\Support\Tournois\Poules;
 use App\Support\Tournois\Resultats;
 use App\Support\Tournois\TableauPersonnalise;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
@@ -47,6 +49,8 @@ class DatabaseSeeder extends Seeder
         User::factory()->superAdmin()->create([
             'name' => 'Admin plateforme',
             'email' => 'admin@mondialito.test',
+            // Site de démonstration ouvert au public : personne n'entre dans la console avec le mot de passe connu.
+            ...(Demo::estActive() ? ['password' => Str::random(40)] : []),
         ]);
 
         $organisateur = User::factory()->create([
