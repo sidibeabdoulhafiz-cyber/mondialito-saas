@@ -132,10 +132,10 @@ final class DemandeAcces
     /**
      * @param  list<string>  $lignes
      */
-    private static function prevenirLaPlateforme(string $sujet, array $lignes): void
+    public static function prevenirLaPlateforme(string $sujet, array $lignes, string $chemin = '/plateforme/organisations'): void
     {
         foreach (User::query()->where('est_super_admin', true)->whereNull('supprime_at')->pluck('email') as $email) {
-            rescue(fn () => Mail::to($email)->send(new MessagePlateforme($sujet, array_values(array_filter($lignes)), url('/plateforme/organisations'), 'Ouvrir la console')));
+            rescue(fn () => Mail::to($email)->send(new MessagePlateforme($sujet, array_values(array_filter($lignes)), url($chemin), 'Ouvrir la console')));
         }
     }
 

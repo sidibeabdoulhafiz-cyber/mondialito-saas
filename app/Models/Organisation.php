@@ -129,6 +129,9 @@ class Organisation extends Model implements HasName
             'verification_demandee_at' => 'datetime',
             'verifie_at' => 'datetime',
             'demarrage_masque_at' => 'datetime',
+            'abonne_at' => 'datetime',
+            'abonnement_offert_jusquau' => 'date',
+            'suspendue_pour_impaye' => 'boolean',
         ];
     }
 

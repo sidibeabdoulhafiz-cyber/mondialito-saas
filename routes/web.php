@@ -5,6 +5,7 @@ use App\Http\Controllers\AnnuaireController;
 use App\Http\Controllers\BilletsAImprimerController;
 use App\Http\Controllers\ControleHorsLigneController;
 use App\Http\Controllers\EspacePublicController;
+use App\Http\Controllers\FactureController;
 use App\Http\Controllers\FeuilleDeMatchPdfController;
 use App\Http\Controllers\NotificationSasPayController;
 use App\Http\Controllers\ParrainageController;
@@ -102,3 +103,9 @@ Route::domain(config('app.domaine'))->middleware('throttle:120,1')->prefix('/web
 
 // Reçu Wave envoyé par un client : jamais public, pour les administrateurs de l'organisation.
 Route::domain(config('app.domaine'))->middleware(['throttle:60,1', ExigerDoubleAuthentification::class])->get('/organisateur/{organisation:slug}/paiements/{reference}/recu', RecuWaveController::class)->name('paiements.recu');
+
+// Facture d'un organisateur : elle reste ouverte quand sa gestion est suspendue, pour qu'il puisse payer.
+Route::domain(config('app.domaine'))->middleware(['throttle:30,1', ExigerDoubleAuthentification::class])->controller(FactureController::class)->group(function (): void {
+    Route::get('/factures/{ulid}', 'voir')->name('facture');
+    Route::post('/factures/{ulid}/paiement', 'declarer')->name('facture.declarer');
+});

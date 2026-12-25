@@ -13,6 +13,7 @@ use App\Support\Organisations\DomainePropre;
 use App\Support\Organisations\Moderation;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -24,6 +25,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -168,11 +170,13 @@ class OrganisationResource extends Resource
                         Notification::make()->success()->title('Organisation réactivée.')->send();
                     }),
                 Action::make('forfait')->label('Changer de forfait')->icon(Heroicon::OutlinedRectangleStack)->color('gray')->iconButton()
-                    ->fillForm(fn (Organisation $record): array => ['forfait_id' => $record->forfait_id])
+                    ->fillForm(fn (Organisation $record): array => ['forfait_id' => $record->forfait_id, 'offert' => $record->abonnement_offert_jusquau])
                     ->schema([Select::make('forfait_id')->label('Forfait')->native(false)->placeholder('Aucun (pilote, sans limite)')
-                        ->options(fn (): array => Forfait::query()->orderBy('ordre')->pluck('nom', 'id')->all())])
+                        ->options(fn (): array => Forfait::query()->orderBy('ordre')->pluck('nom', 'id')->all()),
+                        DatePicker::make('offert')->label('Abonnement offert jusqu’au')->helperText('Pour un organisateur pilote. Vide : l’abonnement est facturé.')])
                     ->action(function (Organisation $record, array $data): void {
                         Moderation::changerDeForfait($record, auth()->user(), filled($data['forfait_id']) ? Forfait::query()->findOrFail($data['forfait_id']) : null);
+                        Moderation::offrirLAbonnement($record, auth()->user(), filled($data['offert'] ?? null) ? Carbon::parse($data['offert']) : null);
                         Notification::make()->success()->title('Forfait changé.')->send();
                     }),
                 Action::make('voir')->label('Voir le site')->icon(Heroicon::OutlinedArrowTopRightOnSquare)->color('gray')->iconButton()

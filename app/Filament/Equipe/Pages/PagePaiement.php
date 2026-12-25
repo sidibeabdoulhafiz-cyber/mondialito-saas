@@ -5,6 +5,7 @@ namespace App\Filament\Equipe\Pages;
 use App\Enums\StatutPaiement;
 use App\Models\Organisation;
 use App\Models\Paiement;
+use App\Models\RegleCommission;
 use App\Support\Paiements\Paiements;
 use App\Support\Paiements\PasserelleTest;
 use App\Support\Paiements\PasserelleWave;
@@ -96,10 +97,10 @@ class PagePaiement extends Page
      */
     private function repartition(Paiement $paiement): string
     {
-        $commission = (float) ($paiement->organisation->forfait?->commission ?? 0);
+        $commission = RegleCommission::tauxPour($paiement->organisation);
 
         return 'Vous payez exactement '.$paiement->montantAffiche().', rien de plus. Ce prix comprend les frais du moyen de paiement'
-            .($commission > 0 ? ' et la commission de la plateforme ('.rtrim(rtrim(number_format($commission, 2, ',', ' '), '0'), ',').' %, soit '.Paiement::francs((int) round($paiement->montant * $commission / 100)).')' : '').'.';
+            .($commission > 0 ? ' et la commission de la plateforme ('.RegleCommission::pourcent($commission).', soit '.Paiement::francs((int) round($paiement->montant * $commission / 100)).')' : '').'.';
     }
 
     public function actualiser(): void
