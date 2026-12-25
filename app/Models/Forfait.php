@@ -12,7 +12,7 @@ use Laravel\Pennant\Feature;
  * Forfait de la plateforme (Gratuit, Pro, Pro Max…) : prix, limites et fonctions, réglés par le super-administrateur.
  * Une limite vide veut dire « illimité ».
  */
-#[Fillable(['slug', 'nom', 'prix', 'periode', 'max_tournois_actifs', 'max_staff', 'mention_plateforme', 'fonctions', 'par_defaut', 'ordre'])]
+#[Fillable(['slug', 'nom', 'prix', 'commission', 'periode', 'max_tournois_actifs', 'max_staff', 'mention_plateforme', 'fonctions', 'par_defaut', 'ordre'])]
 class Forfait extends Model
 {
     /** @var array<string, string> */
@@ -25,6 +25,7 @@ class Forfait extends Model
     {
         return [
             'prix' => 'integer',
+            'commission' => 'decimal:2',
             'max_tournois_actifs' => 'integer',
             'max_staff' => 'integer',
             'mention_plateforme' => 'boolean',

@@ -44,6 +44,14 @@ enum RoleOrganisation: string
     }
 
     /**
+     * Le rôle peut-il contrôler billets et licences à l'entrée ?
+     */
+    public function peutControler(): bool
+    {
+        return $this === self::Controleur || $this->peutAdministrer();
+    }
+
+    /**
      * @return list<self>
      */
     public static function rolesStaff(): array

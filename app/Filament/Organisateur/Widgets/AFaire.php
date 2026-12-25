@@ -2,6 +2,7 @@
 
 namespace App\Filament\Organisateur\Widgets;
 
+use App\Enums\Fonction;
 use App\Enums\StatutDemandePresidence;
 use App\Enums\StatutEquipe;
 use App\Enums\StatutLicence;
@@ -9,11 +10,15 @@ use App\Enums\StatutRencontre;
 use App\Filament\Organisateur\Resources\DemandesPresidence\DemandePresidenceResource;
 use App\Filament\Organisateur\Resources\Equipes\EquipeResource;
 use App\Filament\Organisateur\Resources\Licences\LicenceResource;
+use App\Filament\Organisateur\Resources\OffresBillets\OffreBilletResource;
 use App\Filament\Organisateur\Resources\Rencontres\RencontreResource;
+use App\Models\Billet;
 use App\Models\DemandePresidence;
+use App\Models\Ecriture;
 use App\Models\Equipe;
 use App\Models\Joueur;
 use App\Models\Licence;
+use App\Models\Paiement;
 use App\Models\Rencontre;
 use App\Support\OrganisationCourante;
 use Filament\Support\Icons\Heroicon;
@@ -22,7 +27,7 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 
 /**
  * Ce qui attend l'organisation aujourd'hui (reprise de Mondialito Sports : widget AFaire), chiffres de son
- * organisation seulement. Les paiements à vérifier et les recettes viendront avec le paiement en ligne.
+ * organisation seulement. La recette ne compte jamais les paiements de test.
  */
 class AFaire extends StatsOverviewWidget
 {
@@ -46,7 +51,16 @@ class AFaire extends StatsOverviewWidget
         $direct = Rencontre::query()->where('statut', StatutRencontre::EnCours)->count();
         $licences = Licence::query()->where('statut', StatutLicence::Active)->count();
 
+        $organisation = app(OrganisationCourante::class)->get();
+        $billetterie = OffreBilletResource::canViewAny();
+        $recette = $billetterie && $organisation->aLaFonction(Fonction::Recettes) ? (int) Ecriture::query()->where('est_test', false)->sum('net') : null;
+
         return [
+            ...($billetterie ? [
+                Stat::make('Billets émis', Billet::query()->where('statut', '!=', 'annule')->count())
+                    ->description($recette === null ? 'Tous tournois' : 'Recette nette : '.Paiement::francs($recette))
+                    ->icon(Heroicon::OutlinedTicket)->color('primary')->url(OffreBilletResource::getUrl('index')),
+            ] : []),
             Stat::make('Inscriptions à valider', $equipes)
                 ->description($equipes ? 'Équipes en attente' : 'Rien en attente')
                 ->icon(Heroicon::OutlinedUserGroup)->color($equipes ? 'warning' : 'success')

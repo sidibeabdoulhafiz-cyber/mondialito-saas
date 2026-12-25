@@ -7,6 +7,7 @@ use App\Enums\FormatTournoi;
 use App\Enums\StatutEquipe;
 use App\Enums\StatutRencontre;
 use App\Enums\StatutTournoi;
+use App\Filament\Equipe\Pages\Billetterie as PageBilletterie;
 use App\Filament\Equipe\Pages\MonEspace;
 use App\Filament\Equipe\Pages\Votes as PageVotes;
 use App\Filament\Organisateur\Resources\PagesLegales\PageLegaleResource;
@@ -17,6 +18,7 @@ use App\Models\Club;
 use App\Models\Distinction;
 use App\Models\Entraineur;
 use App\Models\Licence;
+use App\Models\OffreBillet;
 use App\Models\PageLegale;
 use App\Models\Poule;
 use App\Models\Rencontre;
@@ -170,6 +172,9 @@ class EspacePublicController extends Controller
             'buteurs' => FeuilleDeMatch::meilleursButeurs($tournoi),
             'votes' => $organisationCourante->get()->aLaFonction(Fonction::VotesGratuits)
                 ? Vote::query()->publies()->where('tournoi_id', $tournoi->id)->latest()->get() : collect(),
+            'billets' => $organisationCourante->get()->aLaFonction(Fonction::Billetterie)
+                ? OffreBillet::query()->enVente()->where(fn ($query) => $query->where('tournoi_id', $tournoi->id)->orWhere('visible_autres_tournois', true))
+                    ->with(['rencontre.equipeDomicile', 'rencontre.equipeExterieur'])->orderBy('id')->get() : collect(),
             'palmares' => ! $organisationCourante->get()->aLaFonction(Fonction::Palmares) ? collect() : Distinction::query()->validees()->where('tournoi_id', $tournoi->id)->with(['equipe', 'joueur'])->orderBy('ordre')->get(),
             'rencontres' => $tournoi->rencontres()->dePoule()->with(['equipeDomicile', 'equipeExterieur', 'poule'])
                 ->orderBy('journee')->orderBy('numero')->get()->groupBy('journee'),
@@ -234,6 +239,24 @@ class EspacePublicController extends Controller
             'resultats' => $vote->resultats_publics ? Votes::resultats($vote) : null,
             'candidats' => $vote->candidats()->get(),
             'lienVoter' => PageVotes::getUrl(panel: 'equipe', tenant: $organisation),
+        ]);
+    }
+
+    /**
+     * Page publique d'une offre de billets (reprise de Mondialito Sports) ; l'achat se fait dans l'espace équipe, où
+     * l'acheteur retrouve ses billets.
+     */
+    public function billets(OrganisationCourante $organisationCourante, OffreBillet $offre): View
+    {
+        $organisation = $organisationCourante->get();
+        abort_unless($offre->est_active && $offre->tournoi->statut->estPublic() && $organisation->aLaFonction(Fonction::Billetterie), 404);
+
+        return view('organisation.billets', [
+            'organisation' => $organisation,
+            'offre' => $offre,
+            'restantes' => $offre->placesRestantes(),
+            'motifFermee' => $offre->motifFermee(),
+            'lienAchat' => PageBilletterie::getUrl(['action' => 'acheter', 'actionArguments' => ['offre' => $offre->ulid]], panel: 'equipe', tenant: $organisation),
         ]);
     }
 
