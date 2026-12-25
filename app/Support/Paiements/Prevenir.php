@@ -27,6 +27,14 @@ final class Prevenir
         }
     }
 
+    /**
+     * Achat sans compte : son lien secret, pour le payer plus tard et le retrouver.
+     */
+    public static function achatSansCompte(Paiement $paiement): void
+    {
+        self::client($paiement, 'Votre achat à payer · '.$paiement->reference, [$paiement->libelle().' : '.$paiement->montantAffiche().'.', $paiement->suivi()['attente'], 'Gardez ce message : son lien ouvre votre achat sans mot de passe.']);
+    }
+
     public static function recuRefuse(Paiement $paiement): void
     {
         self::client($paiement, 'Reçu à renvoyer · '.$paiement->reference, [$paiement->libelle().' : votre reçu n’a pas été accepté.', (string) $paiement->motif_refus, 'Vous pouvez envoyer un nouveau reçu.']);
@@ -49,7 +57,7 @@ final class Prevenir
      */
     private static function client(Paiement $paiement, string $sujet, array $lignes): void
     {
-        self::envoyer($paiement->user?->email, $sujet, $lignes, PagePaiement::urlDe($paiement), 'Voir mon paiement');
+        self::envoyer($paiement->emailDuClient(), $sujet, $lignes, PagePaiement::urlDe($paiement), 'Voir mon paiement');
     }
 
     /**

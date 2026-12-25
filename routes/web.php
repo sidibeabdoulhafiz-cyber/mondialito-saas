@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AbonnementPushController;
+use App\Http\Controllers\AchatController;
 use App\Http\Controllers\AfficheController;
 use App\Http\Controllers\AnnuaireController;
 use App\Http\Controllers\BilletsAImprimerController;
@@ -10,6 +11,7 @@ use App\Http\Controllers\FactureController;
 use App\Http\Controllers\FeuilleDeMatchPdfController;
 use App\Http\Controllers\NotificationSasPayController;
 use App\Http\Controllers\ParrainageController;
+use App\Http\Controllers\PieceIdentiteController;
 use App\Http\Controllers\RecuWaveController;
 use App\Http\Middleware\ExigerDoubleAuthentification;
 use App\Http\Middleware\ResoudreOrganisationParSousDomaine;
@@ -58,6 +60,21 @@ Route::domain('{organisation}.'.config('app.domaine'))
         Route::get('/presidents/{president}', [EspacePublicController::class, 'president'])->whereNumber('president')->name('president');
         Route::get('/joueurs/{sportif:slug}', [EspacePublicController::class, 'carriere'])->name('carriere');
         Route::get('/billets/{offre}', [EspacePublicController::class, 'billets'])->name('billets');
+        // Achat sans compte : la clé secrète du lien ouvre l'achat.
+        Route::controller(AchatController::class)->group(function (): void {
+            Route::post('/billets/{offre}', 'commander')->middleware('throttle:10,5')->name('billets.commander');
+            Route::post('/votes/{vote:slug}', 'voter')->middleware('throttle:20,5')->name('vote.voter');
+            Route::middleware('throttle:60,1')->prefix('/achats/{cle}')->group(function (): void {
+                Route::get('/', 'voir')->name('achat');
+                Route::get('/payer', 'payer')->name('achat.payer');
+                Route::post('/simuler', 'simuler')->name('achat.simuler');
+                Route::post('/recu', 'envoyerRecu')->middleware('throttle:6,1')->name('achat.recu');
+                Route::post('/annuler', 'annuler')->name('achat.annuler');
+                Route::get('/billets', 'billets')->name('achat.billets');
+            });
+            Route::get('/a/{code}/{offre?}', 'affilie')->middleware('throttle:60,1')->where('code', '[a-z0-9]{4,20}')->name('affilie');
+            Route::get('/affiliation/{cle}', 'affiliation')->middleware('throttle:60,1')->name('affiliation');
+        });
         Route::get('/votes/{vote:slug}', [EspacePublicController::class, 'vote'])->name('vote');
         Route::get('/{page}', [EspacePublicController::class, 'pageLegale'])->whereIn('page', ['confidentialite', 'conditions-utilisation', 'cookies'])
             ->name('legal');
@@ -110,6 +127,10 @@ Route::domain(config('app.domaine'))->middleware(['throttle:120,1', ExigerDouble
     Route::get('/affiches/{affiche}/{format}', 'affiche')->whereIn('format', ['portrait', 'story', 'carre', 'impression'])->name('affiche');
     Route::get('/conceptions/{conception}/fichier', 'conception')->whereNumber('conception')->name('conception');
 });
+
+// Pièce d'identité d'un organisateur : pour la plateforme seulement, jusqu'à sa décision.
+Route::domain(config('app.domaine'))->middleware('throttle:60,1')->get('/plateforme/identites/{verification}/{face}', PieceIdentiteController::class)
+    ->whereNumber('verification')->whereIn('face', ['recto', 'verso'])->name('identite.photo');
 
 // Facture d'un organisateur : elle reste ouverte quand sa gestion est suspendue, pour qu'il puisse payer.
 Route::domain(config('app.domaine'))->middleware(['throttle:30,1', ExigerDoubleAuthentification::class])->controller(FactureController::class)->group(function (): void {

@@ -37,6 +37,9 @@ class Reglage extends Model
             'mention' => 'Propulsé par '.Marque::nom(),
             'parrainage' => ['actif' => true, 'declencheur' => 'tournoi', 'parrain_type' => 'conceptions', 'parrain_valeur' => 2,
                 'filleul_type' => 'conceptions', 'filleul_valeur' => 1, 'plafond' => 10],
+            // Une organisation créée s'ouvre tout de suite, sans attendre la plateforme.
+            'inscription' => ['immediate' => true, 'maximum' => 3],
+            'portefeuille' => ['delai_heures' => 72, 'retrait_minimum' => 5000],
         ];
     }
 

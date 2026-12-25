@@ -27,7 +27,7 @@ class BilletsEmis extends Mailable
     public function content(): Content
     {
         return new Content(markdown: 'mail.billets-emis', with: [
-            'lien' => route('billets.imprimer', ['organisation' => $this->commande->organisation->slug, 'commande' => $this->commande->ulid]),
+            'lien' => $this->commande->lienSansCompte('organisation.achat.billets') ?? route('billets.imprimer', ['organisation' => $this->commande->organisation->slug, 'commande' => $this->commande->ulid]),
         ]);
     }
 

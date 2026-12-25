@@ -19,7 +19,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 
 /**
- * Réglages communs de la plateforme : mention des espaces gratuits et récompenses de parrainage.
+ * Réglages communs de la plateforme : mention, inscriptions, portefeuille et parrainage.
  */
 class Reglages extends Page
 {
@@ -39,7 +39,7 @@ class Reglages extends Page
 
     public function mount(): void
     {
-        $this->form->fill(['mention' => Reglage::lire('mention'), 'parrainage' => Reglage::lire('parrainage')]);
+        $this->form->fill(['mention' => Reglage::lire('mention'), 'parrainage' => Reglage::lire('parrainage'), 'inscription' => Reglage::lire('inscription'), 'portefeuille' => Reglage::lire('portefeuille')]);
     }
 
     public function form(Schema $schema): Schema
@@ -49,6 +49,14 @@ class Reglages extends Page
         return $schema->statePath('data')->components([
             Section::make('Mention de la plateforme')->description('Sur les pages, fiches, affiches, e-mails et messages des forfaits qui la gardent.')
                 ->schema([TextInput::make('mention')->label('Texte')->required()->maxLength(60)]),
+            Section::make('Inscription des organisateurs')->columns(['default' => 1, 'sm' => 2])->schema([
+                Toggle::make('inscription.immediate')->label('Ouvrir une nouvelle organisation tout de suite')->helperText('Éteint : chaque organisation attend votre accord.')->inline(false),
+                TextInput::make('inscription.maximum')->label('Ouvertures immédiates par compte')->integer()->minValue(1)->maxValue(100)->required()->helperText('Au-delà, l’organisation attend votre accord.'),
+            ]),
+            Section::make('Portefeuille des organisateurs')->description('En mode test pour le moment. La commission se règle dans les forfaits et dans « Commissions ».')->columns(['default' => 1, 'sm' => 2])->schema([
+                TextInput::make('portefeuille.delai_heures')->label('Heures avant qu’une vente soit disponible')->integer()->minValue(0)->maxValue(720)->required(),
+                TextInput::make('portefeuille.retrait_minimum')->label('Plus petit retrait (F CFA)')->integer()->minValue(1)->maxValue(1000000)->required(),
+            ]),
             Section::make('Parrainage')->description('Une récompense par organisation amenée. Un changement ne touche pas les récompenses déjà données.')->columns(['default' => 1, 'sm' => 2])->schema([
                 Toggle::make('parrainage.actif')->label('Récompenses ouvertes')->columnSpanFull(),
                 Select::make('parrainage.declencheur')->label('Récompense donnée quand le filleul')->options(['validation' => 'est validé par la plateforme', 'tournoi' => 'ouvre son premier tournoi'])->required()->native(false),
@@ -74,6 +82,8 @@ class Reglages extends Page
         $donnees = $this->form->getState();
         Reglage::ecrire('mention', trim($donnees['mention']));
         Reglage::ecrire('parrainage', $donnees['parrainage']);
+        Reglage::ecrire('inscription', ['immediate' => (bool) $donnees['inscription']['immediate'], 'maximum' => (int) $donnees['inscription']['maximum']]);
+        Reglage::ecrire('portefeuille', ['delai_heures' => (int) $donnees['portefeuille']['delai_heures'], 'retrait_minimum' => (int) $donnees['portefeuille']['retrait_minimum']]);
         Notification::make()->success()->title('Réglages enregistrés.')->send();
     }
 }

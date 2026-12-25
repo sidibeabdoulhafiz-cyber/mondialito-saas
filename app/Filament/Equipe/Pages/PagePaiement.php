@@ -7,7 +7,6 @@ use App\Models\Organisation;
 use App\Models\Paiement;
 use App\Models\RegleCommission;
 use App\Support\Paiements\Paiements;
-use App\Support\Paiements\PasserelleTest;
 use App\Support\Paiements\PasserelleWave;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -40,6 +39,13 @@ class PagePaiement extends Page
 
     public static function urlDe(Paiement $paiement): string
     {
+        // Achat fait sans compte : sa page est sur le site de l'organisation.
+        $achat = $paiement->payable;
+
+        if ($paiement->user_id === null && $achat && method_exists($achat, 'lienSansCompte')) {
+            return (string) $achat->lienSansCompte();
+        }
+
         return static::getUrl(['reference' => $paiement->reference], panel: 'equipe', tenant: Organisation::query()->findOrFail($paiement->organisation_id));
     }
 
@@ -173,8 +179,7 @@ class PagePaiement extends Page
     private function simuler(bool $reussi): void
     {
         $paiement = $this->paiement();
-        app(PasserelleTest::class)->simuler($paiement, $reussi);
-        Paiements::verifier($paiement);
+        Paiements::simuler($paiement, $reussi);
 
         $reussi
             ? Notification::make()->success()->title('Paiement de test réussi.')->send()
@@ -193,7 +198,7 @@ class PagePaiement extends Page
 
     private function peutSimuler(Paiement $paiement): bool
     {
-        return PasserelleTest::estAutorisee() && $paiement->statut === StatutPaiement::EnAttente && $paiement->passerelle === 'test' && $paiement->session_id !== null;
+        return Paiements::peutSimuler($paiement);
     }
 
     private function paiement(): Paiement

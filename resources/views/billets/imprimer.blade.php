@@ -34,7 +34,7 @@
 </head>
 <body>
     <div class="barre">
-        <a href="{{ \App\Filament\Equipe\Pages\MesBillets::getUrl(panel: 'equipe', tenant: $organisation) }}">Retour à mes billets</a>
+        <a href="{{ $retour ?? \App\Filament\Equipe\Pages\MesBillets::getUrl(panel: 'equipe', tenant: $organisation) }}">Retour à mes billets</a>
         @if ($billets->isNotEmpty())
             <p>{{ $billets->count() }} billet{{ $billets->count() > 1 ? 's' : '' }}, un par page</p>
             <button type="button" id="imprimer">Imprimer ou enregistrer en PDF</button>

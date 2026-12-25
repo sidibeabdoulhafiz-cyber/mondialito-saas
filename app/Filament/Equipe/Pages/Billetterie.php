@@ -83,7 +83,8 @@ class Billetterie extends Page
                         ->required()->minLength(3)->maxLength(120)->placeholder('Prénom et nom')->default($i === 0 ? Filament::auth()->user()->name : null),
                     range(0, max(1, min($offre->max_par_commande, (int) $get('quantite'))) - 1),
                 )),
-                Text::make(fn (Get $get): string => $offre->prix > 0 ? 'Total à payer, tout compris : '.Paiement::francs($offre->prix * max(1, (int) $get('quantite'))) : 'Entrée gratuite.'),
+                TextInput::make('code')->label('Code de réduction (facultatif)')->maxLength(30)->visible($offre->prix > 0),
+                Text::make(fn (Get $get): string => $offre->prix > 0 ? 'Total, avant réduction : '.Paiement::francs($offre->prix * max(1, (int) $get('quantite'))) : 'Entrée gratuite.'),
             ] : [])
             ->action(function (array $arguments, array $data): void {
                 $offre = $this->offre($arguments) ?? abort(404);
@@ -93,7 +94,7 @@ class Billetterie extends Page
                 RateLimiter::hit($cle, 300);
 
                 try {
-                    $commande = GestionDesBillets::commander($offre, $client, (int) $data['quantite'], $data['titulaires'] ?? []);
+                    $commande = GestionDesBillets::commander($offre, $client, (int) $data['quantite'], $data['titulaires'] ?? [], $data['code'] ?? null, is_string($arguments['par'] ?? null) ? $arguments['par'] : null);
                 } catch (ValidationException $exception) {
                     Notification::make()->danger()->title(collect($exception->errors())->flatten()->first())->send();
 

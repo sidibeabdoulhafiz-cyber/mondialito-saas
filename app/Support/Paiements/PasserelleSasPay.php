@@ -40,14 +40,13 @@ class PasserelleSasPay implements PasserellePaiement
 
     public function ouvrir(Paiement $paiement): array
     {
-        $client = $paiement->user;
         $donnees = $this->creerSession(array_filter([
             'amount' => number_format($paiement->montant, 2, '.', ''),
             'currency' => 'XOF',
             'country' => config('paiements.pays'),
             'description' => Str::limit($paiement->libelle().' · '.$paiement->reference, 120, ''),
-            'customer_email' => $client?->email,
-            'customer_name' => $client?->name,
+            'customer_email' => $paiement->emailDuClient(),
+            'customer_name' => $paiement->nomDuClient(),
             'return_url' => PagePaiement::urlDe($paiement),
             'metadata' => ['reference' => $paiement->reference],
             'fee_charge_mode' => self::MODE_FRAIS,
