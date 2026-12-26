@@ -4,6 +4,7 @@ namespace App\Filament\Organisateur\Resources\Paiements;
 
 use App\Enums\StatutPaiement;
 use App\Filament\Organisateur\Resources\Paiements\Pages\ListPaiements;
+use App\Filament\Support\Rubrique;
 use App\Models\CompteEncaissement;
 use App\Models\Organisation;
 use App\Models\Paiement;
@@ -24,6 +25,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\ValidationException;
+use UnitEnum;
 
 /**
  * Paiements des clients (repris de Mondialito Sports : PaiementResource) : reçus Wave à comparer avec son compte Wave,
@@ -36,6 +38,8 @@ class PaiementResource extends Resource
     protected static ?string $slug = 'paiements';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedReceiptPercent;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::Ventes;
 
     protected static ?string $modelLabel = 'paiement';
 

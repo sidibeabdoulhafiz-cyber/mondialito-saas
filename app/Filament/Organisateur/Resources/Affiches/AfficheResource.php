@@ -4,6 +4,7 @@ namespace App\Filament\Organisateur\Resources\Affiches;
 
 use App\Enums\TypeAffiche;
 use App\Filament\Organisateur\Resources\Affiches\Pages\ManageAffiches;
+use App\Filament\Support\Rubrique;
 use App\Models\Affiche;
 use App\Models\ModeleAffiche;
 use App\Models\Organisation;
@@ -14,6 +15,7 @@ use App\Models\Tournoi;
 use App\Support\Affiches\Dessin;
 use App\Support\Affiches\PhotoAffiche;
 use App\Support\Affiches\Studio;
+use App\Support\Marque;
 use App\Support\Organisations\Staff;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -39,6 +41,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
+use UnitEnum;
 
 /**
  * Studio d'affiches de l'organisateur.
@@ -48,6 +51,8 @@ class AfficheResource extends Resource
     protected static ?string $model = Affiche::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPhoto;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::PagePublique;
 
     protected static ?string $modelLabel = 'affiche';
 
@@ -85,7 +90,7 @@ class AfficheResource extends Resource
             ->schema([
                 Select::make('type')->label('Quelle affiche ?')->options(Studio::types($organisation))->required()->live()->native(false)
                     ->afterStateUpdated(fn (Set $set) => $set('modele_affiche_id', null)),
-                Select::make('rencontre_id')->label('Match')->searchable()->required()->visible(fn (Get $get): bool => (bool) $type($get)?->demandeUnMatch())
+                Select::make('rencontre_id')->label('Match')->searchable()->required()->live()->visible(fn (Get $get): bool => (bool) $type($get)?->demandeUnMatch())
                     ->options(fn (Get $get): array => static::matchs($type($get))),
                 Select::make('tournoi_id')->label('Tournoi')->required()->live()->native(false)->visible(fn (Get $get): bool => $type($get) !== null && ! $type($get)->demandeUnMatch())
                     ->options(fn (): array => Tournoi::query()->orderByDesc('date_debut')->pluck('nom', 'id')->all())
@@ -109,7 +114,7 @@ class AfficheResource extends Resource
                     ->visible(fn (Get $get): bool => filled($get('photos')) && $type($get) !== null && ! $type($get)->estUneListe()),
                 ...static::champsTexte($type),
                 CheckboxList::make('partenaires')->label('Partenaires à afficher')->columns(['default' => 1, 'sm' => 2])
-                    ->options(fn (): array => Partenaire::query()->orderBy('ordre')->orderBy('id')->pluck('nom', 'id')->all())
+                    ->options(fn (Get $get): array => Partenaire::query()->pourTournoi((int) (filled($get('rencontre_id')) ? Rencontre::query()->whereKey($get('rencontre_id'))->value('tournoi_id') : $get('tournoi_id')))->pluck('nom', 'id')->all())
                     ->maxItems(max(1, Studio::maxPartenaires($organisation)))->helperText('Jusqu’à '.Studio::maxPartenaires($organisation).'. Ajoutez leurs logos dans « Partenaires ».')
                     ->visible(fn (Get $get): bool => $type($get) !== null && Studio::maxPartenaires($organisation) > 0 && Partenaire::query()->exists()),
             ])
@@ -127,6 +132,13 @@ class AfficheResource extends Resource
             });
     }
 
+    private static function tournoiChoisi(Get $get): ?Tournoi
+    {
+        return filled($get('rencontre_id'))
+            ? Rencontre::query()->with('tournoi')->find($get('rencontre_id'))?->tournoi
+            : Tournoi::query()->find($get('tournoi_id'));
+    }
+
     /**
      * @param  callable(Get): ?TypeAffiche  $type
      */
@@ -137,7 +149,7 @@ class AfficheResource extends Resource
 
         return Select::make('modele_affiche_id')->label('Modèle')->native(false)->allowHtml()->placeholder('Premier modèle du catalogue')
             ->options(fn (Get $get): array => ModeleAffiche::ouverts($organisation, $type($get))->mapWithKeys(fn (ModeleAffiche $modele): array => [
-                $modele->id => '<span style="display:flex;align-items:center;gap:.75rem"><img src="'.e((string) Dessin::apercu($modele, $organisation)).'" alt="" width="64" height="80" style="border-radius:6px"> '.e($modele->nom).'</span>',
+                $modele->id => '<span style="display:flex;align-items:center;gap:.75rem"><img src="'.e((string) Dessin::apercu($modele, Marque::pour($organisation, static::tournoiChoisi($get)))).'" alt="" width="64" height="80" style="border-radius:6px"> '.e($modele->nom).'</span>',
             ])->all());
     }
 

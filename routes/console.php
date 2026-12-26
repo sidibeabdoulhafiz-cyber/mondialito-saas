@@ -21,6 +21,9 @@ Schedule::command('facturation:suivre')->dailyAt('07:00')->withoutOverlapping();
 // Sauvegarde de la base chaque nuit, relue et gardée 30 jours.
 Schedule::command('sauvegarde:faire')->dailyAt('03:17')->withoutOverlapping();
 
+// Photos, logos et reçus : une archive chaque dimanche, gardée quatre semaines (repris de Mondialito Sports).
+Schedule::command('sauvegarde:fichiers')->weeklyOn(0, '03:47')->withoutOverlapping();
+
 // Essai de restauration chaque mois (cahier des charges).
 Schedule::command('sauvegarde:essayer')->monthlyOn(2, '04:10')->withoutOverlapping();
 

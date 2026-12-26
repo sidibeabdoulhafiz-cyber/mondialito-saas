@@ -3,6 +3,7 @@
 namespace App\Filament\Organisateur\Resources\Arbitres;
 
 use App\Filament\Organisateur\Resources\Arbitres\Pages\ManageArbitres;
+use App\Filament\Support\Rubrique;
 use App\Models\Arbitre;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
@@ -18,6 +19,7 @@ use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use UnitEnum;
 
 /**
  * Arbitres de l'organisation, à désigner sur les matchs.
@@ -27,6 +29,10 @@ class ArbitreResource extends Resource
     protected static ?string $model = Arbitre::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedFlag;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::Tournois;
+
+    protected static ?int $navigationSort = 14;
 
     protected static ?string $modelLabel = 'arbitre';
 

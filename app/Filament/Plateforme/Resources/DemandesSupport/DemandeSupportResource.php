@@ -3,6 +3,7 @@
 namespace App\Filament\Plateforme\Resources\DemandesSupport;
 
 use App\Filament\Plateforme\Resources\DemandesSupport\Pages\ManageDemandesSupport;
+use App\Filament\Support\Rubrique;
 use App\Models\DemandeSupport;
 use App\Models\Scopes\ScopeOrganisation;
 use App\Support\Organisations\Support;
@@ -16,6 +17,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use UnitEnum;
 
 /**
  * Questions des organisateurs. Les urgentes d'abord, puis les plus anciennes sans réponse.
@@ -27,6 +29,8 @@ class DemandeSupportResource extends Resource
     protected static ?string $slug = 'demandes-support';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedLifebuoy;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::Organisateurs;
 
     protected static ?string $modelLabel = 'question';
 

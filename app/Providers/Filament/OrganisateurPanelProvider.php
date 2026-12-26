@@ -4,6 +4,8 @@ namespace App\Providers\Filament;
 
 use App\Filament\Organisateur\Tenancy\CreerOrganisation;
 use App\Filament\Organisateur\Tenancy\ProfilOrganisation;
+use App\Filament\Support\Habillage;
+use App\Filament\Support\Rubrique;
 use App\Http\Middleware\AppliquerLaCharte;
 use App\Http\Middleware\DefinirOrganisationCouranteFilament;
 use App\Http\Middleware\ExigerDoubleAuthentification;
@@ -30,12 +32,13 @@ class OrganisateurPanelProvider extends PanelProvider
 {
     public function panel(Panel $panel): Panel
     {
-        return $panel
+        return Habillage::poser($panel, [Rubrique::Tournois, Rubrique::Equipes, Rubrique::Ventes, Rubrique::PagePublique, Rubrique::Reglages])
             ->id('organisateur')
             ->path('organisateur')
             // Seulement sur le domaine principal : jamais sous l'adresse d'une organisation.
             ->domain(config('app.domaine'))
             ->login()
+            ->passwordReset()
             ->profile()
             ->emailChangeVerification()
             // Le middleware dit pour qui elle est obligatoire.

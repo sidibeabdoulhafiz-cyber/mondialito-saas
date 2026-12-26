@@ -4,6 +4,7 @@ namespace App\Filament\Organisateur\Resources\Affilies;
 
 use App\Filament\Organisateur\Resources\Affilies\Pages\ManageAffilies;
 use App\Filament\Organisateur\Resources\OffresBillets\OffreBilletResource;
+use App\Filament\Support\Rubrique;
 use App\Models\Affilie;
 use App\Models\Paiement;
 use App\Support\Ventes\Affiliation;
@@ -23,6 +24,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use UnitEnum;
 
 /**
  * Affiliés : ils vendent les billets avec leur lien, contre une part de chaque vente.
@@ -34,6 +36,8 @@ class AffilieResource extends Resource
     protected static ?string $slug = 'affilies';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShare;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::Ventes;
 
     protected static ?string $navigationLabel = 'Affiliés';
 

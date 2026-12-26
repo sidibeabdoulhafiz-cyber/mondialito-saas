@@ -1,4 +1,5 @@
 {{-- Contrôle des billets sans connexion. Page autonome : le téléphone la garde entière. Gros boutons : on s'en sert debout, au soleil, d'une main. --}}
+@php($teintes = \App\Support\Marque::teintes($organisation))
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -11,16 +12,18 @@
         [hidden] { display: none !important; }
         body { margin: 0; background: #f3f4f6; color: #111827; font: 17px/1.45 system-ui, Arial, sans-serif; }
         main { display: grid; gap: 16px; width: 100%; max-width: 480px; margin: 0 auto; padding: 16px; }
+        .tete { margin: -16px -16px 0; padding: 8px 16px 16px; background: {{ $teintes['nuit'] }}; color: #fff; }
+        .tete a { color: #fff; }
         h1 { margin: 0; font-size: 24px; line-height: 1.2; }
         h2 { margin: 0 0 8px; font-size: 18px; }
         p { margin: 0; overflow-wrap: anywhere; }
         section { display: grid; gap: 12px; padding: 16px; background: #fff; border: 1px solid #d1d5db; border-radius: 16px; }
-        a { color: #1d4ed8; display: inline-block; padding: 10px 0; }
+        a { color: {{ $teintes['vif'] }}; display: inline-block; padding: 10px 0; }
         button { width: 100%; min-height: 52px; padding: 0 16px; border: 2px solid #374151; border-radius: 14px; background: #fff; color: #111827; font: inherit; font-weight: 700; cursor: pointer; }
-        button.principal { min-height: 60px; border-color: #1d4ed8; background: #1d4ed8; color: #fff; font-size: 20px; }
+        button.principal { min-height: 60px; border-color: {{ $teintes['vif'] }}; background: {{ $teintes['vif'] }}; color: #fff; font-size: 20px; }
         button.valider { min-height: 64px; border-color: #15803d; background: #15803d; color: #fff; font-size: 20px; }
         button:disabled { opacity: .6; }
-        :focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+        :focus-visible { outline: 3px solid {{ $teintes['vif'] }}; outline-offset: 2px; }
         label { font-weight: 700; }
         input { width: 100%; min-height: 52px; padding: 0 12px; border: 2px solid #6b7280; border-radius: 12px; font: inherit; text-transform: uppercase; }
         .ok, .non { display: block; padding: 24px 16px; border: 0; color: #fff; text-align: center; background: #15803d; }
@@ -35,7 +38,7 @@
 <body>
     <main data-controle data-cle="controle:{{ $organisation->id }}:{{ $agent->id }}" data-validite="{{ \App\Support\Billetterie\ControleHorsLigne::VALIDITE_HEURES }}"
         data-liste="{{ route('controle.liste', $organisation, false) }}" data-entrees="{{ route('controle.entrees', $organisation, false) }}" data-fichiers="{{ json_encode($fichiers) }}">
-        <div>
+        <div class="tete">
             <a href="{{ \App\Filament\Organisateur\Pages\ControleDesEntrees::getUrl(panel: 'organisateur', tenant: $organisation) }}">Contrôle avec connexion</a>
             <h1>Contrôle sans connexion</h1>
             <p>{{ $organisation->nom }}</p>

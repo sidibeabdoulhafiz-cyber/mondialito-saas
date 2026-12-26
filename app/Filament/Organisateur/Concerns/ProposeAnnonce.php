@@ -40,8 +40,8 @@ trait ProposeAnnonce
      */
     public function proposerAnnonce(Tournoi|Rencontre $cible, array $avant, bool $apresUneAction = false): void
     {
-        // Réservé aux administrateurs qui publient des actualités (dans Mondialito Sports : l'administration).
-        if (! (Filament::getTenant()?->roleDe(auth()->user())?->peutAdministrer() && ActualiteResource::canCreate())) {
+        // Réservé aux administrateurs (dans Mondialito Sports : l'administration).
+        if (! (Filament::getTenant()?->roleDe(auth()->user())?->peutAdministrer() && (ActualiteResource::canCreate() || AnnonceResource::canCreate()))) {
             return;
         }
 
@@ -62,7 +62,7 @@ trait ProposeAnnonce
             ->modalDescription('Tout est déjà rédigé : vérifiez le texte, puis validez.')
             ->modalWidth('2xl')
             ->fillForm(fn (): array => [
-                'type' => 'actualite',
+                'type' => ActualiteResource::canCreate() ? 'actualite' : 'annonce',
                 'titre' => $this->annoncePreparee['titre'] ?? '',
                 'texte' => $this->annoncePreparee['texte'] ?? '',
                 'statut' => 'publie',
@@ -72,7 +72,8 @@ trait ProposeAnnonce
                     .(! empty($this->annoncePreparee['nouvelle']) ? '<br><span class="font-semibold">Ancienne date :</span> '.e($this->annoncePreparee['ancienne'] ?? 'aucune')
                         .'<br><span class="font-semibold">Nouvelle date :</span> '.e($this->annoncePreparee['nouvelle']) : ''))),
                 Radio::make('type')->label('Publier comme')->inline()->required()
-                    ->options(['actualite' => 'Actualité (page Actualités)'] + (AnnonceResource::canCreate() ? ['annonce' => 'Annonce (encart sur l’accueil et le tournoi)'] : [])),
+                    ->visible(fn (): bool => ActualiteResource::canCreate())->dehydratedWhenHidden()
+                    ->options((ActualiteResource::canCreate() ? ['actualite' => 'Actualité (page Actualités)'] : []) + (AnnonceResource::canCreate() ? ['annonce' => 'Annonce (encart sur l’accueil et le tournoi)'] : [])),
                 TextInput::make('titre')->label('Titre')->required()->maxLength(120),
                 Textarea::make('texte')->label('Texte')->required()->rows(4)->maxLength(1000),
                 Radio::make('statut')->label('Statut')->inline()->required()->options(['publie' => 'Publié', 'brouillon' => 'Brouillon']),

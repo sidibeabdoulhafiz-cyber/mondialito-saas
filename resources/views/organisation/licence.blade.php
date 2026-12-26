@@ -1,4 +1,3 @@
-{{-- Gabarit provisoire : le design arrivera avec la charte graphique. --}}
 @extends('organisation.layout')
 
 @section('titre', 'Licence '.$licence->numero_licence)
@@ -7,16 +6,21 @@
     <meta name="robots" content="noindex, nofollow">
 @endpush
 
+@section('tete')
+    <section class="nuit bandeau">
+        <div class="cadre">
+            <p>Licence joueur · {{ $licence->tournoi?->nom }}</p>
+            <h1>{{ $joueur?->nomComplet() }}</h1>
+            <p>{{ $licence->equipe?->nom }}@if ($joueur?->poste || $joueur?->numero !== null) · {{ collect([$joueur->poste?->getLabel(), $joueur->numero !== null ? 'n° '.$joueur->numero : null])->filter()->implode(' · ') }}@endif</p>
+        </div>
+    </section>
+@endsection
+
 @section('contenu')
     <article>
-        <p>Licence joueur · {{ $licence->tournoi?->nom }}</p>
-
         @if ($joueur?->photo)
             <img src="{{ Storage::disk('public')->url($joueur->photo) }}" alt="" width="96" height="96">
         @endif
-        <h1>{{ $joueur?->nomComplet() }}</h1>
-        <p>{{ $licence->equipe?->nom }}@if ($joueur?->poste || $joueur?->numero !== null) · {{ collect([$joueur->poste?->getLabel(), $joueur->numero !== null ? 'n° '.$joueur->numero : null])->filter()->implode(' · ') }}@endif</p>
-
         <p><strong>{{ $valide ? 'Licence valide' : ($licence->statut === \App\Enums\StatutLicence::Suspendue ? 'Licence suspendue' : 'Licence expirée') }}</strong>
             @if ($licence->expire_at) jusqu’au {{ $licence->expire_at->translatedFormat('j M Y') }}@endif</p>
 

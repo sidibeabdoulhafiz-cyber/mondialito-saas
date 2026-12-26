@@ -3,6 +3,7 @@
 namespace App\Filament\Organisateur\Pages;
 
 use App\Enums\Fonction;
+use App\Filament\Support\Rubrique;
 use App\Models\Billet;
 use App\Models\Licence;
 use App\Models\Organisation;
@@ -15,6 +16,7 @@ use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Vite;
 use Livewire\Attributes\Locked;
+use UnitEnum;
 
 /**
  * Contrôle à l'entrée (repris de Mondialito Sports) : la caméra du téléphone lit les QR codes des billets et des
@@ -25,6 +27,8 @@ class ControleDesEntrees extends Page
     protected static ?string $slug = 'controle';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedQrCode;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::Ventes;
 
     protected static ?string $title = 'Contrôle des entrées';
 

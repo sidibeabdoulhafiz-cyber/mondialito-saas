@@ -3,6 +3,7 @@
 namespace App\Filament\Plateforme\Resources\Comptes;
 
 use App\Filament\Plateforme\Resources\Comptes\Pages\ManageComptes;
+use App\Filament\Support\Rubrique;
 use App\Models\User;
 use App\Support\Comptes\DoubleAuthentification;
 use App\Support\Comptes\ExportCompte;
@@ -20,6 +21,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use UnitEnum;
 
 /**
  * Comptes de la plateforme : suppression sur demande (repris de Mondialito Sports : UtilisateurResource,
@@ -32,6 +34,8 @@ class CompteResource extends Resource
     protected static ?string $slug = 'comptes';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUsers;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::Organisateurs;
 
     protected static ?string $modelLabel = 'compte';
 

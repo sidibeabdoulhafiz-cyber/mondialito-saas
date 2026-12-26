@@ -4,6 +4,7 @@ namespace App\Filament\Organisateur\Resources\NotificationsPush;
 
 use App\Enums\Fonction;
 use App\Filament\Organisateur\Resources\NotificationsPush\Pages\ManageNotificationsPush;
+use App\Filament\Support\Rubrique;
 use App\Models\AbonnementPush;
 use App\Models\NotificationPush;
 use App\Models\Tournoi;
@@ -13,6 +14,7 @@ use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use UnitEnum;
 
 /**
  * Alertes Web Push de l'organisation (repris de Mondialito Sports) : historique et envoi manuel.
@@ -22,6 +24,8 @@ class NotificationPushResource extends Resource
     protected static ?string $model = NotificationPush::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBellAlert;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::PagePublique;
 
     protected static ?string $modelLabel = 'alerte';
 

@@ -4,6 +4,7 @@ namespace App\Filament\Organisateur\Resources\CodesVente;
 
 use App\Filament\Organisateur\Resources\CodesVente\Pages\ManageCodesVente;
 use App\Filament\Organisateur\Resources\OffresBillets\OffreBilletResource;
+use App\Filament\Support\Rubrique;
 use App\Models\CodeVente;
 use App\Models\OffreBillet;
 use BackedEnum;
@@ -23,6 +24,7 @@ use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use UnitEnum;
 
 /**
  * Codes de réduction d'un organisateur sur ses billets.
@@ -34,6 +36,8 @@ class CodeVenteResource extends Resource
     protected static ?string $slug = 'codes-de-reduction';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedReceiptPercent;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::Ventes;
 
     protected static ?string $navigationLabel = 'Codes de réduction';
 

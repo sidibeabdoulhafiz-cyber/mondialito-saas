@@ -1,20 +1,25 @@
-{{-- Gabarit provisoire : le design arrivera avec la charte graphique. --}}
 @extends('organisation.layout')
 
 @section('titre', $club->nom)
 
+@section('tete')
+    <section class="nuit bandeau">
+        <div class="cadre">
+            <h1>@include('organisation.partials.logo-equipe', ['equipe' => collect($saisons)->pluck('equipe')->first(fn ($equipe) => filled($equipe->logo))]){{ $club->nom }}</h1>
+            <p>
+                {{ $totaux['tournois'] }} tournoi{{ $totaux['tournois'] > 1 ? 's' : '' }} ·
+                {{ $totaux['joues'] }} match{{ $totaux['joues'] > 1 ? 's' : '' }} :
+                {{ $totaux['gagnes'] }} G, {{ $totaux['nuls'] }} N, {{ $totaux['perdus'] }} P ·
+                {{ $totaux['bp'] }} buts marqués, {{ $totaux['bc'] }} encaissés
+                @if ($totaux['pct_victoires'] !== null) · {{ $totaux['pct_victoires'] }} % de victoires @endif
+                @if ($totaux['titres']) · {{ $totaux['titres'] }} titre{{ $totaux['titres'] > 1 ? 's' : '' }}@endif
+            </p>
+        </div>
+    </section>
+@endsection
+
 @section('contenu')
     <article>
-        <h1>@include('organisation.partials.logo-equipe', ['equipe' => collect($saisons)->pluck('equipe')->first(fn ($equipe) => filled($equipe->logo))]){{ $club->nom }}</h1>
-        <p>
-            {{ $totaux['tournois'] }} tournoi{{ $totaux['tournois'] > 1 ? 's' : '' }} ·
-            {{ $totaux['joues'] }} match{{ $totaux['joues'] > 1 ? 's' : '' }} :
-            {{ $totaux['gagnes'] }} G, {{ $totaux['nuls'] }} N, {{ $totaux['perdus'] }} P ·
-            {{ $totaux['bp'] }} buts marqués, {{ $totaux['bc'] }} encaissés
-            @if ($totaux['pct_victoires'] !== null) · {{ $totaux['pct_victoires'] }} % de victoires @endif
-            @if ($totaux['titres']) · {{ $totaux['titres'] }} titre{{ $totaux['titres'] > 1 ? 's' : '' }}@endif
-        </p>
-
         <h2>Parcours</h2>
         <table>
             <thead>

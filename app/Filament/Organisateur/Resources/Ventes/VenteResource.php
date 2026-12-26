@@ -4,6 +4,7 @@ namespace App\Filament\Organisateur\Resources\Ventes;
 
 use App\Enums\Fonction;
 use App\Filament\Organisateur\Resources\Ventes\Pages\ListVentes;
+use App\Filament\Support\Rubrique;
 use App\Models\Ecriture;
 use App\Models\Organisation;
 use App\Support\Organisations\Staff;
@@ -17,6 +18,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use UnitEnum;
 
 /**
  * Registre financier des ventes en ligne : lecture seule, chaque ligne est définitive.
@@ -28,6 +30,8 @@ class VenteResource extends Resource
     protected static ?string $slug = 'ventes';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBanknotes;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::Ventes;
 
     protected static ?string $navigationLabel = 'Registre des ventes';
 

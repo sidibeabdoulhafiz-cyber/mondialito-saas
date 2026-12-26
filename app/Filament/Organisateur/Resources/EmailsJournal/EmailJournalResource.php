@@ -3,6 +3,7 @@
 namespace App\Filament\Organisateur\Resources\EmailsJournal;
 
 use App\Filament\Organisateur\Resources\EmailsJournal\Pages\ListEmailsJournal;
+use App\Filament\Support\Rubrique;
 use App\Models\EmailJournal;
 use BackedEnum;
 use Filament\Facades\Filament;
@@ -12,6 +13,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
+use UnitEnum;
 
 /**
  * Journal des e-mails de l'organisation (repris de Mondialito Sports) : consultation seulement.
@@ -21,6 +23,8 @@ class EmailJournalResource extends Resource
     protected static ?string $model = EmailJournal::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedEnvelope;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::Reglages;
 
     protected static ?string $navigationLabel = 'Journal des e-mails';
 

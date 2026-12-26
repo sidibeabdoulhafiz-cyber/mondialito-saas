@@ -41,6 +41,9 @@ return [
 
     'debug' => (bool) env('APP_DEBUG', false),
 
+    // Rubrique « Actualités » : fermée, le SaaS ne sert qu'aux tournois (voir App\Support\Actualites).
+    'actualites' => (bool) env('ACTUALITES_OUVERTES', false),
+
     /*
     |--------------------------------------------------------------------------
     | Application URL

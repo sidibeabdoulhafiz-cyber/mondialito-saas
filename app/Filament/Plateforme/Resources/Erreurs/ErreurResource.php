@@ -3,6 +3,7 @@
 namespace App\Filament\Plateforme\Resources\Erreurs;
 
 use App\Filament\Plateforme\Resources\Erreurs\Pages\ManageErreurs;
+use App\Filament\Support\Rubrique;
 use App\Models\ErreurApplication;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -11,6 +12,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use UnitEnum;
 
 /**
  * Erreurs du site, regroupées par endroit du code. Une erreur réglée qui revient se rouvre et prévient de nouveau.
@@ -22,6 +24,8 @@ class ErreurResource extends Resource
     protected static ?string $slug = 'erreurs';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBugAnt;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::Reglages;
 
     protected static ?string $modelLabel = 'erreur';
 

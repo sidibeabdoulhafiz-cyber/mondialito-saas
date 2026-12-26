@@ -3,6 +3,7 @@
 namespace App\Filament\Organisateur\Pages;
 
 use App\Enums\RoleOrganisation;
+use App\Filament\Support\Rubrique;
 use App\Models\Organisation;
 use App\Models\Paiement;
 use App\Models\Reglage;
@@ -33,6 +34,7 @@ use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
+use UnitEnum;
 
 /**
  * Argent des ventes, commission déjà retenue, et ses retraits. Réservé au propriétaire.
@@ -42,6 +44,8 @@ class Portefeuille extends Page implements HasTable
     use InteractsWithTable;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedWallet;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::Ventes;
 
     protected static ?string $title = 'Portefeuille';
 

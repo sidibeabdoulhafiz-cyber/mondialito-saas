@@ -3,6 +3,7 @@
 namespace App\Filament\Organisateur\Resources\Journal;
 
 use App\Filament\Organisateur\Resources\Journal\Pages\ListJournal;
+use App\Filament\Support\Rubrique;
 use App\Models\JournalAction;
 use App\Models\Organisation;
 use App\Support\Organisations\Staff;
@@ -14,6 +15,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use UnitEnum;
 
 /**
  * Journal des actions sensibles de l'organisation, en lecture seule, pour ses administrateurs.
@@ -23,6 +25,8 @@ class JournalActionResource extends Resource
     protected static ?string $model = JournalAction::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentList;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::Reglages;
 
     protected static ?string $modelLabel = 'action';
 

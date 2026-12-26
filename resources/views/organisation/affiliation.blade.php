@@ -1,4 +1,3 @@
-{{-- Gabarit provisoire : le design arrivera avec la charte graphique. --}}
 @extends('organisation.layout')
 
 @section('titre', 'Vos ventes d’affilié')
@@ -7,18 +6,25 @@
     <meta name="robots" content="noindex, nofollow">
 @endpush
 
+@section('tete')
+    <section class="nuit bandeau">
+        <div class="cadre">
+            <h1>Bonjour {{ $affilie->nom }}</h1>
+            <p>Vous gagnez {{ \App\Support\Ventes\Affiliation::taux($affilie) }} de chaque vente faite avec votre lien. {{ $organisation->nom }} vous verse vos gains.</p>
+        </div>
+    </section>
+@endsection
+
 @section('contenu')
-    <h1>Bonjour {{ $affilie->nom }}</h1>
-    <p>Vous gagnez {{ \App\Support\Ventes\Affiliation::taux($affilie) }} de chaque vente faite avec votre lien. {{ $organisation->nom }} vous verse vos gains.</p>
-    <dl>
-        <dt>Ventes</dt><dd><strong>{{ $ventes }}</strong></dd>
-        <dt>À recevoir</dt><dd><strong>{{ \App\Models\Paiement::francs($du) }}</strong></dd>
-        <dt>Déjà reçu</dt><dd><strong>{{ \App\Models\Paiement::francs($verse) }}</strong></dd>
+    <dl class="chiffres">
+        <div><dt>Ventes</dt><dd><strong>{{ $ventes }}</strong></dd></div>
+        <div><dt>À recevoir</dt><dd><strong>{{ \App\Models\Paiement::francs($du) }}</strong></dd></div>
+        <div><dt>Déjà reçu</dt><dd><strong>{{ \App\Models\Paiement::francs($verse) }}</strong></dd></div>
     </dl>
 
     @if ($affilie->est_actif)
         <h2>Vos liens à partager</h2>
-        <ul>
+        <ul class="liste">
             <li>Tout le site : <br>{{ $affilie->lienDePartage() }}</li>
             @foreach ($offres as $offre)
                 <li>{{ $offre->libelle }} · {{ $offre->tournoi->nom }} ({{ $offre->prixAffiche() }}) : <br>{{ $affilie->lienDePartage($offre) }}</li>

@@ -3,6 +3,7 @@
 namespace App\Filament\Plateforme\Resources\Carrieres;
 
 use App\Filament\Plateforme\Resources\Carrieres\Pages\ManageSportifs;
+use App\Filament\Support\Rubrique;
 use App\Models\Sportif;
 use App\Support\Carrieres\Carrieres;
 use BackedEnum;
@@ -16,6 +17,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use UnitEnum;
 
 /**
  * Carrières des sportifs (reprise de Mondialito Sports) : fusion d'un doublon, détachement d'une fiche.
@@ -25,6 +27,8 @@ class SportifResource extends Resource
     protected static ?string $model = Sportif::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUserCircle;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::Organisateurs;
 
     protected static ?string $modelLabel = 'carrière';
 
