@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\Fonction;
 use App\Enums\StatutEquipe;
 use App\Enums\StatutRencontre;
+use App\Models\Annonce;
 use App\Models\Club;
 use App\Models\Entraineur;
 use App\Models\Equipe;
@@ -43,6 +44,8 @@ class StatistiquesPubliquesController extends Controller
         $joue = $rencontre->statut->aCommence() && $rencontre->score() !== null;
 
         return view('organisation.match', [
+            'tournoiDeLaPage' => $tournoi,
+            'annonces' => Annonce::pour($organisationCourante->get(), 'tournoi', $tournoi),
             'organisation' => $organisationCourante->get(),
             'tournoi' => $tournoi,
             'match' => $rencontre,
@@ -58,6 +61,8 @@ class StatistiquesPubliquesController extends Controller
         abort_unless($tournoi->statut->estPublic() && $organisationCourante->get()->aLaFonction(Fonction::Classements), 404);
 
         return view('organisation.statistiques-tournoi', [
+            'tournoiDeLaPage' => $tournoi,
+            'annonces' => Annonce::pour($organisationCourante->get(), 'tournoi', $tournoi),
             'organisation' => $organisationCourante->get(),
             'tournoi' => $tournoi,
             ...StatistiquesTournoi::de($tournoi),

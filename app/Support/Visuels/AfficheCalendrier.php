@@ -60,7 +60,8 @@ final class AfficheCalendrier
     public static function pages(Tournoi $tournoi, ?Poule $poule = null): array
     {
         $groupes = self::matchs($tournoi, $poule);
-        $organisation = $tournoi->organisation;
+        $organisation = Marque::pour($tournoi->organisation, $tournoi);
+        $tournoi = (clone $tournoi)->setRelation('organisation', $organisation);
         $empreinte = substr(md5(implode('|', [self::VERSION, $tournoi->nom, $tournoi->updated_at, Filigrane::pour($organisation), $organisation?->couleur, $organisation?->logo, $organisation?->nom,
             $groupes->flatten()->map(fn (Rencontre $r): string => $r->id.':'.$r->updated_at.':'.$r->equipeDomicile?->nom.':'.$r->equipeExterieur?->nom.':'.$r->equipeDomicile?->logo.':'.$r->equipeExterieur?->logo)->implode(',')])), 0, 12);
         $dossier = Storage::disk('local')->path('visuels');

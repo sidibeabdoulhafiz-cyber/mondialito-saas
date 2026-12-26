@@ -1,4 +1,3 @@
-{{-- Gabarit provisoire : le design arrivera avec la charte graphique. --}}
 @extends('organisation.layout')
 
 @section('titre', $sujet ? 'Actualités : '.$sujet : 'Actualités')
@@ -16,24 +15,28 @@
     </form>
 
     @if ($categories->isNotEmpty())
-        <p>
-            <a href="/actualites">Toutes</a>
+        <nav class="onglets" aria-label="Rubriques">
+            <a href="/actualites" @if (! $categorie) aria-current="page" @endif>Toutes</a>
             @foreach ($categories as $nom)
-                · <a href="/actualites?categorie={{ urlencode($nom) }}">{{ $nom }}</a>
+                <a href="/actualites?categorie={{ urlencode($nom) }}" @if ($nom === $categorie) aria-current="page" @endif>{{ $nom }}</a>
             @endforeach
-        </p>
+        </nav>
     @endif
 
-    @forelse ($actualites as $actualite)
-        <article>
-            @if ($actualite->urlImage())<img class="vignette" src="{{ $actualite->urlImage() }}" alt="" width="352" height="198" loading="lazy" decoding="async">@endif
-            <h2><a href="/actualites/{{ $actualite->slug }}">{{ $actualite->titre }}</a></h2>
-            <p>{{ $actualite->published_at?->translatedFormat('j F Y') }}@if ($actualite->categorie) · {{ $actualite->categorie }}@endif</p>
-            <p>{{ $actualite->extrait() }}</p>
-        </article>
-    @empty
+    @if ($actualites->isEmpty())
         <p>{{ $recherche === '' ? 'Aucune actualité pour le moment.' : 'Aucun article pour « '.$recherche.' ».' }}</p>
-    @endforelse
+    @else
+        <div class="grille">
+            @foreach ($actualites as $actualite)
+            <article>
+                @if ($actualite->urlImage())<img class="vignette" src="{{ $actualite->urlImage() }}" alt="" width="352" height="198" loading="lazy" decoding="async">@endif
+                <h2><a href="/actualites/{{ $actualite->slug }}">{{ $actualite->titre }}</a></h2>
+                <p>{{ $actualite->published_at?->translatedFormat('j F Y') }}@if ($actualite->categorie) · {{ $actualite->categorie }}@endif</p>
+                <p>{{ $actualite->extrait() }}</p>
+            </article>
+            @endforeach
+        </div>
+    @endif
 
     {{ $actualites->links() }}
     @include('organisation.partials.annonces')

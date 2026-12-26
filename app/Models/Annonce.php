@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use App\Enums\Fonction;
 use App\Models\Concerns\ADesImages;
 use App\Models\Concerns\AIdentifiantPublic;
 use App\Models\Concerns\AppartientAOrganisation;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -40,6 +42,19 @@ class Annonce extends Model
     public function tournoi(): BelongsTo
     {
         return $this->belongsTo(Tournoi::class);
+    }
+
+    /**
+     * Annonces d'une page : les générales et celles du tournoi de la page, jamais celles d'un autre tournoi. Sur une page
+     * sans tournoi (accueil, actualités), une annonce de tournoi porte le nom de son tournoi.
+     *
+     * @return Collection<int, self>
+     */
+    public static function pour(Organisation $organisation, string $emplacement, ?Tournoi $tournoi = null): Collection
+    {
+        return $organisation->aLaFonction(Fonction::GrandsOrganisateurs)
+            ? self::query()->visibles($emplacement, $tournoi)->with('tournoi')->limit(3)->get()
+            : new Collection;
     }
 
     /**

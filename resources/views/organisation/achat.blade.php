@@ -1,4 +1,3 @@
-{{-- Gabarit provisoire : le design arrivera avec la charte graphique. --}}
 @extends('organisation.layout')
 
 @section('titre', 'Votre achat')
@@ -42,7 +41,7 @@
             @else
                 <p>{{ $suivi['attente'] }}</p>
                 @if ($wave)
-                    <p>1. <a href="{{ $wave }}" target="_blank" rel="noopener noreferrer"><strong>Payer avec Wave</strong></a></p>
+                    <p>1. <a class="bouton" href="{{ $wave }}" target="_blank" rel="noopener noreferrer">Payer avec Wave</a></p>
                     <form method="post" action="/achats/{{ $achat->cle }}/recu" enctype="multipart/form-data">
                         @csrf
                         <p>2. Envoyez votre reçu.</p>
@@ -58,7 +57,7 @@
                         <p><button type="submit" name="reussi" value="1">Simuler un paiement réussi</button> <button type="submit" name="reussi" value="0">Simuler un échec</button></p>
                     </form>
                 @elseif ($ouvert)
-                    <p><a href="/achats/{{ $achat->cle }}/payer" rel="nofollow"><strong>{{ $paiement->session_id ? 'Rouvrir la page de paiement' : 'Payer maintenant' }}</strong></a></p>
+                    <p><a href="/achats/{{ $achat->cle }}/payer" class="bouton" rel="nofollow">{{ $paiement->session_id ? 'Rouvrir la page de paiement' : 'Payer maintenant' }}</a></p>
                     @if ($paiement->session_id)<p>Si vous avez déjà payé, la confirmation arrive ici toute seule.</p>@endif
                 @else
                     <p>Le paiement en ligne est fermé pour le moment. Contactez l’organisation avec votre référence.</p>
@@ -66,7 +65,7 @@
             @endif
             <form method="post" action="/achats/{{ $achat->cle }}/annuler">
                 @csrf
-                <p><button type="submit">Annuler l’achat</button></p>
+                <p><button class="clair" type="submit">Annuler l’achat</button></p>
             </form>
         @else
             <p><strong>Cet achat est annulé.</strong></p>
@@ -74,8 +73,8 @@
 
         @if ($billets->isNotEmpty())
             <h2>Vos billets</h2>
-            <ul>@foreach ($billets as $billet)<li>{{ $billet->titulaire }} · {{ $billet->numero }}</li>@endforeach</ul>
-            <p><a href="/achats/{{ $achat->cle }}/billets"><strong>Voir ou imprimer les QR codes</strong></a></p>
+            <ul class="liste">@foreach ($billets as $billet)<li>{{ $billet->titulaire }} · {{ $billet->numero }}</li>@endforeach</ul>
+            <p><a href="/achats/{{ $achat->cle }}/billets" class="bouton">Voir ou imprimer les QR codes</a></p>
         @endif
 
         <p><small>Gardez l’adresse de cette page : elle ouvre votre achat sans mot de passe. Ne la partagez pas.</small></p>

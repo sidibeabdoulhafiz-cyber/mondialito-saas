@@ -21,14 +21,14 @@
     @endif
 
     <h2>Tournois du circuit</h2>
-    <ul>
+    <ul class="liste">
         @foreach ($tournois as $tournoi)
             <li><a href="/tournois/{{ $tournoi->slug }}">{{ $tournoi->nom }}</a> · {{ $tournoi->statut->getLabel() }}</li>
         @endforeach
     </ul>
 
     <h2>Barème</h2>
-    <ul>
+    <ul class="liste">
         @foreach (\App\Models\Circuit::PLACES as $place => $libelle)
             <li>{{ $libelle }} : {{ $circuit->bareme[$place] ?? 0 }} pt(s)</li>
         @endforeach

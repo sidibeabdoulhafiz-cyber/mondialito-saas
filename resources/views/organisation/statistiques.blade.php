@@ -1,4 +1,3 @@
-{{-- Gabarit provisoire : le design arrivera avec la charte graphique. --}}
 @extends('organisation.layout')
 
 @section('titre', 'Statistiques et carrières')
@@ -6,9 +5,9 @@
 
 @section('contenu')
     <h1>Statistiques et carrières</h1>
-    <nav aria-label="Que chercher ?">
+    <nav class="onglets" aria-label="Que chercher ?">
         @foreach ($onglets as $cle => $choix)
-            @if (! $loop->first) · @endif<a href="/statistiques?{{ http_build_query(array_filter(['voir' => $cle, 'q' => $recherche])) }}" @if ($cle === $onglet) aria-current="page" @endif>{{ $choix['libelle'] }}</a>
+            <a href="/statistiques?{{ http_build_query(array_filter(['voir' => $cle, 'q' => $recherche])) }}" @if ($cle === $onglet) aria-current="page" @endif>{{ $choix['libelle'] }}</a>
         @endforeach
     </nav>
     <form method="get" action="/statistiques" role="search">
@@ -21,7 +20,7 @@
     @if ($resultats->isEmpty())
         <p>{{ $recherche === '' ? 'Personne pour le moment.' : 'Aucun résultat pour « '.$recherche.' ».' }}</p>
     @else
-        <ul>
+        <ul class="liste">
             @foreach ($resultats as $fiche)
                 <li><a href="{{ $fiche['lien'] }}">{{ $fiche['nom'] }}</a></li>
             @endforeach

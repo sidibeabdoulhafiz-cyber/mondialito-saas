@@ -1,4 +1,3 @@
-{{-- Gabarit provisoire : le design arrivera avec la charte graphique. --}}
 @extends('organisation.layout')
 
 @section('titre', $vote->titre)
@@ -34,12 +33,12 @@
                 </form>
                 <p><a href="{{ $lienVoter }}">J’ai un compte : voter avec</a></p>
             @else
-                <p><a href="{{ $lienVoter }}"><strong>Voter</strong></a> ({{ $vote->estGratuit() ? 'une voix par compte' : $vote->regleAffichee() }}, compte créé en une minute)</p>
+                <p><a class="bouton" href="{{ $lienVoter }}">Voter</a> ({{ $vote->estGratuit() ? 'une voix par compte' : $vote->regleAffichee() }}, compte créé en une minute)</p>
             @endif
         @endif
 
         <h2>{{ $resultats !== null ? 'Résultats' : 'Candidats' }}</h2>
-        <ol>
+        <ol class="liste">
             @if ($resultats !== null)
                 @foreach ($resultats as $ligne)
                     <li>@include('organisation.partials.portrait', ['candidat' => $ligne['candidat']]){{ $ligne['candidat']->nom }}@if ($ligne['candidat']->precision) ({{ $ligne['candidat']->precision }})@endif : {{ $ligne['voix'] }} voix, {{ $ligne['part'] }} %</li>

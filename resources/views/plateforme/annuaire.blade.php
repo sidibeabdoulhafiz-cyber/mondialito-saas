@@ -1,4 +1,3 @@
-{{-- Gabarit provisoire : le design arrivera avec la charte graphique. --}}
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
@@ -11,12 +10,20 @@
 </head>
 <body>
     <a class="evitement" href="#contenu">Aller au contenu</a>
-    <header>
-        <strong>{{ \App\Support\Marque::nom() }}</strong>
-        <nav aria-label="Menu"><a href="/espace">Espace équipe</a> · <a href="/organisateur">Espace organisateur</a></nav>
+    <header class="haut">
+        <div class="cadre">
+            <a class="logo" href="/">@if ($logo = \App\Support\Marque::logo(sombre: true))<img src="{{ $logo }}" alt="{{ \App\Support\Marque::nom() }}" height="44">@else{{ \App\Support\Marque::nom() }}@endif</a>
+            <a class="bouton accent actif" href="/organisateur">Organisateur</a>
+            <a class="compte" href="/espace" aria-label="Espace équipe">@include('organisation.partials.icone', ['nom' => 'Compte'])</a>
+        </div>
     </header>
     <main id="contenu" tabindex="-1">
-        <h1>Trouver un tournoi</h1>
+        <section class="nuit"><div class="cadre">
+            <h1>Trouver un tournoi</h1>
+            <p class="repere">Inscriptions, scores et résultats de tous les tournois.</p>
+            <div class="boutons"><a class="bouton accent" href="/organisateur/register">Créer mon tournoi</a> <a class="bouton clair" href="/espace">Espace équipe</a></div>
+        </div></section>
+        <div class="page">
         <form method="get" action="/" role="search">
             <label>Tournoi, ville ou organisateur <input type="search" name="q" value="{{ $recherche }}" maxlength="80"></label>
             <label>État
@@ -29,22 +36,24 @@
             </label>
             <button type="submit">Chercher</button>
         </form>
-        @forelse ($tournois as $tournoi)
-            <article>
-                <h2><a href="{{ route('organisation.tournoi', ['organisation' => $tournoi->organisation->slug, 'tournoi' => $tournoi->slug]) }}">{{ $tournoi->nom }}</a></h2>
-                <p>
-                    {{ $tournoi->statut->getLabel() }}@if ($tournoi->date_debut) · à partir du {{ $tournoi->date_debut->translatedFormat('j F Y') }}@endif{{ $tournoi->lieu ? ' · '.$tournoi->lieu : '' }}<br>
-                    <a href="{{ route('organisation.accueil', ['organisation' => $tournoi->organisation->slug]) }}">{{ $tournoi->organisation->nom }}</a>{{ $tournoi->organisation->estVerifiee() ? ' · Organisateur vérifié' : '' }}
-                </p>
-            </article>
-        @empty
+        @if ($tournois->isEmpty())
             <p>Aucun tournoi trouvé.</p>
-        @endforelse
+        @else
+            <div class="grille">
+                @foreach ($tournois as $tournoi)
+                    @include('organisation.partials.carte-tournoi', [
+                        'lien' => route('organisation.tournoi', ['organisation' => $tournoi->organisation->slug, 'tournoi' => $tournoi->slug]),
+                        'suite' => new \Illuminate\Support\HtmlString('<p><a href="'.e(route('organisation.accueil', ['organisation' => $tournoi->organisation->slug])).'">'.e($tournoi->organisation->nom).'</a>'.($tournoi->organisation->estVerifiee() ? ' · Organisateur vérifié' : '').'</p>'),
+                    ])
+                @endforeach
+            </div>
+        @endif
         <nav aria-label="Pages">
             @if ($tournois->previousPageUrl())<a href="{{ $tournois->previousPageUrl() }}">Page précédente</a>@endif
             @if ($tournois->nextPageUrl())<a href="{{ $tournois->nextPageUrl() }}">Page suivante</a>@endif
         </nav>
         <p>Vous organisez un tournoi ? <a href="/organisateur/register">Créez votre espace</a>.</p>
+        </div>
     </main>
 </body>
 </html>

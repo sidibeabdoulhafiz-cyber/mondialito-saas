@@ -15,6 +15,7 @@ use App\Models\Actualite;
 use App\Models\Annonce;
 use App\Models\Circuit;
 use App\Models\Club;
+use App\Models\Diapo;
 use App\Models\Distinction;
 use App\Models\Entraineur;
 use App\Models\Licence;
@@ -69,15 +70,18 @@ class EspacePublicController extends Controller
             ->orderByDesc('date_debut')
             ->get();
 
+        $actualites = $organisationCourante->get()->aLaFonction(Fonction::PagePublique)
+            ? Actualite::query()->publiees()->orderByDesc('a_la_une')->latest('published_at')->limit(3)->get() : new Collection;
+
         return view('organisation.accueil', [
-            'annonces' => $this->annonces($organisationCourante, 'accueil', null),
+            'diapos' => Diapo::pourAccueil($actualites->where('a_la_une', true)),
+            'annonces' => Annonce::pour($organisationCourante->get(), 'accueil'),
             'organisation' => $organisationCourante->get(),
             'tournois' => $tournois,
             'aDesBillets' => $organisationCourante->get()->aLaFonction(Fonction::Billetterie) && OffreBillet::query()->enVente()->exists(),
             'aDesVotes' => $organisationCourante->get()->aLaFonction(Fonction::VotesGratuits) && Vote::query()->publies()->exists(),
             'circuits' => $organisationCourante->get()->aLaFonction(Fonction::GrandsOrganisateurs) ? Circuit::query()->publies()->orderBy('nom')->get() : collect(),
-            'actualites' => $organisationCourante->get()->aLaFonction(Fonction::PagePublique)
-                ? Actualite::query()->publiees()->orderByDesc('a_la_une')->latest('published_at')->limit(3)->get() : collect(),
+            'actualites' => $actualites,
         ]);
     }
 
@@ -137,7 +141,7 @@ class EspacePublicController extends Controller
         return view('organisation.actualites', [
             'sujet' => $duSujet?->first()->sujets()[$sujet],
             'recherche' => $recherche,
-            'annonces' => $this->annonces($organisationCourante, 'actualites', null),
+            'annonces' => Annonce::pour($organisationCourante->get(), 'actualites'),
             'organisation' => $organisationCourante->get(),
             'categorie' => $categorie,
             'categories' => Actualite::query()->publiees()->whereNotNull('categorie')->distinct()->orderBy('categorie')->pluck('categorie'),
@@ -154,8 +158,9 @@ class EspacePublicController extends Controller
             && $actualite->est_publie && (! $actualite->published_at || $actualite->published_at->isPast()), 404);
 
         return view('organisation.actualite', [
-            'annonces' => $this->annonces($organisationCourante, 'actualites', null),
+            'annonces' => Annonce::pour($organisationCourante->get(), 'actualites', $actualite->tournoi),
             'organisation' => $organisationCourante->get(),
+            'tournoiDeLaPage' => $actualite->tournoi,
             'actualite' => $actualite->load('tournoi'),
             'autres' => Actualite::query()->publiees()->whereKeyNot($actualite->id)->latest('published_at')->limit(3)->get(),
         ]);
@@ -166,7 +171,9 @@ class EspacePublicController extends Controller
         abort_unless($tournoi->statut->estPublic(), 404);
 
         return view('organisation.tournoi', [
-            'annonces' => $this->annonces($organisationCourante, 'tournoi', $tournoi),
+            'tournoiDeLaPage' => $tournoi,
+            'diapos' => Diapo::pourTournoi($tournoi),
+            'annonces' => Annonce::pour($organisationCourante->get(), 'tournoi', $tournoi),
             'statistiques' => $organisationCourante->get()->aLaFonction(Fonction::Classements),
             'partage' => $organisationCourante->get()->aLaFonction(Fonction::PartageWhatsapp),
             'organisation' => $organisationCourante->get(),
@@ -223,6 +230,7 @@ class EspacePublicController extends Controller
         $matchs = $tournoi->rencontres()->publies()->with(['equipeDomicile', 'equipeExterieur', 'poule', 'tournoi'])->get();
 
         return view('organisation.tv', [
+            'tournoiDeLaPage' => $tournoi,
             'organisation' => $organisation,
             'tournoi' => $tournoi,
             'enDirect' => $tournoi->statut === StatutTournoi::EnCours,
@@ -235,7 +243,7 @@ class EspacePublicController extends Controller
             'classements' => $tournoi->rencontres()->dePoule()->exists()
                 ? $tournoi->poules()->get()->each->setRelation('tournoi', $tournoi)->mapWithKeys(fn (Poule $poule): array => [$poule->nom => Classement::dePoule($poule)]) : collect(),
             'buteurs' => FeuilleDeMatch::meilleursButeurs($tournoi, 5),
-            'annonces' => $this->annonces($organisationCourante, 'tournoi', $tournoi),
+            'annonces' => Annonce::pour($organisationCourante->get(), 'tournoi', $tournoi),
         ]);
     }
 
@@ -275,6 +283,7 @@ class EspacePublicController extends Controller
         abort_unless($vote->est_publie && $organisation->aLaFonction(Fonction::VotesGratuits), 404);
 
         return view('organisation.vote', [
+            'tournoiDeLaPage' => $vote->tournoi,
             'organisation' => $organisation,
             'vote' => $vote->load('tournoi'),
             'resultats' => $vote->resultats_publics ? Votes::resultats($vote) : null,
@@ -294,6 +303,7 @@ class EspacePublicController extends Controller
         abort_unless($offre->est_active && $offre->tournoi->statut->estPublic() && $organisation->aLaFonction(Fonction::Billetterie), 404);
 
         return view('organisation.billets', [
+            'tournoiDeLaPage' => $offre->tournoi,
             'organisation' => $organisation,
             'offre' => $offre,
             'restantes' => $offre->placesRestantes(),
@@ -502,16 +512,6 @@ class EspacePublicController extends Controller
     }
 
     /**
-     * @return Collection<int, Annonce>
-     */
-    private function annonces(OrganisationCourante $organisationCourante, string $emplacement, ?Tournoi $tournoi = null): Collection
-    {
-        return $organisationCourante->get()->aLaFonction(Fonction::GrandsOrganisateurs)
-            ? Annonce::query()->visibles($emplacement, $tournoi)->limit(3)->get()
-            : new Collection;
-    }
-
-    /**
      * Pages légales de l'organisation (reprises de Mondialito Sports) : son texte, sinon le texte par défaut.
      */
     public function pageLegale(OrganisationCourante $organisationCourante, string $page): View
@@ -540,6 +540,7 @@ class EspacePublicController extends Controller
         $qr = QrPng::donnees(url()->current(), 280);
 
         return view('organisation.licence', [
+            'tournoiDeLaPage' => $licence->tournoi,
             'organisation' => $organisationCourante->get(),
             'licence' => $licence,
             'joueur' => $licence->joueur,
@@ -558,6 +559,7 @@ class EspacePublicController extends Controller
         $format = $tournoi->format ?? FormatTournoi::PoulesEtPhaseFinale;
 
         return view('organisation.comment-se-joue', [
+            'tournoiDeLaPage' => $tournoi,
             'organisation' => $organisationCourante->get(),
             'tournoi' => $tournoi,
             'format' => $format,

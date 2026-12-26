@@ -14,6 +14,7 @@ use App\Models\Concerns\ADesImages;
 use App\Models\Concerns\AppartientAOrganisation;
 use App\Support\Equipes\ListeAttente;
 use App\Support\Facturation\Avantages;
+use App\Support\Marque;
 use App\Support\Paiements\Paiements;
 use App\Support\Push\AlertesPush;
 use App\Support\Tournois\Etapes;
@@ -30,10 +31,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 #[Fillable([
-    'nom', 'slug', 'logo', 'photo_couverture', 'description', 'lieu', 'parrain', 'date_debut', 'date_fin', 'motif_report', 'numero_edition',
+    'nom', 'slug', 'logo', 'couleur', 'photo_couverture', 'theme_tournoi_id', 'description', 'lieu', 'parrain', 'date_debut', 'date_fin', 'motif_report', 'numero_edition',
     'format', 'max_equipes', 'equipes_par_poule', 'qualifies_par_poule', 'choix_repechage',
     'systeme_croisement', 'tableau_final', 'etapes', 'petite_finale', 'regles_elimination',
     'regle_impair', 'regle_nul', 'criteres', 'bareme_fair_play', 'jaunes_avant_suspension', 'regles_phases',
@@ -126,12 +128,25 @@ class Tournoi extends Model
         ];
     }
 
+    /**
+     * La couleur du tournoi est tirée de son logo, sauf si l'organisateur en choisit une.
+     */
+    private function suivreLaCouleurDuLogo(): void
+    {
+        $couleurChoisie = $this->isDirty('couleur') && filled($this->couleur);
+
+        if (! $couleurChoisie && $this->isDirty(['logo', 'couleur'])) {
+            $this->couleur = $this->logo ? Marque::couleurDominante(Storage::disk('public')->path($this->logo)) : null;
+        }
+    }
+
     protected static function booted(): void
     {
         static::saving(function (Tournoi $tournoi): void {
             $tournoi->empecherLaModificationDuFormatFige();
             $tournoi->attribuerUnSlugUnique();
             $tournoi->garderLesDatesDOrigine();
+            $tournoi->suivreLaCouleurDuLogo();
         });
 
         static::saved(function (Tournoi $tournoi): void {
@@ -162,9 +177,15 @@ class Tournoi extends Model
     }
 
     /**
-     * Tournoi actif de l'organisation : parmi ceux en cours ou ouverts, le mis en avant d'abord, puis en cours avant
-     * ouvert, puis la date de début la plus récente.
+     * Thème graphique de l'édition (cadres, symbole entre les équipes, décors).
+     *
+     * @return BelongsTo<ThemeTournoi, $this>
      */
+    public function theme(): BelongsTo
+    {
+        return $this->belongsTo(ThemeTournoi::class, 'theme_tournoi_id');
+    }
+
     /**
      * @return HasMany<Equipe, $this>
      */
@@ -305,6 +326,10 @@ class Tournoi extends Model
         return $equipe;
     }
 
+    /**
+     * Tournoi actif de l'organisation : parmi ceux en cours ou ouverts, le mis en avant d'abord, puis en cours avant
+     * ouvert, puis la date de début la plus récente.
+     */
     public static function actif(): ?self
     {
         return static::query()

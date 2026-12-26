@@ -12,6 +12,7 @@ use App\Models\Tournoi;
 use App\Models\User;
 use App\Support\Filigrane;
 use App\Support\Gd;
+use App\Support\Marque;
 use App\Support\Organisations\Staff;
 use App\Support\PdfImages;
 use Illuminate\Http\UploadedFile;
@@ -90,7 +91,7 @@ final class Studio
         }
 
         $tournoi = $rencontre ? $rencontre->tournoi : Tournoi::query()->findOrFail($donnees['tournoi_id'] ?? 0);
-        $partenaires = Partenaire::query()->whereIn('id', $donnees['partenaires'] ?? [])->orderBy('ordre')->orderBy('id')->pluck('id')->all();
+        $partenaires = Partenaire::query()->whereIn('id', $donnees['partenaires'] ?? [])->pourTournoi($tournoi->id)->reorder()->orderBy('ordre')->orderBy('id')->pluck('id')->all();
         $max = self::maxPartenaires($organisation);
 
         if (count($partenaires) > $max) {
@@ -131,6 +132,8 @@ final class Studio
         }
 
         $affiche->loadMissing(['organisation', 'tournoi', 'rencontre.equipeDomicile', 'rencontre.equipeExterieur', 'rencontre.poule', 'modele']);
+        // Le logo et la couleur du tournoi passent avant ceux de l'organisation.
+        $affiche = (clone $affiche)->setRelation('organisation', Marque::pour($affiche->organisation, $affiche->tournoi));
         $partenaires = Partenaire::query()->whereIn('id', $affiche->partenaires ?? [])->orderBy('ordre')->orderBy('id')->get();
         $rencontre = $affiche->rencontre;
         $empreinte = substr(md5((string) json_encode([Dessin::VERSION, $affiche->updated_at, $affiche->modele?->updated_at, Filigrane::pour($affiche->organisation), $affiche->organisation->only(['nom', 'logo', 'couleur', 'slug']),

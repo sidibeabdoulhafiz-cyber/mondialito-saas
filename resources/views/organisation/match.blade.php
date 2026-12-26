@@ -1,4 +1,3 @@
-{{-- Gabarit provisoire : le design arrivera avec la charte graphique. --}}
 @extends('organisation.layout')
 
 @php($titre = $match->affiche().($joue ? ' ('.$match->score().')' : ''))
@@ -23,36 +22,39 @@
     @endpush
 @endif
 
+@section('tete')
+    <section class="nuit">
+        <div class="cadre match">
+            <p><a href="/tournois/{{ $tournoi->slug }}">{{ $tournoi->nom }}</a></p>
+            <h1 class="masque" @if ($enDirect) data-direct-tournoi="{{ $tournoi->id }}" data-direct-match="{{ $match->ulid }}" @endif>{{ $match->affiche() }}</h1>
+            <div class="duel">
+                @foreach ([$match->equipeDomicile, null, $match->equipeExterieur] as $equipe)
+                    @if ($equipe)
+                        <span class="equipe">
+                            @include('organisation.partials.logo-equipe', ['taille' => 'grand'])
+                            @if ($equipe->club)<a href="/clubs/{{ $equipe->club->slug }}">{{ $equipe->nom }}</a>@else<span>{{ $equipe->nom }}</span>@endif
+                        </span>
+                    @else
+                        <strong class="score" data-score="{{ $match->ulid }}">@if ($joue){{ $match->score() }}@elseif ($symbole = $tournoi->theme?->urlImage('symbole_vs'))<img src="{{ $symbole }}" alt="contre">@else<small>contre</small>@endif</strong>
+                    @endif
+                @endforeach
+            </div>
+            <p class="sous-duel"><span @class(['etiquette', 'direct' => $enDirect]) data-etat="{{ $match->ulid }}" data-en-direct="{{ $enDirect ? 1 : 0 }}">{{ $match->texteForfait() ?? $match->statut->getLabel() }}</span></p>
+            <p class="repere sous-duel">{{ $match->libellePhase() }} · {{ $match->date_heure ? ucfirst($match->date_heure->translatedFormat('l j F Y à H\hi')) : 'Date à confirmer' }}@if ($match->terrain){{ ' · '.$match->terrain }}@endif</p>
+        </div>
+    </section>
+@endsection
+
 @section('contenu')
     <article>
-        <p><a href="/tournois/{{ $tournoi->slug }}">{{ $tournoi->nom }}</a></p>
-        <h1 @if ($enDirect) data-direct-tournoi="{{ $tournoi->id }}" data-direct-match="{{ $match->ulid }}" @endif>{{ $match->affiche() }}</h1>
-        <div class="tableau-score match">
-            @foreach ([$match->equipeDomicile, null, $match->equipeExterieur] as $equipe)
-                @if ($equipe)
-                    <p>
-                        @if ($logo = $equipe->urlImage('logo'))<img class="logo-match" src="{{ $logo }}" alt="" width="72" height="72" decoding="async"><br>@endif
-                        @if ($equipe->club)<a href="/clubs/{{ $equipe->club->slug }}">{{ $equipe->nom }}</a>@else<span>{{ $equipe->nom }}</span>@endif
-                    </p>
-                @else
-                    <p>
-                        <strong class="score" data-score="{{ $match->ulid }}">{{ $joue ? $match->score() : 'contre' }}</strong><br>
-                        <span data-etat="{{ $match->ulid }}" data-en-direct="{{ $enDirect ? 1 : 0 }}">{{ $match->texteForfait() ?? $match->statut->getLabel() }}</span>
-                    </p>
-                @endif
-            @endforeach
-        </div>
-        <p>
-            {{ $match->libellePhase() }} ·
-            {{ $match->date_heure ? ucfirst($match->date_heure->translatedFormat('l j F Y à H\hi')) : 'Date à confirmer' }}@if ($match->terrain){{ ' · '.$match->terrain }}@endif
-        </p>
-
         @if ($joue)
             <h2>Faits du match</h2>
+            <div class="poules">
             @foreach ([$match->equipeDomicile, $match->equipeExterieur] as $equipe)
+                <div>
                 @php($cartons = $match->cartons->where('equipe_id', $equipe->id)->sortBy(fn ($carton) => $carton->minute ?? 999))
                 <h3>{{ $equipe->nom }}</h3>
-                <ul>
+                <ul class="liste">
                     @foreach ($buteurs[$equipe->id] ?? [] as $ligne)
                         <li>But : {{ $ligne }}</li>
                     @endforeach
@@ -63,17 +65,20 @@
                         <li>Ni but ni carton</li>
                     @endif
                 </ul>
+                </div>
             @endforeach
+            </div>
         @endif
 
-        <ul>
-            <li><a href="https://wa.me/?text={{ rawurlencode(\App\Support\Filigrane::message($titre.' : '.url()->current(), $organisation)) }}" target="_blank" rel="noopener">Partager sur WhatsApp</a></li>
+        <ul class="boutons">
+            <li><a class="bouton" href="https://wa.me/?text={{ rawurlencode(\App\Support\Filigrane::message($titre.' : '.url()->current(), $organisation)) }}" target="_blank" rel="noopener">Partager sur WhatsApp</a></li>
             @if ($partage)
-                <li><a href="/visuels/match/{{ $match->ulid }}/affiche.jpg?telecharger=1">Télécharger l’affiche</a></li>
+                <li><a class="bouton clair" href="/visuels/match/{{ $match->ulid }}/affiche.jpg?telecharger=1">Télécharger l’affiche</a></li>
                 @if ($match->statut === \App\Enums\StatutRencontre::Termine)
-                    <li><a href="/visuels/match/{{ $match->ulid }}/resume.pdf">Résumé à imprimer (PDF)</a></li>
+                    <li><a class="bouton clair" href="/visuels/match/{{ $match->ulid }}/resume.pdf">Résumé à imprimer (PDF)</a></li>
                 @endif
             @endif
         </ul>
     </article>
+    @include('organisation.partials.annonces')
 @endsection

@@ -1,4 +1,3 @@
-{{-- Gabarit provisoire : le design arrivera avec la charte graphique. --}}
 @extends('organisation.layout')
 
 @section('titre', 'Palmarès')
@@ -13,7 +12,7 @@
 
     @if ($titrees->isNotEmpty())
         <h2>Équipes les plus titrées</h2>
-        <ol>
+        <ol class="liste">
             @foreach ($titrees as $equipe)
                 <li>{{ $equipe['nom'] }} : {{ $equipe['titres'] }} titre{{ $equipe['titres'] > 1 ? 's' : '' }}</li>
             @endforeach
@@ -23,7 +22,7 @@
     @forelse ($editions as $edition)
         <section>
             <h2>{{ $edition['tournoi']->nom }}</h2>
-            <ul>
+            <ul class="liste">
                 @foreach ($edition['distinctions'] as $distinction)
                     <li><strong>{{ $distinction->intitule() }}</strong> : {{ $distinction->laureat() }}@if ($distinction->valeur){{ ' ('.$distinction->valeur.')' }}@endif</li>
                 @endforeach

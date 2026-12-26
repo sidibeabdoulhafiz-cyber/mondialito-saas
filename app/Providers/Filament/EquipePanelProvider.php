@@ -9,6 +9,7 @@ use App\Models\Organisation;
 use App\Support\Comptes\DoubleAuthentification;
 use App\Support\Marque;
 use Filament\Facades\Filament;
+use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -45,6 +46,7 @@ class EquipePanelProvider extends PanelProvider
                 DefinirOrganisationCouranteFilament::class,
                 AppliquerLaCharte::class,
             ], isPersistent: true)
+            ->font((string) config('marque.police.nom'), Marque::police(), LocalFontProvider::class)
             ->colors(['primary' => Marque::palette(Marque::couleurEquipe())])
             ->brandLogo(fn (): ?string => Marque::logoDe(Filament::getTenant()) ?? Marque::logo())
             ->darkModeBrandLogo(fn (): ?string => Marque::logo(sombre: true))

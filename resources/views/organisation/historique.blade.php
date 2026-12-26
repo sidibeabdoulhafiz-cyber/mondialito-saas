@@ -1,4 +1,3 @@
-{{-- Gabarit provisoire : le design arrivera avec la charte graphique. --}}
 @extends('organisation.layout')
 
 @section('titre', 'Historique')
@@ -7,6 +6,7 @@
     <h1>Historique</h1>
     <p>Les éditions passées : leurs champions, leurs chiffres et ce qu’il faut en retenir. <a href="/palmares">Voir le palmarès</a></p>
 
+    <div class="grille">
     @forelse ($tournois as $tournoi)
         @php
             $chiffresEdition = $chiffres[$tournoi->id];
@@ -31,4 +31,5 @@
     @empty
         <p>L’historique des tournois sera publié ici à la fin de chaque édition.</p>
     @endforelse
+    </div>
 @endsection

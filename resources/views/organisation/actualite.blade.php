@@ -1,4 +1,3 @@
-{{-- Gabarit provisoire : le design arrivera avec la charte graphique. --}}
 @extends('organisation.layout')
 
 @section('titre', $actualite->titre)
@@ -31,19 +30,19 @@
         {!! $actualite->contenuHtml() !!}
 
         @if ($sujets = $actualite->sujets())
-            <nav aria-label="Sujets">
+            <nav class="boutons" aria-label="Sujets">
                 @foreach ($sujets as $adresse => $mot)
-                    @if (! $loop->first) · @endif<a href="/actualites/sujet/{{ $adresse }}">{{ $mot }}</a>
+                    <a class="bouton clair" href="/actualites/sujet/{{ $adresse }}">{{ $mot }}</a>
                 @endforeach
             </nav>
         @endif
 
-        <p><a href="https://wa.me/?text={{ rawurlencode(\App\Support\Filigrane::message($actualite->titre.' : '.url()->current(), $organisation)) }}" target="_blank" rel="noopener">Partager sur WhatsApp</a>@if ($organisation->aLaFonction(\App\Enums\Fonction::PartageWhatsapp)) · <a href="/visuels/actualite/{{ $actualite->slug }}/affiche.jpg?telecharger=1">Télécharger l’affiche</a>@endif</p>
+        <p class="boutons"><a class="bouton" href="https://wa.me/?text={{ rawurlencode(\App\Support\Filigrane::message($actualite->titre.' : '.url()->current(), $organisation)) }}" target="_blank" rel="noopener">Partager sur WhatsApp</a>@if ($organisation->aLaFonction(\App\Enums\Fonction::PartageWhatsapp)) <a class="bouton clair" href="/visuels/actualite/{{ $actualite->slug }}/affiche.jpg?telecharger=1">Télécharger l’affiche</a>@endif</p>
     </article>
 
     @if ($autres->isNotEmpty())
         <h2>À lire aussi</h2>
-        <ul>
+        <ul class="liste">
             @foreach ($autres as $autre)
                 <li><a href="/actualites/{{ $autre->slug }}">{{ $autre->titre }}</a></li>
             @endforeach

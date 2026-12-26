@@ -1,4 +1,3 @@
-{{-- Gabarit provisoire : le design arrivera avec la charte graphique. --}}
 @extends('organisation.layout')
 
 @section('titre', 'Statistiques · '.$tournoi->nom)
@@ -14,7 +13,7 @@
     </dl>
 
     <h2>Meilleurs buteurs</h2>
-    <ol>
+    <ol class="liste">
         @forelse ($buteurs as $ligne)
             <li>@if ($ligne['joueur']->sportif)<a href="/joueurs/{{ $ligne['joueur']->sportif->slug }}">{{ $ligne['joueur']->nomComplet() }}</a>@else{{ $ligne['joueur']->nomComplet() }}@endif{{ ' ('.$ligne['joueur']->equipe->nom.')' }} : {{ $ligne['buts'] }}</li>
         @empty
@@ -27,7 +26,7 @@
 
     @foreach (['Meilleures attaques' => $attaques, 'Meilleures défenses' => $defenses] as $titre => $lignes)
         <h2>{{ $titre }}</h2>
-        <ol>
+        <ol class="liste">
             @forelse ($lignes as $ligne)
                 <li>@include('organisation.partials.logo-equipe', ['equipe' => $ligne['equipe']])@if ($ligne['equipe']->club)<a href="/clubs/{{ $ligne['equipe']->club->slug }}">{{ $ligne['equipe']->nom }}</a>@else{{ $ligne['equipe']->nom }}@endif : {{ $loop->parent->first ? $ligne['buts_marques'].' marqués' : $ligne['buts_encaisses'].' encaissés' }} en {{ $ligne['joues'] }} match{{ $ligne['joues'] > 1 ? 's' : '' }}</li>
             @empty
@@ -37,7 +36,7 @@
     @endforeach
 
     <h2>Discipline</h2>
-    <ul>
+    <ul class="liste">
         @forelse ($discipline as $ligne)
             <li>{{ $ligne['equipe']?->nom }} : {{ $ligne['jaunes'] }} jaune{{ $ligne['jaunes'] > 1 ? 's' : '' }}, {{ $ligne['rouges'] }} rouge{{ $ligne['rouges'] > 1 ? 's' : '' }}</li>
         @empty
@@ -47,10 +46,11 @@
 
     @if ($contre_son_camp->isNotEmpty())
         <h2>Buts contre son camp</h2>
-        <ul>
+        <ul class="liste">
             @foreach ($contre_son_camp as $but)
                 <li>{{ $but->joueur && ! $but->joueur->inconnu ? $but->joueur->nomComplet() : 'Joueur inconnu' }} ({{ $but->equipe?->nom }})@if ($but->minute !== null){{ ' '.$but->minute."'" }}@endif · <a href="/tournois/{{ $tournoi->slug }}/matchs/{{ $but->rencontre->ulid }}">{{ $but->rencontre->affiche() }}</a></li>
             @endforeach
         </ul>
     @endif
+    @include('organisation.partials.annonces')
 @endsection

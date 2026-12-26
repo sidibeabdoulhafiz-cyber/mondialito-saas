@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Http\Middleware\ExigerDoubleAuthentification;
 use App\Support\Comptes\DoubleAuthentification;
 use App\Support\Marque;
+use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -37,6 +38,7 @@ class PlateformePanelProvider extends PanelProvider
             ->multiFactorAuthentication(DoubleAuthentification::application(), isRequired: true)
             ->multiFactorAuthenticationRequiredMiddlewareName(ExigerDoubleAuthentification::class)
             ->brandName(Marque::nom())
+            ->font((string) config('marque.police.nom'), Marque::police(), LocalFontProvider::class)
             ->colors(['primary' => Marque::palette(Marque::couleur())])
             ->brandLogo(fn (): ?string => Marque::logo())
             ->darkModeBrandLogo(fn (): ?string => Marque::logo(sombre: true))

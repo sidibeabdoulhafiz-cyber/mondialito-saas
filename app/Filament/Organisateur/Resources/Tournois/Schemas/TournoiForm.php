@@ -6,6 +6,7 @@ use App\Enums\ChoixRepechage;
 use App\Enums\FormatTournoi;
 use App\Enums\SystemeCroisement;
 use App\Filament\Support\ChampImage;
+use App\Models\ThemeTournoi;
 use App\Models\Tournoi;
 use App\Support\Paiements\Paiements;
 use App\Support\Tournois\Criteres;
@@ -19,6 +20,7 @@ use BackedEnum;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
+use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Radio;
@@ -344,18 +346,25 @@ final class TournoiForm
 
     private static function miseEnAvant(): Section
     {
-        return Section::make('Image et mise en avant')->schema([
-            Grid::make(['default' => 1, 'sm' => 2])->schema([
-                ChampImage::carre('logo', 'tournois')->label('Logo du tournoi'),
-                ChampImage::paysage('photo_couverture', 'tournois')->label('Photo de couverture'),
-            ]),
-            Toggle::make('mis_en_avant')->label('Tournoi actif du site')
-                ->helperText('Prioritaire pour le bouton « Tournoi actif » quand plusieurs tournois sont en cours ou ouverts.'),
-            Toggle::make('est_epingle')->label('Compétition épinglée')->live()
-                ->helperText('Toujours affichée en tête de votre site, sauf en brouillon.'),
-            TextInput::make('ordre_epingle')->label('Ordre d’affichage')->integer()->minValue(0)->default(0)
-                ->visible(fn (Get $get): bool => (bool) $get('est_epingle')),
-        ]);
+        return Section::make('Couleurs, images et mise en avant')
+            ->description('Les pages, les affiches et les billets de ce tournoi prennent son logo et sa couleur, sans toucher à vos autres tournois.')
+            ->schema([
+                Grid::make(['default' => 1, 'sm' => 2])->schema([
+                    ChampImage::carre('logo', 'tournois')->label('Logo du tournoi'),
+                    ColorPicker::make('couleur')->label('Couleur du tournoi')->regex('/^#[0-9A-Fa-f]{6}$/')
+                        ->helperText('Laissez vide : elle sera tirée du logo du tournoi. Sans logo, c’est celle de votre organisation.'),
+                    ChampImage::paysage('photo_couverture', 'tournois')->label('Photo de couverture'),
+                ]),
+                Select::make('theme_tournoi_id')->label('Thème graphique')->placeholder('Aucun')->native(false)
+                    ->options(fn (): array => ThemeTournoi::query()->orderBy('nom')->pluck('nom', 'id')->all())
+                    ->helperText('Cadres des écussons, symbole entre les équipes et décors : à créer dans « Thèmes des éditions ».'),
+                Toggle::make('mis_en_avant')->label('Tournoi actif du site')
+                    ->helperText('Prioritaire pour le bouton « Tournoi actif » quand plusieurs tournois sont en cours ou ouverts.'),
+                Toggle::make('est_epingle')->label('Compétition épinglée')->live()
+                    ->helperText('Toujours affichée en tête de votre site, sauf en brouillon.'),
+                TextInput::make('ordre_epingle')->label('Ordre d’affichage')->integer()->minValue(0)->default(0)
+                    ->visible(fn (Get $get): bool => (bool) $get('est_epingle')),
+            ]);
     }
 
     private static function format(Get $get): FormatTournoi

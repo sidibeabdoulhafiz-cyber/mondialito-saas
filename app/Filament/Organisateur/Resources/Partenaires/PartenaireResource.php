@@ -6,9 +6,11 @@ use App\Filament\Organisateur\Resources\Affiches\AfficheResource;
 use App\Filament\Organisateur\Resources\Partenaires\Pages\ManagePartenaires;
 use App\Filament\Support\ChampImage;
 use App\Models\Partenaire;
+use App\Models\Tournoi;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -19,7 +21,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Partenaires dont le logo se place sur les affiches.
+ * Partenaires dont le logo se place sur les affiches et sur la page des tournois.
  */
 class PartenaireResource extends Resource
 {
@@ -55,6 +57,9 @@ class PartenaireResource extends Resource
     {
         return $schema->components([
             TextInput::make('nom')->required()->maxLength(120),
+            Select::make('tournoi_id')->label('Pour quel tournoi ?')->placeholder('Tous les tournois')->native(false)
+                ->options(fn (): array => Tournoi::query()->orderByDesc('date_debut')->pluck('nom', 'id')->all())
+                ->helperText('Un partenaire réservé à un tournoi n’apparaît jamais sur les autres.'),
             ChampImage::carre('logo', 'partenaires')->label('Logo')->helperText('PNG sans fond de préférence. Sans logo, son nom est écrit.'),
         ]);
     }
@@ -65,6 +70,7 @@ class PartenaireResource extends Resource
             ->columns([
                 ImageColumn::make('logo')->label('')->disk('public')->imageHeight(40),
                 TextColumn::make('nom')->weight('bold')->searchable()->wrap(),
+                TextColumn::make('tournoi.nom')->label('Tournoi')->placeholder('Tous')->wrap(),
             ])
             ->recordActions([EditAction::make()->iconButton(), DeleteAction::make()->iconButton()])
             ->emptyStateHeading('Aucun partenaire');
