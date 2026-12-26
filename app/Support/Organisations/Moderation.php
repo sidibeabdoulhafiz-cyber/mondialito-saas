@@ -8,6 +8,7 @@ use App\Models\Forfait;
 use App\Models\JournalAction;
 use App\Models\Organisation;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -40,7 +41,7 @@ final class Moderation
         self::verifier($par);
         self::exiger($organisation, StatutOrganisation::Suspendue, 'Seule une organisation suspendue se réactive.');
 
-        $organisation->forceFill(['statut' => StatutOrganisation::Active, 'suspendu_at' => null, 'motif_suspension' => null])->save();
+        $organisation->forceFill(['statut' => StatutOrganisation::Active, 'suspendu_at' => null, 'suspendue_pour_impaye' => false, 'motif_suspension' => null])->save();
         JournalAction::noter($organisation, 'organisation', 'Réactivée par la plateforme');
     }
 
@@ -51,8 +52,22 @@ final class Moderation
     {
         self::verifier($par);
 
-        $organisation->forceFill(['forfait_id' => $forfait?->id])->save();
+        if ($organisation->forfait_id !== $forfait?->id) {
+            $organisation->forceFill(['forfait_id' => $forfait?->id, 'abonne_at' => $forfait ? now() : null])->save();
+        }
+
         JournalAction::noter($organisation, 'organisation', 'Forfait : '.($forfait?->nom ?? 'aucun (pilote)'));
+    }
+
+    /**
+     * Abonnement offert jusqu'à cette date (organisateurs pilotes), ou null.
+     */
+    public static function offrirLAbonnement(Organisation $organisation, User $par, ?CarbonInterface $jusquau): void
+    {
+        self::verifier($par);
+
+        $organisation->forceFill(['abonnement_offert_jusquau' => $jusquau?->toDateString()])->save();
+        JournalAction::noter($organisation, 'organisation', $jusquau ? 'Abonnement offert jusqu’au '.$jusquau->format('d/m/Y') : 'Abonnement offert : fin');
     }
 
     public static function proprietaire(Organisation $organisation): ?User

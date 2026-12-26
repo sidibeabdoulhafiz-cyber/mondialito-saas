@@ -1,0 +1,131 @@
+<?php
+
+namespace App\Filament\Organisateur\Pages;
+
+use App\Enums\RoleOrganisation;
+use App\Models\Contrat;
+use App\Models\Facture;
+use App\Models\Organisation;
+use App\Models\Paiement;
+use App\Models\RegleCommission;
+use App\Support\Facturation\Facturation;
+use App\Support\Facturation\SignatureDuContrat;
+use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Facades\Filament;
+use Filament\Forms\Components\Checkbox;
+use Filament\Forms\Components\TextInput;
+use Filament\Infolists\Components\TextEntry;
+use Filament\Notifications\Notification;
+use Filament\Pages\Page;
+use Filament\Schemas\Components\EmbeddedTable;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Concerns\InteractsWithTable;
+use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Table;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Forfait de l'organisation, contrat à signer et factures.
+ */
+class Abonnement extends Page implements HasTable
+{
+    use InteractsWithTable;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentCurrencyDollar;
+
+    protected static ?string $title = 'Abonnement';
+
+    protected static ?int $navigationSort = 92;
+
+    public static function canAccess(): bool
+    {
+        $organisation = Filament::getTenant();
+
+        return $organisation instanceof Organisation && Facturation::peutPayer(Filament::auth()->user(), $organisation);
+    }
+
+    public function content(Schema $schema): Schema
+    {
+        $organisation = $this->organisation();
+        $forfait = $organisation->forfait;
+        $commission = RegleCommission::tauxPour($organisation);
+
+        return $schema->components([
+            Section::make('Forfait : '.($forfait?->nom ?? 'pilote, sans limite'))
+                ->description(implode(' ', array_filter([
+                    $forfait ? $forfait->prixAffiche().'.' : null,
+                    'Commission sur vos ventes en ligne : '.RegleCommission::pourcent($commission).'.',
+                    Facturation::prochaineFacture($organisation),
+                ]))),
+            ...$this->sectionContrat(),
+            Section::make('Factures')->schema([EmbeddedTable::make()]),
+        ]);
+    }
+
+    /**
+     * @return list<Section>
+     */
+    private function sectionContrat(): array
+    {
+        $contrat = Contrat::enVigueur();
+
+        if (! $contrat) {
+            return [];
+        }
+
+        $signature = SignatureDuContrat::de($this->organisation(), $contrat);
+        $proprietaire = $this->organisation()->roleDe(Filament::auth()->user()) === RoleOrganisation::Proprietaire;
+
+        return [
+            Section::make('Contrat organisateur, version '.$contrat->version)->key('contrat')->collapsible()->collapsed($signature !== null)
+                ->description($signature
+                    ? 'Signé par '.$signature->nom.' ('.$signature->qualite.') le '.$signature->signe_at->translatedFormat('j F Y à H\hi').'.'
+                    : ($proprietaire ? 'À lire et à signer avant de régler votre encaissement.' : 'Le propriétaire de l’organisation doit le signer.'))
+                ->schema([TextEntry::make('texte')->hiddenLabel()->state($contrat->html())->html()->prose()])
+                ->footerActions($signature || ! $proprietaire ? [] : [
+                    Action::make('signer')->label('Signer le contrat')
+                        ->fillForm(['nom' => Filament::auth()->user()->name])
+                        ->schema([
+                            TextInput::make('nom')->label('Votre nom complet')->required()->minLength(3)->maxLength(120),
+                            TextInput::make('qualite')->label('Votre rôle dans l’organisation')->placeholder('Président de l’association')->required()->maxLength(120),
+                            Checkbox::make('accord')->label('J’ai lu ce contrat, je l’accepte et j’ai le pouvoir d’engager l’organisation.')->accepted(),
+                        ])
+                        ->modalSubmitActionLabel('Je signe')
+                        ->action(function (array $data) use ($contrat): void {
+                            try {
+                                SignatureDuContrat::signer($this->organisation(), Filament::auth()->user(), $contrat, $data['nom'], $data['qualite']);
+                                Notification::make()->success()->title('Contrat signé.')->send();
+                            } catch (ValidationException $exception) {
+                                Notification::make()->danger()->title(collect($exception->errors())->flatten()->first())->send();
+                            }
+
+                            $this->redirect(static::getUrl());
+                        }),
+                ]),
+        ];
+    }
+
+    public function table(Table $table): Table
+    {
+        return $table->query(fn () => Facture::query())->defaultSort('id', 'desc')
+            ->columns([
+                TextColumn::make('numero')->label('Facture')->weight('bold')->description(fn (Facture $record): string => $record->mois->translatedFormat('F Y')),
+                TextColumn::make('total')->formatStateUsing(fn (int $state): string => Paiement::francs($state))->alignEnd(),
+                TextColumn::make('statut')->badge()->formatStateUsing(fn (Facture $record): string => $record->libelleStatut())->color(fn (Facture $record): string => $record->couleurStatut())
+                    ->description(fn (Facture $record): ?string => $record->statut === 'a_payer' ? 'Avant le '.$record->echeance->format('d/m/Y') : null),
+            ])
+            ->recordActions([Action::make('ouvrir')->label('Ouvrir')->icon(Heroicon::OutlinedArrowTopRightOnSquare)->url(fn (Facture $record): string => route('facture', $record->ulid), shouldOpenInNewTab: true)])
+            ->paginated([12])
+            ->emptyStateHeading('Aucune facture');
+    }
+
+    private function organisation(): Organisation
+    {
+        /** @var Organisation */
+        return Filament::getTenant();
+    }
+}

@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -89,6 +90,9 @@ final class SuppressionCompte
                 DB::table('commandes_billets')->where('id', $commande->id)->update(['titulaires' => json_encode(array_fill(0, (int) $commande->quantite, 'Nom effacé'))]);
                 DB::table('billets')->where('commande_billet_id', $commande->id)->update(['titulaire' => 'Nom effacé']);
             }
+            // Reçus Wave : l'image et le téléphone partent, le numéro de transaction reste pour la comptabilité.
+            Storage::disk('local')->delete(DB::table('paiements')->where('user_id', $id)->whereNotNull('capture')->pluck('capture')->all());
+            DB::table('paiements')->where('user_id', $id)->update(['capture' => null, 'telephone' => null]);
             $compte->forceFill([
                 'name' => 'Compte supprimé n° '.$id,
                 'email' => 'supprime-'.$id.'-'.Str::lower(Str::random(6)).'@compte-supprime.invalid',

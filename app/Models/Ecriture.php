@@ -38,11 +38,11 @@ class Ecriture extends Model
     }
 
     /**
-     * Le taux de commission est celui du forfait au moment de la vente : l'écriture le fige.
+     * Le taux de commission est celui en vigueur au moment de la vente (règle datée ou forfait) : l'écriture le fige.
      */
     public static function vente(Paiement $paiement, int $frais): self
     {
-        $commission = (int) round($paiement->montant * (float) ($paiement->organisation->forfait?->commission ?? 0) / 100);
+        $commission = (int) round($paiement->montant * RegleCommission::tauxPour($paiement->organisation) / 100);
 
         return self::ecrire($paiement, 'vente', $paiement->montant, $frais, $commission);
     }
