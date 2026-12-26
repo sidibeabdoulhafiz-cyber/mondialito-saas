@@ -1,6 +1,7 @@
 @extends('organisation.layout')
 
 @section('titre', $tournoi->nom)
+@section('description', \Illuminate\Support\Str::limit($tournoi->description ?: $tournoi->nom.' : matchs, scores, classements et tableau final.', 158, '…'))
 
 @if ($enDirect)
     @push('scripts')
@@ -55,6 +56,9 @@
     @endif
 
     <p><a href="/tournois/{{ $tournoi->slug }}/comment-se-joue">Comment se joue le tournoi</a></p>
+    @if ($statistiques)
+        <p><a href="/tournois/{{ $tournoi->slug }}/statistiques">Statistiques du tournoi</a></p>
+    @endif
 
     @if ($inscriptionsOuvertes)
         @php($places = $tournoi->placesRestantes())
@@ -111,6 +115,7 @@
                     <strong data-score="{{ $rencontre->ulid }}">{{ $rencontre->score() ?? 'contre' }}</strong>
                     @include('organisation.partials.logo-equipe', ['equipe' => $rencontre->equipeExterieur]){{ $rencontre->equipeExterieur->nom }}
                     · <span data-etat="{{ $rencontre->ulid }}" data-en-direct="{{ $rencontre->statut === \App\Enums\StatutRencontre::EnCours ? 1 : 0 }}">{{ $rencontre->texteForfait() ?? $rencontre->statut->getLabel() }}</span>
+                        · <a href="/tournois/{{ $tournoi->slug }}/matchs/{{ $rencontre->ulid }}" aria-label="Fiche du match {{ $rencontre->affiche() }}">Fiche</a>
                     @if ($rencontre->date_heure && ! $rencontre->statut->aCommence())
                         · {{ $rencontre->date_heure->translatedFormat('l j F à H\hi') }}@if ($rencontre->terrain), {{ $rencontre->terrain }}@endif
                     @endif
@@ -131,6 +136,7 @@
                         <strong data-score="{{ $rencontre->ulid }}">{{ $rencontre->score() ?? 'contre' }}</strong>
                         @include('organisation.partials.logo-equipe', ['equipe' => $rencontre->equipeExterieur]){{ $rencontre->equipeExterieur->nom }}
                         · <span data-etat="{{ $rencontre->ulid }}" data-en-direct="{{ $rencontre->statut === \App\Enums\StatutRencontre::EnCours ? 1 : 0 }}">{{ $rencontre->texteForfait() ?? $rencontre->statut->getLabel() }}</span>
+                        · <a href="/tournois/{{ $tournoi->slug }}/matchs/{{ $rencontre->ulid }}" aria-label="Fiche du match {{ $rencontre->affiche() }}">Fiche</a>
                         @if ($partage)
                             · <a href="/visuels/match/{{ $rencontre->ulid }}/affiche.jpg?telecharger=1">Affiche</a>
                         @endif
@@ -208,6 +214,7 @@
                         <strong data-score="{{ $rencontre->ulid }}">{{ $rencontre->score() ?? 'contre' }}</strong>
                         @include('organisation.partials.logo-equipe', ['equipe' => $rencontre->equipeExterieur]){{ $rencontre->equipeExterieur->nom }}
                         · <span data-etat="{{ $rencontre->ulid }}" data-en-direct="{{ $rencontre->statut === \App\Enums\StatutRencontre::EnCours ? 1 : 0 }}">{{ $rencontre->texteForfait() ?? $rencontre->statut->getLabel() }}</span>
+                        · <a href="/tournois/{{ $tournoi->slug }}/matchs/{{ $rencontre->ulid }}" aria-label="Fiche du match {{ $rencontre->affiche() }}">Fiche</a>
                         @if ($rencontre->date_heure && ! $rencontre->statut->aCommence())
                             · {{ $rencontre->date_heure->translatedFormat('l j F à H\hi') }}@if ($rencontre->terrain), {{ $rencontre->terrain }}@endif
                         @endif

@@ -35,6 +35,7 @@ class EquipePanelProvider extends PanelProvider
             // Seulement sur le domaine principal : jamais sous l'adresse d'une organisation.
             ->domain(config('app.domaine'))
             ->login()
+            ->passwordReset()
             // Facultative ici, mais le code est demandé à qui l'a activée : sinon cet espace la contournerait.
             ->multiFactorAuthentication(DoubleAuthentification::application())
             ->registration()

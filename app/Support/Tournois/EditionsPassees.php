@@ -256,6 +256,19 @@ final class EditionsPassees
     }
 
     /**
+     * Phase d'un match d'une édition passée : « quart_finale », « finale »… (l'inverse de TOURS).
+     */
+    public static function phaseDe(Rencontre $rencontre): string
+    {
+        return match (true) {
+            $rencontre->estDePoule() => 'groupes',
+            $rencontre->estDuBarrage() => 'barrage',
+            $rencontre->est_petite_finale => 'troisieme_place',
+            default => ['seizieme_finale', 'huitieme_finale', 'quart_finale', 'demi_finale', 'finale'][max(1, min(5, (int) $rencontre->tour)) - 1],
+        };
+    }
+
+    /**
      * Remplace les buts et cartons d'un match saisi. Jamais plus de buteurs que de buts marqués.
      *
      * @param  list<array{equipe_id: int, joueur: ?string, minute?: ?int, type?: string}>  $buts

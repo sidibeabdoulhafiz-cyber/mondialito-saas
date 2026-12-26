@@ -10,6 +10,12 @@
     .vignette { display: block; width: 100%; max-width: 22rem; aspect-ratio: 16 / 9; object-fit: cover; border-radius: .5rem; }
     .logo-equipe { width: 28px; height: 28px; object-fit: contain; vertical-align: middle; }
     .portrait { width: 64px; height: 64px; object-fit: cover; border-radius: .75rem; vertical-align: middle; margin-right: .75rem; }
+    .tableau-score { display: grid; grid-template-columns: 1fr auto 1fr; gap: .5rem; align-items: start; text-align: center; }
+    .tableau-score .score { font-size: 1.75rem; white-space: nowrap; }
+    .logo-match { width: 72px; height: 72px; object-fit: contain; }
+    .chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .75rem; }
+    .chiffres dd { margin: 0; font-size: 1.5rem; font-weight: 700; }
+    a[aria-current] { font-weight: 700; }
     h1, h2, h3 { line-height: 1.25; }
     a { color: #1d4ed8; }
     /* Cibles d'au moins 44 px : menus, listes de liens et titres ; un lien au milieu d'une phrase garde sa taille. */

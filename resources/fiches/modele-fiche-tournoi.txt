@@ -1,0 +1,64 @@
+# ============================================================================
+#  FICHE TOURNOI — modèle {{MARQUE}} (version 1)
+#  À remplir puis importer : votre espace > Éditions passées > « Importer une fiche ».
+#
+#  Règles :
+#  - Une information par ligne. Les lignes qui commencent par « # » sont ignorées.
+#  - « ? » = information inconnue. Ne jamais inventer : mettre « ? » et l'écrire dans « À VÉRIFIER ».
+#  - Les noms d'équipes doivent être écrits partout de la même façon.
+#  - Dates : JJ/MM/AAAA, heures : HH:MM (ex. 12/08/2025 16:00).
+#  - Chaque but d'un score doit avoir son buteur : c'est ce qui fait les classements des buteurs
+#    et les carrières des joueurs. Buteur inconnu : laisser la ligne de buts incomplète,
+#    le match sera signalé « buteurs à compléter ».
+# ============================================================================
+
+=== TOURNOI ===
+Nom : Tournoi du quartier 2025
+Édition : 8
+Lieu : Toumodi
+Début : 02/08/2025
+Fin : 30/08/2025
+# Format : poules (poules puis phase finale) ou elimination (élimination directe seulement)
+Format : poules
+Qualifiés par poule : 2
+
+=== ÉQUIPES ===
+# Une ligne par poule. Les équipes entrées directement en phase finale : « Phase finale seulement : … »
+Poule A : Lions, Aigles, Panthères, Éléphants
+Poule B : Tigres, Requins, Buffles, Lynx
+
+=== JOUEURS ===
+# Facultatif : l'effectif de chaque équipe (numéro de maillot entre parenthèses si connu).
+Lions : Koffi Yao (10), Kouassi Jean, Bamba Issa
+Aigles : Traoré Ali (9), Konan Paul
+
+=== MATCHS ===
+# Un titre entre crochets, puis une ligne par match : « Équipe 1 2-1 Équipe 2 | date heure ».
+# Sous le match (lignes en retrait) : buts et cartons de chaque équipe.
+#   Buts Lions : Koffi Yao 12', Koffi Yao 40' (penalty)
+#   Buts Aigles : Bamba Issa (csc) 70'     <- joueur des Lions, but contre son camp, compté pour les Aigles
+#   Buts Lions : Koffi Yao x2              <- 2 buts, minutes inconnues
+#   Cartons Aigles : Traoré Ali jaune 30', Konan Paul rouge 88'
+# Score inconnu : « Lions ?-? Aigles ». Tirs au but : « Lions 1-1 Tigres (4-3 tab) ».
+# Forfait : « Lions 3-0 Aigles (forfait Aigles) » (aucun buteur demandé).
+# Titres possibles : [Poule A]… [Barrages] [Huitièmes de finale] [Quarts de finale] [Demi-finales] [3e place] [Finale]
+
+[Poule A]
+Lions 2-1 Aigles | 12/08/2025 16:00
+    Buts Lions : Koffi Yao 12', Koffi Yao 40' (penalty)
+    Buts Aigles : Traoré Ali 55'
+    Cartons Aigles : Traoré Ali jaune 30'
+Panthères ?-? Éléphants | 12/08/2025 17:30
+
+[Poule B]
+Tigres 0-0 Requins | 13/08/2025 16:00
+
+[Finale]
+Lions 1-1 Tigres (4-3 tab) | 30/08/2025 17:00
+    Buts Lions : Kouassi Jean 60'
+    Buts Tigres : ?
+
+=== À VÉRIFIER ===
+# Ce qui manque ou reste douteux (une ligne par question). Rien n'est importé d'ici : c'est affiché à l'organisateur.
+- Score du match Panthères - Éléphants inconnu.
+- Buteur du but des Tigres en finale inconnu.

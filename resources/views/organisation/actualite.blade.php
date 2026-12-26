@@ -2,6 +2,7 @@
 @extends('organisation.layout')
 
 @section('titre', $actualite->titre)
+@section('description', $actualite->extrait())
 
 @if ($organisation->aLaFonction(\App\Enums\Fonction::PartageWhatsapp))
     @push('meta')
@@ -28,6 +29,14 @@
         @endif
 
         {!! $actualite->contenuHtml() !!}
+
+        @if ($sujets = $actualite->sujets())
+            <nav aria-label="Sujets">
+                @foreach ($sujets as $adresse => $mot)
+                    @if (! $loop->first) · @endif<a href="/actualites/sujet/{{ $adresse }}">{{ $mot }}</a>
+                @endforeach
+            </nav>
+        @endif
 
         <p><a href="https://wa.me/?text={{ rawurlencode(\App\Support\Filigrane::message($actualite->titre.' : '.url()->current(), $organisation)) }}" target="_blank" rel="noopener">Partager sur WhatsApp</a>@if ($organisation->aLaFonction(\App\Enums\Fonction::PartageWhatsapp)) · <a href="/visuels/actualite/{{ $actualite->slug }}/affiche.jpg?telecharger=1">Télécharger l’affiche</a>@endif</p>
     </article>

@@ -43,6 +43,10 @@ class ProfilOrganisation extends EditTenantProfile
                 Toggle::make('dans_annuaire')->label('Montrer nos tournois dans l’annuaire public')
                     ->helperText('L’annuaire réunit les tournois de tous les organisateurs de '.Marque::nom().'.'),
             ]),
+            Section::make('Réseaux sociaux')->columns(2)
+                ->description('Leurs liens s’affichent au pied de vos pages publiques. Un champ vide n’affiche rien.')
+                ->schema(collect(Organisation::RESEAUX)->map(fn (string $nom, string $cle): TextInput => TextInput::make('reseaux.'.$cle)->label($nom)
+                    ->url()->startsWith(['https://'])->validationMessages(['starts_with' => 'L’adresse doit commencer par https://'])->maxLength(255)->placeholder('https://'))->values()->all()),
             Section::make('Logo et couleur')
                 ->description('Votre espace et vos pages publiques prennent la couleur de votre logo. Sans logo, ce sont les couleurs de '.Marque::nom().'.')
                 ->schema([
@@ -77,6 +81,7 @@ class ProfilOrganisation extends EditTenantProfile
         $couleurChoisie = filled($data['couleur'] ?? null) && ($data['couleur'] !== $record->couleur || $nouveauLogo === $ancienLogo);
 
         $record->fill(collect($data)->only(['nom', 'email', 'telephone', 'ville', 'dans_annuaire', 'decor_noel', 'decor_nouvel_an'])->all());
+        $record->reseaux = array_filter($data['reseaux'] ?? []) ?: null;
 
         if ($nouveauLogo !== $ancienLogo) {
             $record->definirLogo($nouveauLogo);   // la couleur suit le nouveau logo…

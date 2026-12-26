@@ -24,6 +24,8 @@ class ListEditionsPassees extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            EditionPasseeResource::actionImporterFiche(),
+            EditionPasseeResource::actionsTelecharger(),
             Action::make('nouveau')->label('Ajouter une édition')->icon(Heroicon::OutlinedPlus)
                 ->schema([
                     Grid::make(3)->schema([

@@ -4,6 +4,9 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    @hasSection('description')<meta name="description" content="@yield('description')">@endif
+
+    <link rel="canonical" href="{{ url()->current() }}">
     @stack('meta')
     @php($alertes = \App\Support\Push\AlertesPush::disponibles($organisation))
     @if ($alertes)
@@ -31,7 +34,7 @@
             @endif
         </a>
         <nav aria-label="Menu">
-            <a href="/">Tournois</a> · <a href="/actualites">Actualités</a>@if ($organisation->aLaFonction(\App\Enums\Fonction::Palmares)) · <a href="/historique">Historique</a> · <a href="/palmares">Palmarès</a>@endif
+            <a href="/">Tournois</a> · <a href="/actualites">Actualités</a>@if ($organisation->aLaFonction(\App\Enums\Fonction::Palmares)) · <a href="/historique">Historique</a> · <a href="/palmares">Palmarès</a> · <a href="/statistiques">Statistiques</a>@endif
         </nav>
     </header>
     @if ($fete)
@@ -57,7 +60,15 @@
                 <p data-alertes-message role="status"></p>
             </section>
         @endif
+        @if ($organisation->reseaux)
+            <nav aria-label="Réseaux sociaux">
+                @foreach (array_intersect_key(\App\Models\Organisation::RESEAUX, $organisation->reseaux) as $cle => $nom)
+                    @if (! $loop->first) · @endif<a href="{{ $organisation->reseaux[$cle] }}" target="_blank" rel="noopener me">{{ $nom }}</a>
+                @endforeach
+            </nav>
+        @endif
         <nav aria-label="Pages légales">
+            <a href="/guide">Guide</a> ·
             <a href="/contact">Contact</a> ·
             <a href="/confidentialite">Confidentialité</a> ·
             <a href="/conditions-utilisation">Conditions d’utilisation</a> ·

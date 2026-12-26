@@ -36,6 +36,7 @@ class OrganisateurPanelProvider extends PanelProvider
             // Seulement sur le domaine principal : jamais sous l'adresse d'une organisation.
             ->domain(config('app.domaine'))
             ->login()
+            ->passwordReset()
             ->profile()
             ->emailChangeVerification()
             // Le middleware dit pour qui elle est obligatoire.

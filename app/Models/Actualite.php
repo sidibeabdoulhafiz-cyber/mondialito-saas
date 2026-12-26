@@ -103,6 +103,17 @@ class Actualite extends Model
         return Str::limit(trim((string) preg_replace('/\s+/', ' ', $base)), 158, '…');
     }
 
+    /**
+     * Mots-clés par adresse de leur page « sujet » : ['finale-2026' => 'Finale 2026'].
+     *
+     * @return array<string, string>
+     */
+    public function sujets(): array
+    {
+        return collect(explode(',', (string) $this->mots_cles))->map(fn (string $mot): string => trim($mot))->filter()
+            ->mapWithKeys(fn (string $mot): array => [Str::slug($mot) => $mot])->reject(fn (string $mot, string $sujet): bool => $sujet === '')->all();
+    }
+
     public static function normaliserMotsCles(?string $mots): ?string
     {
         $liste = collect(preg_split('/[,;\n]+/', (string) $mots))

@@ -17,6 +17,13 @@
         <p><a href="/actualites">Toutes les actualités</a></p>
     @endif
 
+    @if ($aDesBillets || $aDesVotes)
+        <ul>
+            @if ($aDesBillets)<li><a href="/billets">Billetterie</a></li>@endif
+            @if ($aDesVotes)<li><a href="/votes">Votes</a></li>@endif
+        </ul>
+    @endif
+
     <h2>Tournois</h2>
 
     @forelse ($tournois as $tournoi)

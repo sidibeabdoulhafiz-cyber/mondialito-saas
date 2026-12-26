@@ -13,7 +13,9 @@ use App\Http\Controllers\NotificationSasPayController;
 use App\Http\Controllers\ParrainageController;
 use App\Http\Controllers\PieceIdentiteController;
 use App\Http\Controllers\RecuWaveController;
+use App\Http\Controllers\ReferencementController;
 use App\Http\Controllers\SanteController;
+use App\Http\Controllers\StatistiquesPubliquesController;
 use App\Http\Middleware\ExigerDoubleAuthentification;
 use App\Http\Middleware\MemoriserLaPage;
 use App\Http\Middleware\ResoudreOrganisationParSousDomaine;
@@ -30,11 +32,20 @@ Route::domain('{organisation}.'.config('app.domaine'))
         Route::get('/', [EspacePublicController::class, 'accueil'])->middleware(MemoriserLaPage::class)->name('accueil');
         Route::get('/tournois/{tournoi:slug}', [EspacePublicController::class, 'tournoi'])->middleware(MemoriserLaPage::class)->name('tournoi');
         Route::get('/tournois/{tournoi:slug}/comment-se-joue', [EspacePublicController::class, 'commentSeJoue'])->name('tournoi.comment-se-joue');
+        Route::get('/tournois/{tournoi:slug}/statistiques', [StatistiquesPubliquesController::class, 'tournoi'])->middleware(MemoriserLaPage::class)->name('tournoi.statistiques');
+        Route::get('/tournois/{tournoi:slug}/matchs/{rencontre:ulid}', [StatistiquesPubliquesController::class, 'match'])->withoutScopedBindings()->middleware(MemoriserLaPage::class)->name('match');
+        Route::get('/statistiques', [StatistiquesPubliquesController::class, 'recherche'])->middleware('throttle:60,1')->name('statistiques');
+        Route::controller(ReferencementController::class)->group(function (): void {
+            Route::get('/sitemap.xml', 'plan')->name('plan');
+            Route::get('/robots.txt', 'robots')->name('robots');
+            Route::get('/actualites/flux.xml', 'flux')->name('actualites.flux');
+        });
         Route::get('/historique', [EspacePublicController::class, 'historique'])->name('historique');
         Route::get('/palmares', [EspacePublicController::class, 'palmares'])->name('palmares');
         Route::get('/tournois/{tournoi:slug}/tv', [EspacePublicController::class, 'tv'])->middleware(MemoriserLaPage::class)->name('tournoi.tv');
         Route::get('/circuits/{circuit:slug}', [EspacePublicController::class, 'circuit'])->name('circuit');
         Route::get('/actualites', [EspacePublicController::class, 'actualites'])->name('actualites');
+        Route::get('/actualites/sujet/{sujet}', [EspacePublicController::class, 'actualites'])->name('actualites.sujet');
         Route::get('/actualites/{actualite:slug}', [EspacePublicController::class, 'actualite'])->name('actualite');
         Route::middleware('throttle:30,1')->group(function (): void {
             Route::get('/tournois/{tournoi:slug}/calendrier-poules.jpg', [EspacePublicController::class, 'calendrierImage'])->name('calendrier.image');
@@ -54,6 +65,7 @@ Route::domain('{organisation}.'.config('app.domaine'))
             Route::post('/suivi/etat', 'etatSuivi')->name('push.suivi.etat');
             Route::post('/renouveler', 'renouveler')->name('push.renouveler');
         });
+        Route::get('/guide', [EspacePublicController::class, 'guide'])->name('guide');
         Route::get('/contact', [EspacePublicController::class, 'contact'])->name('contact');
         Route::post('/contact', [EspacePublicController::class, 'envoyerContact'])->middleware('throttle:5,10')->name('contact.envoyer');
         Route::get('/annonce/{annonce:ulid}', [EspacePublicController::class, 'clicAnnonce'])->middleware('throttle:30,1')->name('annonce');
@@ -61,6 +73,7 @@ Route::domain('{organisation}.'.config('app.domaine'))
         Route::get('/entraineurs/{entraineur:slug}', [EspacePublicController::class, 'entraineur'])->name('entraineur');
         Route::get('/presidents/{president}', [EspacePublicController::class, 'president'])->whereUlid('president')->name('president');
         Route::get('/joueurs/{sportif:slug}', [EspacePublicController::class, 'carriere'])->name('carriere');
+        Route::get('/billets', [EspacePublicController::class, 'billetterie'])->name('billetterie');
         Route::get('/billets/{offre}', [EspacePublicController::class, 'billets'])->name('billets');
         // Achat sans compte : la clé secrète du lien ouvre l'achat.
         Route::controller(AchatController::class)->group(function (): void {
@@ -77,6 +90,7 @@ Route::domain('{organisation}.'.config('app.domaine'))
             Route::get('/a/{code}/{offre?}', 'affilie')->middleware('throttle:60,1')->where('code', '[a-z0-9]{4,20}')->name('affilie');
             Route::get('/affiliation/{cle}', 'affiliation')->middleware('throttle:60,1')->name('affiliation');
         });
+        Route::get('/votes', [EspacePublicController::class, 'votes'])->name('votes');
         Route::get('/votes/{vote:slug}', [EspacePublicController::class, 'vote'])->name('vote');
         Route::get('/{page}', [EspacePublicController::class, 'pageLegale'])->whereIn('page', ['confidentialite', 'conditions-utilisation', 'cookies'])
             ->name('legal');
@@ -111,6 +125,8 @@ Route::domain(config('app.domaine'))->middleware('throttle:30,1')->get('/espace/
 
 // Accueil de la plateforme : annuaire des tournois. Seulement sur le domaine principal.
 Route::domain(config('app.domaine'))->middleware('throttle:60,1')->get('/', AnnuaireController::class)->name('annuaire');
+
+Route::domain(config('app.domaine'))->get('/robots.txt', [ReferencementController::class, 'robots'])->name('robots');
 
 // Lien de parrainage d'un organisateur.
 Route::domain(config('app.domaine'))->middleware('throttle:30,1')->get('/parrainage/{code}', ParrainageController::class)->where('code', '[a-z0-9]{6,12}')->name('parrainage');

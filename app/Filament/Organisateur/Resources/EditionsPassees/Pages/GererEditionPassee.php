@@ -31,6 +31,8 @@ class GererEditionPassee extends ViewRecord
     {
         return [
             EditionPasseeResource::actionSaisieRapide(),
+            EditionPasseeResource::actionImporterFiche(),
+            EditionPasseeResource::actionsTelecharger(),
             EditionPasseeResource::actionPublier(),
             EditionPasseeResource::actionSupprimer(),
         ];
