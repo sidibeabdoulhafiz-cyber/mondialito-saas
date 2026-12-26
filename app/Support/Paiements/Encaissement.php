@@ -7,6 +7,7 @@ use App\Models\CompteEncaissement;
 use App\Models\JournalAction;
 use App\Models\Organisation;
 use App\Models\User;
+use App\Support\Facturation\SignatureDuContrat;
 use App\Support\OrganisationCourante;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
@@ -37,6 +38,11 @@ final class Encaissement
     public static function enregistrer(Organisation $organisation, User $par, array $donnees): CompteEncaissement
     {
         abort_unless(self::peutRegler($par, $organisation), 403);
+
+        if (filled($donnees['moyen'] ?? null) && SignatureDuContrat::manque($organisation)) {
+            throw ValidationException::withMessages(['data.moyen' => 'Signez d’abord le contrat organisateur dans « Abonnement ».']);
+        }
+
         $compte = self::compte($organisation);
         $cle = trim((string) ($donnees['saspay_cle'] ?? ''));
         $secret = trim((string) ($donnees['saspay_secret'] ?? ''));

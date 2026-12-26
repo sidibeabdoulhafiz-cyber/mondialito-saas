@@ -5,6 +5,8 @@ namespace App\Filament\Organisateur\Pages;
 use App\Enums\Fonction;
 use App\Models\CompteEncaissement;
 use App\Models\Organisation;
+use App\Models\RegleCommission;
+use App\Support\Facturation\SignatureDuContrat;
 use App\Support\Paiements\Encaissement as ReglageEncaissement;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -75,7 +77,7 @@ class Encaissement extends Page
 
     public function content(Schema $schema): Schema
     {
-        $commission = (float) ($this->organisation()->forfait?->commission ?? 0);
+        $commission = RegleCommission::tauxPour($this->organisation());
 
         return $schema->components([
             $this->etat(),
@@ -91,8 +93,8 @@ class Encaissement extends Page
             Section::make('Ce que vous recevez')->schema([
                 Text::make('Le client paie exactement le prix affiché. L’argent arrive sur votre compte, frais du prestataire déduits. La plateforme ne le détient jamais.'),
                 Text::make($commission > 0
-                    ? 'Commission de la plateforme : '.rtrim(rtrim(number_format($commission, 2, ',', ' '), '0'), ',').' % de chaque vente, facturée chaque mois avec votre abonnement.'
-                    : 'Votre forfait ne prend aucune commission sur vos ventes.'),
+                    ? 'Commission de la plateforme : '.RegleCommission::pourcent($commission).' de chaque vente, facturée chaque mois avec votre abonnement.'
+                    : 'La plateforme ne prend aucune commission sur vos ventes.'),
             ]),
         ]);
     }
@@ -107,6 +109,10 @@ class Encaissement extends Page
     private function etat(): Callout
     {
         $compte = $this->compte();
+
+        if (SignatureDuContrat::manque($this->organisation())) {
+            return Callout::make('Contrat à signer d’abord')->description('Lisez et signez le contrat organisateur dans « Abonnement » avant de régler votre encaissement.')->warning();
+        }
 
         return match (true) {
             ! $compte->estPret() => Callout::make('Paiement en ligne fermé')->description('Vos ventes payantes n’ouvrent qu’une fois votre compte réglé ici.')->warning(),

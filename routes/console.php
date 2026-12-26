@@ -13,3 +13,6 @@ Schedule::command('tirage:rappels')->hourly()->withoutOverlapping();
 
 // Paiements SasPay en attente : contrôle régulier, au cas où une notification se perd (repris de Mondialito Sports).
 Schedule::command('paiements:verifier')->everyFiveMinutes()->withoutOverlapping();
+
+// Factures du mois écoulé, relances et suspensions (sans effet tant que FACTURATION_ACTIVE est éteint).
+Schedule::command('facturation:suivre')->dailyAt('07:00')->withoutOverlapping();
