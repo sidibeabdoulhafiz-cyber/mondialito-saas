@@ -198,6 +198,10 @@ Encaissement.
 Modèle A par défaut : chaque organisateur encaisse sur son propre compte SasPay ; ses identifiants sont enregistrés chiffrés dans son organisation. La plateforme ne détient jamais l'argent des organisateurs.
 Modèle B ensuite (paiement fractionné avec commission automatique), dès qu'un prestataire agréé l'accepte ; il doit s'ajouter sans réécriture. Le modèle C (la plateforme encaisse puis reverse) est exclu sans avis juridique favorable.
 En modèle A, la commission et l'abonnement sont facturés à l'organisateur chaque mois, à partir du registre financier, et payés en Mobile Money.
+Portefeuille, en mode test seulement. Pour essayer le modèle C, un organisateur peut choisir un portefeuille d'essai : commission retenue à chaque vente, argent disponible après un délai, identité vérifiée une fois, puis retrait en Mobile Money traité dans la console. Aucun argent réel : le code le refuse en production tant que l'avis juridique et le prestataire agréé manquent.
+Vente sans compte (décision du 25 décembre 2026, sur le modèle de Chariow). Un billet ou des voix payantes s'achètent avec un nom, un e-mail et un téléphone ; un lien secret ouvre l'achat, et un compte créé plus tard avec la même adresse confirmée le retrouve. Le vote gratuit demande toujours un compte (une voix par personne).
+Codes de réduction et affiliés. L'organisateur crée ses codes (en % ou en F CFA, avec dates et nombre de commandes) et ses affiliés, qui gagnent une part de chaque vente faite avec leur lien ; il leur verse lui-même leurs gains.
+Ouverture immédiate. Une nouvelle organisation s'ouvre tout de suite, dans la limite de 3 par compte ; la console règle cette limite ou rétablit l'accord préalable.
 Chaque vente produit des écritures immuables : brut = frais du prestataire + commission + net de l'organisateur. Une correction passe par une écriture inverse.
 Frais et commission sont affichés avant le paiement, dans le prix tout compris.
 Abonnement impayé : gestion suspendue après 7 jours de grâce ; pages publiques et historique restent consultables (v1.2, section 30.3).
@@ -237,6 +241,8 @@ Déploiement : chaque version passe par GitHub Actions (tests, build des styles 
 Contrôle après déploiement : un script vérifie que le site en ligne sert la version et les fichiers attendus (empreinte du manifeste, page tournoi, paiement de test) ; en cas d'écart, alerte et retour à la version précédente.
 Environnements : production, pré-production avec données fictives, et un environnement de démonstration remis à zéro chaque nuit pour les prospects.
 Surveillance : erreurs applicatives remontées en temps réel, disponibilité testée chaque minute, file des e-mails et des webhooks de paiement suivie, alerte sur téléphone.
+Fait dans le code (25 décembre 2026) : tout ce qui précède, sauf ce qui demande un choix : le serveur, le stockage S3, le prestataire SMS, et un service extérieur qui lit la page /sante chaque minute (seul à voir un serveur éteint).
+Test de charge : la commande « charge:essayer » simule les 1 000 visiteurs. Elle reste à lancer sur le serveur choisi, depuis une autre machine ; une mesure sur un ordinateur de bureau ne prouve rien.
 Support : formulaire de contact par organisation, WhatsApp pour l'urgence le jour d'un match, délai de réponse de 4 h ouvrées pour les offres payantes.
 Feuille de route et critères d'acceptation
 La construction suit six phases ; une phase ne démarre que lorsque la porte de la précédente est franchie. Les durées seront fixées à la fin du cadrage.

@@ -37,13 +37,15 @@ if (page) {
         annonce.textContent = etats[0]?.closest('li, .match')?.textContent.replace(/\s+/g, ' ').trim() ?? '';
 
         if (etaitEnDirect && !evenement.en_direct) {
-            window.setTimeout(() => window.location.reload(), 1500);
+            // Étalé sur 15 secondes : à la fin d'une finale, mille pages ne se rechargent pas en même temps.
+            window.setTimeout(() => window.location.reload(), 1500 + Math.random() * 15000);
         }
     });
 
+    // Entre 30 et 40 secondes, pour la même raison.
     window.setInterval(() => {
         if (!connecte && document.visibilityState === 'visible') {
             window.location.reload();
         }
-    }, 30000);
+    }, 30000 + Math.random() * 10000);
 }

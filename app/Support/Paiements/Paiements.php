@@ -10,6 +10,7 @@ use App\Models\Paiement;
 use App\Models\User;
 use App\Support\OrganisationCourante;
 use App\Support\Organisations\Staff;
+use App\Support\Ventes\Affiliation;
 use Carbon\CarbonInterface;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
@@ -51,6 +52,7 @@ final class Paiements
     private static function passerelleNommee(string $nom, ?CompteEncaissement $compte): ?PasserellePaiement
     {
         return match (true) {
+            $nom === 'portefeuille' && PasserellePortefeuille::estAutorisee() => app(PasserellePortefeuille::class),
             $nom === 'test' && PasserelleTest::estAutorisee() => app(PasserelleTest::class),
             $nom === 'saspay' && filled($compte?->saspay_cle) => new PasserelleSasPay($compte),
             $nom === 'wave' && filled($compte?->wave_lien) => new PasserelleWave($compte),
@@ -73,6 +75,32 @@ final class Paiements
     }
 
     /**
+     * Paiement de test : le client choisit lui-même le résultat.
+     */
+    public static function peutSimuler(Paiement $paiement): bool
+    {
+        return PasserelleTest::estAutorisee() && $paiement->statut === StatutPaiement::EnAttente && $paiement->session_id !== null
+            && self::passerelleDe($paiement) instanceof PasserelleTest;
+    }
+
+    public static function simuler(Paiement $paiement, bool $reussi): Paiement
+    {
+        $passerelle = self::passerelleDe($paiement);
+        abort_unless($passerelle instanceof PasserelleTest, 403);
+        $passerelle->simuler($paiement, $reussi);
+
+        return self::verifier($paiement);
+    }
+
+    /**
+     * Un paiement sans compte n'a pas de client connecté : la page qui l'appelle a déjà contrôlé le lien secret.
+     */
+    private static function controlerLeClient(Paiement $paiement, ?User $client): void
+    {
+        abort_unless($client ? (int) $paiement->user_id === $client->id : $paiement->user_id === null, 403);
+    }
+
+    /**
      * Règle de formulaire d'un prix payé en ligne : gratuit, ou au moins le minimum.
      */
     public static function reglePrix(): Closure
@@ -87,7 +115,7 @@ final class Paiements
     /**
      * Crée la demande de paiement d'un achat, ou reprend celle qui existe.
      */
-    public static function demander(Model&Payable $achat, string $objet, int $montant, User $client): Paiement
+    public static function demander(Model&Payable $achat, string $objet, int $montant, User|Acheteur $client): Paiement
     {
         abort_unless(array_key_exists($objet, Paiement::OBJETS) && $montant > 0, 422);
 
@@ -99,7 +127,7 @@ final class Paiements
 
         $paiement = new Paiement;
         $paiement->forceFill([
-            'organisation_id' => $achat->getAttribute('organisation_id'), 'user_id' => $client->id, 'reference' => Paiement::nouvelleReference(),
+            'organisation_id' => $achat->getAttribute('organisation_id'), 'user_id' => Acheteur::de($client)->compte?->id, 'reference' => Paiement::nouvelleReference(),
             'payable_type' => $achat->getMorphClass(), 'payable_id' => $achat->getKey(),
             'objet' => $objet, 'montant' => $montant,
         ])->save();
@@ -112,9 +140,9 @@ final class Paiements
      *
      * @throws ValidationException
      */
-    public static function ouvrir(Paiement $paiement, User $client): string
+    public static function ouvrir(Paiement $paiement, ?User $client): string
     {
-        abort_unless((int) $paiement->user_id === $client->id, 403);
+        self::controlerLeClient($paiement, $client);
         $passerelle = self::estOuvert() ? self::passerelle() : null;
 
         if (! $passerelle) {
@@ -215,10 +243,10 @@ final class Paiements
      *
      * @throws ValidationException
      */
-    public static function envoyerRecu(Paiement $paiement, User $client, int $montant, string $transaction, UploadedFile $capture, ?string $telephone = null, ?CarbonInterface $recuLe = null): void
+    public static function envoyerRecu(Paiement $paiement, ?User $client, int $montant, string $transaction, UploadedFile $capture, ?string $telephone = null, ?CarbonInterface $recuLe = null): void
     {
-        abort_unless((int) $paiement->user_id === $client->id, 403);
-        $cle = 'recu-wave:'.$client->id;
+        self::controlerLeClient($paiement, $client);
+        $cle = 'recu-wave:'.($client?->id ?? 'achat-'.$paiement->id);
 
         if (RateLimiter::tooManyAttempts($cle, 6)) {
             throw ValidationException::withMessages(['transaction' => 'Trop d’envois. Réessayez dans une minute.']);
@@ -343,9 +371,9 @@ final class Paiements
      *
      * @throws ValidationException
      */
-    public static function annulerParClient(Paiement $paiement, User $client): void
+    public static function annulerParClient(Paiement $paiement, ?User $client): void
     {
-        abort_unless((int) $paiement->user_id === $client->id, 403);
+        self::controlerLeClient($paiement, $client);
         self::verifier($paiement);
 
         if ($paiement->statut === StatutPaiement::Valide) {
@@ -400,6 +428,7 @@ final class Paiements
             }
 
             Ecriture::remboursement($paiement->refresh());
+            Affiliation::annuler($paiement);
             JournalAction::noter((int) $paiement->organisation_id, 'paiement', 'Paiement '.$paiement->reference.' noté remboursé ('.$paiement->montantAffiche().')');
             Log::info('Paiement noté remboursé', ['paiement' => $paiement->reference, 'par' => $par->id]);
         });

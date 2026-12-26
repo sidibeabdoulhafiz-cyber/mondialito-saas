@@ -3,6 +3,7 @@
 use App\Http\Middleware\AjouterEnTetesDeSecurite;
 use App\Http\Middleware\ResoudreOrganisationParSousDomaine;
 use App\Http\Middleware\ServirLeDomainePropre;
+use App\Support\Exploitation\SuiviDesErreurs;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -31,6 +32,9 @@ return Application::configure(basePath: dirname(__DIR__))
         );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Erreurs regroupées dans la console, avec une alerte à la première.
+        $exceptions->report(fn (Throwable $erreur) => SuiviDesErreurs::noter($erreur));
+
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

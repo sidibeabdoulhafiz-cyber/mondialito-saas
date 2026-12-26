@@ -28,9 +28,9 @@ test('l\'organisateur publie une annonce de sponsor, affichée et comptée au cl
     $annonce = dansOrganisation($this->organisation, fn () => Annonce::query()->sole());
     dansOrganisation($this->organisation, fn () => Annonce::query()->create(['titre' => 'Fini', 'emplacements' => ['accueil'], 'fin_at' => now()->subDay()]));
 
-    $this->get($this->site.'/')->assertOk()->assertSee('Orange Money partenaire')->assertSee('/annonce/'.$annonce->id)->assertDontSee('Fini');
+    $this->get($this->site.'/')->assertOk()->assertSee('Orange Money partenaire')->assertSee('/annonce/'.$annonce->ulid)->assertDontSee('Fini');
     $this->get($this->site.'/actualites')->assertDontSee('Orange Money partenaire');
-    $this->get($this->site.'/annonce/'.$annonce->id)->assertRedirect('https://example.com/orange');
+    $this->get($this->site.'/annonce/'.$annonce->ulid)->assertRedirect('https://example.com/orange');
 
     expect($annonce->fresh()->clics)->toBe(1);
 });

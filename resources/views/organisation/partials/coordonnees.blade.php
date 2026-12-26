@@ -1,0 +1,5 @@
+{{-- Coordonnées d'un acheteur sans compte. --}}
+<p><label>Votre nom<br><input name="nom" autocomplete="name" @error('nom') aria-invalid="true" aria-describedby="erreur-nom" @enderror value="{{ old('nom') }}" required minlength="3" maxlength="110"></label> @error('nom')<br><small id="erreur-nom">{{ $message }}</small>@enderror</p>
+<p><label>E-mail<br><input type="email" name="email" autocomplete="email" @error('email') aria-invalid="true" aria-describedby="erreur-email" @enderror value="{{ old('email') }}" required maxlength="255"></label> @error('email')<br><small id="erreur-email">{{ $message }}</small>@enderror</p>
+<p><label>Téléphone<br><input type="tel" name="telephone" autocomplete="tel" @error('telephone') aria-invalid="true" aria-describedby="erreur-telephone" @enderror value="{{ old('telephone') }}" required maxlength="30"></label> @error('telephone')<br><small id="erreur-telephone">{{ $message }}</small>@enderror</p>
+<p style="display:none" aria-hidden="true"><label>Site web <input name="site_web" tabindex="-1" autocomplete="off"></label></p>

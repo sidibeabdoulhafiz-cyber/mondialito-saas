@@ -89,6 +89,19 @@ class Paiement extends Model
         return $this->payable?->suiviPaiement() ?? ['attente' => '', 'confirme' => '', 'libelle' => 'Mon espace', 'url' => MonEspace::getUrl(panel: 'equipe', tenant: $this->organisation)];
     }
 
+    /**
+     * Acheteur : son compte, ou les coordonnées données avec l'achat.
+     */
+    public function nomDuClient(): string
+    {
+        return (string) ($this->user?->name ?? $this->payable?->client_nom ?? 'Client');
+    }
+
+    public function emailDuClient(): ?string
+    {
+        return $this->user?->email ?? $this->payable?->client_email;
+    }
+
     public function payable(): MorphTo
     {
         return $this->morphTo();

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\AppartientAOrganisation;
 use App\Support\Paiements\LienWave;
+use App\Support\Paiements\PasserellePortefeuille;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Model;
 
@@ -16,7 +17,7 @@ class CompteEncaissement extends Model
 {
     use AppartientAOrganisation;
 
-    public const MOYENS = ['saspay' => 'SasPay', 'wave' => 'Lien Wave et reçu'];
+    public const MOYENS = ['saspay' => 'SasPay', 'wave' => 'Lien Wave et reçu', 'portefeuille' => 'Portefeuille'];
 
     protected $table = 'comptes_encaissement';
 
@@ -38,6 +39,7 @@ class CompteEncaissement extends Model
         return match ($this->moyen) {
             'saspay' => filled($this->saspay_cle),
             'wave' => LienWave::estAccepte((string) $this->wave_lien),
+            'portefeuille' => PasserellePortefeuille::estAutorisee(),
             default => false,
         };
     }

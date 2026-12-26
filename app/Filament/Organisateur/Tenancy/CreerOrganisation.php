@@ -6,6 +6,7 @@ use App\Enums\RoleOrganisation;
 use App\Enums\StatutOrganisation;
 use App\Models\Forfait;
 use App\Models\Organisation;
+use App\Support\Facturation\Avantages;
 use App\Support\Organisations\DemandeAcces;
 use App\Support\Organisations\Parrainage;
 use Filament\Forms\Components\Textarea;
@@ -21,7 +22,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * Inscription en libre-service : l'organisateur crée son organisation et en devient propriétaire.
- * L'organisation reste en attente jusqu'à sa validation par la plateforme.
+ * Elle s'ouvre tout de suite, ou attend l'accord de la plateforme selon le réglage de la console.
  */
 class CreerOrganisation extends RegisterTenant
 {
@@ -68,7 +69,7 @@ class CreerOrganisation extends RegisterTenant
                     ->maxLength(80),
                 Textarea::make('presentation')
                     ->label('Présentez votre organisation et vos tournois')
-                    ->helperText('La plateforme lit cette présentation avant d’ouvrir vos pages au public.')
+                    ->helperText(fn (): string => DemandeAcces::ouvertureImmediate(auth()->user()) ? 'Votre espace s’ouvre tout de suite.' : 'La plateforme lit cette présentation avant d’ouvrir vos pages au public.')
                     ->required()
                     ->minLength(20)
                     ->maxLength(1000)
@@ -81,15 +82,16 @@ class CreerOrganisation extends RegisterTenant
      */
     protected function handleRegistration(array $data): Model
     {
-        $organisation = DB::transaction(function () use ($data): Organisation {
+        $immediate = DemandeAcces::ouvertureImmediate(auth()->user());
+        $organisation = DB::transaction(function () use ($data, $immediate): Organisation {
             $organisation = Organisation::create([
                 ...$data,
-                'statut' => StatutOrganisation::EnAttente,
+                'statut' => $immediate ? StatutOrganisation::Active : StatutOrganisation::EnAttente,
                 'email' => auth()->user()->email,
             ]);
 
             // Toute nouvelle organisation part du forfait par défaut (Gratuit), réglé dans la console plateforme.
-            $organisation->forceFill(['forfait_id' => Forfait::parDefaut()?->id])->save();
+            $organisation->forceFill(['forfait_id' => Forfait::parDefaut()?->id, 'valide_at' => $immediate ? now() : null])->save();
             $organisation->ajouterMembre(auth()->user(), RoleOrganisation::Proprietaire);
 
             return $organisation;
@@ -97,6 +99,10 @@ class CreerOrganisation extends RegisterTenant
 
         Parrainage::rattacher($organisation, auth()->user(), request()->cookie(Parrainage::COOKIE));
         DemandeAcces::annoncer($organisation);
+
+        if ($immediate) {
+            Avantages::recompenserLeParrainage($organisation->refresh(), 'validation');
+        }
 
         return $organisation;
     }

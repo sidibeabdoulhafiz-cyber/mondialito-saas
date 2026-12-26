@@ -18,6 +18,7 @@ use App\Support\OrganisationCourante;
 use App\Support\Organisations\DemandeAcces;
 use App\Support\Organisations\Moderation;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
@@ -125,7 +126,10 @@ final class Facturation
      */
     private static function ligneCommission(CarbonImmutable $debut): array
     {
-        $due = (int) Ecriture::query()->where('est_test', false)->where('created_at', '<=', $debut->endOfMonth())->sum('commission')
+        $due = (int) Ecriture::query()->where('est_test', false)
+            // Portefeuille : la commission est déjà retenue sur chaque vente.
+            ->whereHas('paiement', fn (Builder $query) => $query->where(fn (Builder $query) => $query->whereNull('passerelle')->orWhere('passerelle', '!=', 'portefeuille')))
+            ->where('created_at', '<=', $debut->endOfMonth())->sum('commission')
             - (int) FactureLigne::query()->where('cle', 'like', 'commission:%')->sum('montant');
 
         return $due === 0 ? [] : [['cle' => 'commission:'.$debut->format('Y-m'), 'libelle' => 'Commission sur les ventes en ligne · '.$debut->translatedFormat('F Y'), 'montant' => $due]];

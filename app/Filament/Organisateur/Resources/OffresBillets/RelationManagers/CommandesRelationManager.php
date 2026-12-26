@@ -37,10 +37,12 @@ class CommandesRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['user', 'paiements'])->withCount(['billets as entres' => fn (Builder $query) => $query->where('statut', 'utilise')]))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['user', 'paiements', 'codeVente', 'affilie'])->withCount(['billets as entres' => fn (Builder $query) => $query->where('statut', 'utilise')]))
             ->defaultSort('id', 'desc')
             ->columns([
-                TextColumn::make('user.name')->label('Client')->searchable()->description(fn (CommandeBillet $record): string => implode(', ', $record->titulaires))->wrap(),
+                TextColumn::make('client')->label('Client')->state(fn (CommandeBillet $record): string => $record->nomDuClient())
+                    ->searchable(query: fn (Builder $query, string $search) => $query->where(fn (Builder $query) => $query->where('client_nom', 'like', '%'.$search.'%')->orWhere('client_email', 'like', '%'.$search.'%')
+                        ->orWhereHas('user', fn (Builder $query) => $query->where('name', 'like', '%'.$search.'%'))))->description(fn (CommandeBillet $record): string => collect([implode(', ', $record->titulaires), $record->client_telephone, $record->codeVente ? 'Code '.$record->codeVente->code : null, $record->affilie ? 'Par '.$record->affilie->nom : null])->filter()->implode(' · '))->wrap(),
                 TextColumn::make('quantite')->label('Billets')->alignCenter(),
                 TextColumn::make('entres')->label('Entrés')->alignCenter(),
                 TextColumn::make('montant')->formatStateUsing(fn (int $state): string => $state === 0 ? 'Gratuit' : Paiement::francs($state))

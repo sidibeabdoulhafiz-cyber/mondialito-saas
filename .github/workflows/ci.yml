@@ -40,3 +40,53 @@ jobs:
 
       - name: Tests (Pest)
         run: ./vendor/bin/pest
+
+      - name: Mise en ligne et retour arrière (essai)
+        run: bash deploiement/essai.sh
+
+  # La production tourne sur MySQL, les tests sur SQLite : migrations, données fictives, sauvegarde et restauration.
+  mysql:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
+          MYSQL_DATABASE: site
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping" --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_DATABASE: site
+      DB_USERNAME: root
+      DB_PASSWORD: ''
+      SAUVEGARDE_BASE_ESSAI: essai
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, intl, pdo_mysql, zip
+          coverage: none
+
+      - name: Préparer
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          cp .env.example .env
+          php artisan key:generate
+          mysql -h 127.0.0.1 -u root -e 'create database essai'
+
+      - name: Créer la base et ses données fictives
+        run: php artisan migrate --seed --force
+
+      - name: Sauvegarder, puis essayer de restaurer
+        run: |
+          php artisan sauvegarde:faire
+          php artisan sauvegarde:essayer
+
+      - name: Revenir en arrière puis refaire les deux dernières mises à jour de la base
+        run: |
+          php artisan migrate:rollback --step=2 --force
+          php artisan migrate --force

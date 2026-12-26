@@ -29,6 +29,7 @@ use App\Models\Vote;
 use App\Support\Carrieres\Carrieres;
 use App\Support\Contact\Contact;
 use App\Support\OrganisationCourante;
+use App\Support\Paiements\Paiements;
 use App\Support\QrPng;
 use App\Support\Tournois\Barrages;
 use App\Support\Tournois\Classement;
@@ -39,6 +40,7 @@ use App\Support\Tournois\ParcoursPrevu;
 use App\Support\Tournois\PhaseFinale;
 use App\Support\Tournois\Regles;
 use App\Support\Tournois\SchemaTournoi;
+use App\Support\Ventes\Affiliation;
 use App\Support\Visuels\AfficheCalendrier;
 use App\Support\Visuels\ResumeMatch;
 use App\Support\Visuels\VisuelPartage;
@@ -238,13 +240,14 @@ class EspacePublicController extends Controller
             'vote' => $vote->load('tournoi'),
             'resultats' => $vote->resultats_publics ? Votes::resultats($vote) : null,
             'candidats' => $vote->candidats()->get(),
+            'paiementOuvert' => $organisation->aLaFonction(Fonction::VotesPayants) && Paiements::estOuvert(),
             'lienVoter' => PageVotes::getUrl(panel: 'equipe', tenant: $organisation),
         ]);
     }
 
     /**
-     * Page publique d'une offre de billets (reprise de Mondialito Sports) ; l'achat se fait dans l'espace équipe, où
-     * l'acheteur retrouve ses billets.
+     * Page publique d'une offre de billets (reprise de Mondialito Sports) ; l'achat se fait ici sans compte (voir
+     * AchatController), ou dans l'espace équipe.
      */
     public function billets(OrganisationCourante $organisationCourante, OffreBillet $offre): View
     {
@@ -256,7 +259,7 @@ class EspacePublicController extends Controller
             'offre' => $offre,
             'restantes' => $offre->placesRestantes(),
             'motifFermee' => $offre->motifFermee(),
-            'lienAchat' => PageBilletterie::getUrl(['action' => 'acheter', 'actionArguments' => ['offre' => $offre->ulid]], panel: 'equipe', tenant: $organisation),
+            'lienAchat' => PageBilletterie::getUrl(['action' => 'acheter', 'actionArguments' => array_filter(['offre' => $offre->ulid, 'par' => request()->cookie(Affiliation::COOKIE)])], panel: 'equipe', tenant: $organisation),
         ]);
     }
 
@@ -287,9 +290,9 @@ class EspacePublicController extends Controller
     /**
      * Bilan d'un président sur toutes les équipes qu'il a présidées ; seul son nom est affiché.
      */
-    public function president(OrganisationCourante $organisationCourante, int $president): View
+    public function president(OrganisationCourante $organisationCourante, string $president): View
     {
-        $utilisateur = User::query()->findOrFail($president);
+        $utilisateur = User::query()->where('ulid', $president)->firstOrFail();
 
         return $this->responsable($organisationCourante, 'president', $utilisateur->id, $utilisateur->name);
     }

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Filament\Equipe\Pages\Votes;
+use App\Models\Concerns\AchatSansCompte;
 use App\Models\Concerns\AppartientAOrganisation;
 use App\Support\Paiements\Payable;
 use Illuminate\Database\Eloquent\Model;
@@ -15,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
  */
 class VoteParticipation extends Model implements Payable
 {
-    use AppartientAOrganisation;
+    use AchatSansCompte, AppartientAOrganisation;
 
     /**
      * @return array<string, string>
@@ -92,7 +93,7 @@ class VoteParticipation extends Model implements Payable
             'attente' => 'Vos voix seront comptées dès que le paiement est confirmé, avant la clôture du vote.',
             'confirme' => 'Merci ! Vos voix pour '.$this->candidat->nom.' sont comptées.',
             'libelle' => 'Retour aux votes',
-            'url' => Votes::getUrl(panel: 'equipe', tenant: $this->organisation),
+            'url' => $this->user_id === null ? route('organisation.vote', ['organisation' => $this->organisation->slug, 'vote' => $this->vote->slug]) : Votes::getUrl(panel: 'equipe', tenant: $this->organisation),
         ];
     }
 }

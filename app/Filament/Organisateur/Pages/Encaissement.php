@@ -8,6 +8,7 @@ use App\Models\Organisation;
 use App\Models\RegleCommission;
 use App\Support\Facturation\SignatureDuContrat;
 use App\Support\Paiements\Encaissement as ReglageEncaissement;
+use App\Support\Paiements\PasserellePortefeuille;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -58,10 +59,11 @@ class Encaissement extends Page
 
         return $schema->statePath('data')->components([
             Radio::make('moyen')->label('Comment vos clients vous paient-ils ?')->default('')
-                ->options(['' => 'Paiement en ligne fermé', 'saspay' => 'SasPay', 'wave' => 'Lien Wave et reçu'])
+                ->options(['' => 'Paiement en ligne fermé', 'saspay' => 'SasPay', 'wave' => 'Lien Wave et reçu', ...(PasserellePortefeuille::estAutorisee() ? ['portefeuille' => 'Portefeuille (essai)'] : [])])
                 ->descriptions([
                     'saspay' => 'Wave, Orange Money, MTN, Moov ou carte. Chaque paiement est confirmé tout seul.',
                     'wave' => 'Le client paie avec votre lien Wave puis envoie son reçu. Vous validez chaque paiement vous-même.',
+                    'portefeuille' => 'Vos ventes s’ajoutent à votre portefeuille, commission déjà retenue, puis vous demandez vos retraits. En essai : aucun argent réel ne circule.',
                 ]),
             Section::make('Votre compte SasPay')->schema([
                 TextInput::make('saspay_cle')->label('Clé secrète')->password()->autocomplete('off')->maxLength(200)->helperText($enregistree($compte->saspay_cle)),
@@ -91,9 +93,9 @@ class Encaissement extends Page
                         }),
                 ])]),
             Section::make('Ce que vous recevez')->schema([
-                Text::make('Le client paie exactement le prix affiché. L’argent arrive sur votre compte, frais du prestataire déduits. La plateforme ne le détient jamais.'),
+                Text::make($this->compte()->moyen === 'portefeuille' ? 'Le client paie exactement le prix affiché. L’argent arrive dans votre portefeuille.' : 'Le client paie exactement le prix affiché. L’argent arrive sur votre compte, frais du prestataire déduits. La plateforme ne le détient jamais.'),
                 Text::make($commission > 0
-                    ? 'Commission de la plateforme : '.RegleCommission::pourcent($commission).' de chaque vente, facturée chaque mois avec votre abonnement.'
+                    ? 'Commission de la plateforme : '.RegleCommission::pourcent($commission).' de chaque vente, '.($this->compte()->moyen === 'portefeuille' ? 'retenue automatiquement.' : 'facturée chaque mois avec votre abonnement.')
                     : 'La plateforme ne prend aucune commission sur vos ventes.'),
             ]),
         ]);
@@ -116,6 +118,7 @@ class Encaissement extends Page
 
         return match (true) {
             ! $compte->estPret() => Callout::make('Paiement en ligne fermé')->description('Vos ventes payantes n’ouvrent qu’une fois votre compte réglé ici.')->warning(),
+            $compte->moyen === 'portefeuille' => Callout::make('Portefeuille en mode test')->description('Aucun argent réel ne circule. Suivez vos ventes et vos retraits dans « Portefeuille ».')->warning(),
             $compte->moyen === 'saspay' && $compte->cleEstDeTest() => Callout::make('SasPay en mode test')->description('Aucun argent réel ne circule. Une fois en ligne, seuls vos administrateurs peuvent payer dans ce mode : remplacez la clé pour ouvrir vos ventes.')->warning(),
             $compte->moyen === 'saspay' && blank($compte->saspay_secret) => Callout::make('Paiement en ligne ouvert, notifications à finir')->description('Sans secret des notifications, un paiement peut mettre jusqu’à 5 minutes à se confirmer.')->warning(),
             default => Callout::make('Paiement en ligne ouvert : '.CompteEncaissement::MOYENS[$compte->moyen])->description($compte->notification_at ? 'Dernière notification reçue le '.$compte->notification_at->translatedFormat('j F Y à H\hi').'.' : null)->success(),

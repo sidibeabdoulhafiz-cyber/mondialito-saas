@@ -87,9 +87,10 @@ final class SuppressionCompte
             DB::table('demandes_presidence')->where('user_id', $id)->delete();
             // Les ventes restent dans la comptabilité de l'organisation, sans le nom des personnes.
             foreach (DB::table('commandes_billets')->where('user_id', $id)->get(['id', 'quantite']) as $commande) {
-                DB::table('commandes_billets')->where('id', $commande->id)->update(['titulaires' => json_encode(array_fill(0, (int) $commande->quantite, 'Nom effacé'))]);
+                DB::table('commandes_billets')->where('id', $commande->id)->update(['titulaires' => json_encode(array_fill(0, (int) $commande->quantite, 'Nom effacé')), 'client_nom' => null, 'client_email' => null, 'client_telephone' => null, 'cle' => null]);
                 DB::table('billets')->where('commande_billet_id', $commande->id)->update(['titulaire' => 'Nom effacé']);
             }
+            DB::table('vote_participations')->where('user_id', $id)->update(['client_nom' => null, 'client_email' => null, 'client_telephone' => null, 'cle' => null]);
             // Reçus Wave : l'image et le téléphone partent, le numéro de transaction reste pour la comptabilité.
             Storage::disk('local')->delete(DB::table('paiements')->where('user_id', $id)->whereNotNull('capture')->pluck('capture')->all());
             DB::table('paiements')->where('user_id', $id)->update(['capture' => null, 'telephone' => null]);
