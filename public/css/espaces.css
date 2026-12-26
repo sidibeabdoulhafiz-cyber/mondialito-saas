@@ -1,44 +1,114 @@
 /*
- * Habillage des espaces de gestion (organisateur, équipe, plateforme), posé sur Filament. Aucune couleur de marque ici :
- * --nuit, --vif et --accent viennent de config/marque.php ou de l'organisation (voir App\Filament\Support\Habillage).
+ * Habillage des espaces de gestion (organisateur, équipe, plateforme), posé sur Filament. Même langage que le site public :
+ * aplats, lignes de terrain, angles nets, chiffres en grand. Aucune couleur de marque ici : --nuit, --vif et --accent
+ * viennent de config/marque.php ou de l'organisation (App\Filament\Support\Habillage).
  */
-:root { --menu-texte: #ffffffd9; }
+:root {
+    --ciel: color-mix(in srgb, var(--vif) 6%, #fff); --ligne: color-mix(in srgb, var(--nuit) 14%, #fff);
+    --gris: color-mix(in srgb, var(--nuit) 40%, #595f6e); --trait: #ffffff40; --direct: #c9281d;
+}
 
-/* Fond des pages */
-.fi-body { background: color-mix(in srgb, var(--vif) 5%, #f6f7fb); }
+/* ── Cadre : barre du haut et menu blancs, la couleur est gardée pour ce qui compte ── */
+.fi-body { background: color-mix(in srgb, var(--vif) 4%, #fafafc); }
+.fi-topbar, .fi-sidebar-header, .fi-main-sidebar { background: #fff !important; }
+.fi-topbar, .fi-sidebar-header { box-shadow: 0 1px 0 var(--ligne) !important; }
+.fi-main-sidebar { box-shadow: 1px 0 0 var(--ligne) !important; }
+.fi-topbar .fi-logo, .fi-sidebar .fi-logo { color: var(--nuit); font-size: 1.2rem; font-weight: 800; letter-spacing: -.02em; }
+.fi-sidebar-nav { scrollbar-width: thin; scrollbar-color: var(--ligne) transparent; }
+.fi-sidebar-group-label { color: var(--gris) !important; font-size: .85rem; font-weight: 600; }
+.fi-sidebar-item-btn { min-height: 44px; border-radius: 4px; }
+.fi-sidebar-item-btn .fi-sidebar-item-label { color: var(--nuit) !important; font-size: .98rem; font-weight: 500; }
+.fi-sidebar-item-btn > .fi-icon { color: var(--gris) !important; }
+.fi-sidebar-item-btn:hover, .fi-sidebar-item-btn:focus-visible { background: var(--ciel) !important; }
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn { background: var(--vif) !important; }
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-sidebar-item-label, .fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-icon { color: #fff !important; font-weight: 700; }
+.fi-tenant-menu-trigger { min-height: 48px; border-radius: 4px; background: var(--ciel) !important; }
+.fi-tenant-menu-trigger, .fi-tenant-menu-trigger * { color: var(--nuit) !important; }
+.fi-tenant-menu-trigger .fi-avatar { border-radius: 4px; color: #fff !important; }
 
-/* Barre du haut et menu */
-.fi-topbar, .fi-sidebar-header, .fi-main-sidebar { background: var(--nuit) !important; color: #fff; }
-.fi-topbar, .fi-sidebar-header { box-shadow: none !important; border-bottom: 1px solid #ffffff1f; }
-.fi-topbar .fi-logo, .fi-sidebar .fi-logo { color: #fff; font-weight: 800; }
-.fi-topbar img.fi-logo, .fi-sidebar img.fi-logo { padding: 3px 6px; border-radius: 10px; background: #fff; }
-.fi-topbar > * .fi-icon-btn, .fi-topbar .fi-topbar-open-sidebar-btn, .fi-topbar .fi-topbar-close-sidebar-btn { color: #fff; }
-.fi-sidebar-nav { scrollbar-width: thin; scrollbar-color: #ffffff40 transparent; }
-.fi-sidebar-group-label { color: var(--accent) !important; font-weight: 700; }
-.fi-sidebar-group-btn .fi-icon, .fi-sidebar-group-collapse-btn { color: var(--menu-texte) !important; }
-.fi-sidebar-item-btn { min-height: 44px; border-radius: 12px; }
-.fi-sidebar-item-btn .fi-sidebar-item-label, .fi-sidebar-item-btn .fi-icon { color: var(--menu-texte) !important; }
-.fi-sidebar-item-btn:hover, .fi-sidebar-item-btn:focus-visible { background: #ffffff1f !important; }
-.fi-sidebar-item.fi-active > .fi-sidebar-item-btn { background: var(--accent) !important; }
-.fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-sidebar-item-label, .fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-icon { color: var(--nuit) !important; font-weight: 700; }
-.fi-tenant-menu-trigger { min-height: 44px; border-radius: 12px; background: #ffffff14 !important; }
-.fi-tenant-menu-trigger, .fi-tenant-menu-trigger * { color: #fff !important; }
-.fi-tenant-menu-trigger:hover { background: #ffffff26 !important; }
+/* ── Titres, sections, tableaux ── */
+.fi-header-heading { color: var(--nuit); font-size: clamp(1.9rem, 5vw, 2.6rem) !important; font-weight: 800; letter-spacing: -.03em; line-height: 1.05; }
+.fi-section, .fi-ta-ctn, .fi-wi-stats-overview-stat, .fi-callout, .fi-modal-window { border-radius: 8px !important; }
+.fi-section:not(.fi-section-not-contained), .fi-ta-ctn, .fi-wi-stats-overview-stat { box-shadow: 0 0 0 1px var(--ligne) !important; }
+.fi-section-header-heading, .fi-modal-heading { color: var(--nuit); font-size: 1.2rem; font-weight: 700; letter-spacing: -.01em; }
+.fi-ta-header-cell, .fi-ta-actions-header-cell, .fi-ta-selection-cell:is(th) { background: #fff; border-bottom: 3px solid var(--nuit); }
+.fi-ta-header-cell, .fi-ta-header-cell * { color: var(--gris) !important; font-weight: 600; }
+.fi-ta-row:hover { background: var(--ciel) !important; }
+.fi-ta-text-item, .fi-ta-cell { font-variant-numeric: tabular-nums; }
+.fi-ta-empty-state-heading { font-size: 1.3rem; font-weight: 800; }
+.fi-tabs { border-radius: 4px !important; }
+.fi-tabs-item, .fi-dropdown-list-item, .fi-input-wrp, .fi-badge, .fi-dropdown-panel, .fi-fo-builder-item, .fi-fo-repeater-item { border-radius: 4px !important; }
+.fi-tabs-item.fi-active { background: var(--nuit) !important; }
+.fi-tabs-item.fi-active * { color: #fff !important; }
 
-/* Contenu */
-.fi-header-heading { font-weight: 800; }
-.fi-header-heading { color: var(--nuit); }
-.fi-section, .fi-ta-ctn, .fi-wi-stats-overview-stat { border-radius: 18px !important; }
-.fi-ta-header-cell, .fi-ta-actions-header-cell, .fi-ta-selection-cell:is(th) { background: color-mix(in srgb, var(--vif) 7%, #fff); }
-.fi-btn { border-radius: 99px; }
-.fi-wi-stats-overview-stat { border-top: 4px solid var(--vif); }
-
-/* Connexion, inscription, création de l'espace */
-.fi-simple-layout { background: radial-gradient(90% 90% at 50% 0%, var(--vif) 0%, var(--nuit) 65%) var(--nuit); }
-.fi-simple-main { border-radius: 24px !important; box-shadow: 0 24px 60px -20px #000a !important; border-top: 6px solid var(--accent); }
-.fi-simple-main .fi-logo { color: var(--nuit); font-weight: 800; }
-
-/* Bouton principal : la couleur franche de la marque, texte blanc (contraste vérifié par Marque::teintes) */
+/* ── Boutons : la couleur franche de la marque, texte blanc (contraste vérifié par Marque::teintes) ── */
+.fi-btn { border-radius: 4px; font-weight: 700; }
 .fi-btn.fi-color-primary:not(.fi-outlined) { background: var(--vif) !important; color: #fff !important; }
 .fi-btn.fi-color-primary:not(.fi-outlined) .fi-icon { color: #fff !important; }
 .fi-btn.fi-color-primary:not(.fi-outlined):hover { background: var(--nuit) !important; }
+
+/* Une action par ligne de tableau : discrète, sinon chaque ligne crie autant que le bouton de la page. */
+.fi-ta-row .fi-btn.fi-color-primary:not(.fi-outlined) { background: #fff !important; color: var(--vif) !important; box-shadow: inset 0 0 0 1.5px var(--vif); }
+.fi-ta-row .fi-btn.fi-color-primary:not(.fi-outlined) .fi-icon { color: var(--vif) !important; }
+.fi-ta-row .fi-btn.fi-color-primary:not(.fi-outlined):hover { background: var(--ciel) !important; }
+
+/* ── Tableau de bord : le bandeau porte le titre, celui de la page reste pour les lecteurs d'écran ── */
+.fi-page:has(.ms-bienvenue) .fi-header { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.ms-bienvenue { position: relative; isolation: isolate; overflow: hidden; padding: 1.5rem; border-radius: 8px; background: var(--vif); color: #fff; }
+.ms-bienvenue::before, .ms-bienvenue::after { content: ''; position: absolute; z-index: -1; }
+.ms-bienvenue::before { right: -4rem; top: 50%; width: 18rem; aspect-ratio: 1; margin-top: -9rem; border: 3px solid var(--trait); border-radius: 50%; }
+.ms-bienvenue::after { right: 5rem; top: 0; bottom: 0; width: 3px; background: var(--trait); }
+.ms-bienvenue p { font-weight: 600; }
+.ms-bienvenue h2 { max-width: 18ch; margin: .35rem 0 1.25rem; font-size: clamp(2rem, 7vw, 3.2rem); font-weight: 800; letter-spacing: -.03em; line-height: .98; }
+.ms-liens { display: flex; flex-wrap: wrap; gap: .6rem; }
+.ms-liens a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1.1rem; border-radius: 4px; box-shadow: inset 0 0 0 1.5px #fff; font-weight: 700; }
+.ms-liens a:hover { background: #fff; color: var(--nuit); }
+.ms-liens a.ms-principal { background: var(--accent); box-shadow: none; color: var(--nuit); }
+.ms-liens a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+.ms-chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 1.25rem 1.1rem; }
+.ms-chiffres a { display: flex; flex-direction: column; height: 100%; padding-top: .7rem; border-top: 3px solid var(--ligne); }
+.ms-chiffres a:hover { border-top-color: var(--vif); }
+.ms-chiffres span { font-weight: 600; line-height: 1.25; color: var(--nuit); }
+.ms-chiffres strong { order: -1; font-size: 2.6rem; font-weight: 800; letter-spacing: -.03em; line-height: 1; color: var(--nuit); font-variant-numeric: tabular-nums; }
+.ms-chiffres small { font-size: .9rem; color: var(--gris); }
+.ms-chiffres .ms-attend a { border-top-color: var(--vif); }
+.ms-chiffres .ms-attend strong { color: var(--vif); }
+
+.ms-lignes li { display: flex; align-items: center; gap: 1rem; min-height: 60px; padding: .6rem 0; border-top: 1px solid var(--ligne); }
+.ms-lignes li:first-child { border-top: 0; }
+.ms-lignes strong { display: block; color: var(--nuit); font-weight: 700; }
+.ms-lignes span { font-size: .9rem; color: var(--gris); }
+.ms-lignes a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ms-etapes { display: grid; gap: .25rem 2rem; }
+.ms-etapes li { display: flex; align-items: center; gap: .75rem; min-height: 52px; }
+.ms-etapes li > span:not(.fi-badge) { flex: 1; line-height: 1.3; }
+.ms-etapes .fi-badge { flex: 0 0 4.2rem; }
+.ms-etapes small { font-size: .88rem; color: var(--gris); }
+.ms-etapes .ms-fait strong { font-weight: 500; color: var(--gris); }
+.ms-etapes .ms-fait small { display: none; }
+@media (min-width: 1024px) { .ms-etapes { grid-template-columns: 1fr 1fr; } }
+.ms-quand { flex: 0 0 5.5rem; }
+.ms-quoi { flex: 1; min-width: 0; }
+.ms-score { padding: .15rem .6rem; border-radius: 4px; background: var(--nuit); color: var(--accent); font-size: 1.3rem; font-weight: 800; white-space: nowrap; }
+.ms-direct .ms-quand strong { color: var(--direct); }
+.ms-jauge { display: block; height: 6px; margin-top: .5rem; background: var(--ligne); }
+.ms-jauge > i { display: block; height: 100%; background: var(--vif); }
+.ms-note { padding-top: .75rem; border-top: 1px solid var(--ligne); }
+.ms-vide { color: var(--gris); }
+.fi-wi-stats-overview-stat-value { font-size: 2.2rem !important; font-weight: 800 !important; letter-spacing: -.03em; color: var(--nuit); }
+
+/* ── Connexion, inscription, création de l'espace : le terrain d'un côté, le formulaire de l'autre ── */
+.fi-simple-layout { position: relative; isolation: isolate; overflow: hidden; background: var(--vif); }
+.fi-simple-layout::before, .fi-simple-layout::after { content: ''; position: absolute; z-index: -1; }
+.fi-simple-layout::before { left: 50%; top: 50%; width: min(150vw, 46rem); aspect-ratio: 1; border: 3px solid var(--trait); border-radius: 50%; transform: translate(-50%, -50%); }
+.fi-simple-layout::after { left: 50%; top: 0; bottom: 0; width: 3px; background: var(--trait); }
+.fi-simple-main { border-radius: 8px !important; box-shadow: none !important; }
+.fi-simple-main .fi-logo { color: var(--vif); font-weight: 800; letter-spacing: -.02em; }
+.fi-simple-header-heading { color: var(--nuit); font-size: 1.8rem !important; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
+.fi-simple-main .fi-btn { min-height: 46px; }
+
+@media (max-width: 639px) {
+    .fi-ta-cell .fi-ta-col > *, .fi-ta-header-cell { padding-inline: .5rem !important; }
+    .fi-ta-row .fi-btn { padding-inline: .6rem; }
+}

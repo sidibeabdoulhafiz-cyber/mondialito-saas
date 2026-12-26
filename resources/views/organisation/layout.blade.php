@@ -34,7 +34,7 @@
         <div class="cadre">
             <a class="logo" href="{{ $logoDuTournoi ? '/tournois/'.$tournoiDeLaPage->slug : '/' }}">
                 @if ($logo)
-                    <img class="sur-blanc" src="{{ $logo }}" alt="{{ $logoDuTournoi ? $tournoiDeLaPage->nom : $organisation->nom }}" height="44">
+                    <img src="{{ $logo }}" alt="{{ $logoDuTournoi ? $tournoiDeLaPage->nom : $organisation->nom }}" height="44">
                 @else
                     {{ $organisation->nom }}
                 @endif

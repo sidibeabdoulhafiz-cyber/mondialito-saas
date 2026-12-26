@@ -40,7 +40,7 @@
                 @endforeach
             </div>
             <p class="sous-duel"><span @class(['etiquette', 'direct' => $enDirect]) data-etat="{{ $match->ulid }}" data-en-direct="{{ $enDirect ? 1 : 0 }}">{{ $match->texteForfait() ?? $match->statut->getLabel() }}</span></p>
-            <p class="repere sous-duel">{{ $match->libellePhase() }} · {{ $match->date_heure ? ucfirst($match->date_heure->translatedFormat('l j F Y à H\hi')) : 'Date à confirmer' }}@if ($match->terrain){{ ' · '.$match->terrain }}@endif</p>
+            <p class="repere sous-duel">{{ $match->libellePhase() }}{{ $match->date_heure ? ' · '.ucfirst($match->date_heure->translatedFormat('l j F Y à H\hi')) : ($match->statut->aCommence() ? '' : ' · Date à confirmer') }}@if ($match->terrain){{ ' · '.$match->terrain }}@endif</p>
         </div>
     </section>
 @endsection

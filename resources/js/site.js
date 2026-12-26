@@ -63,7 +63,7 @@ gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
     const recharge = performance.getEntriesByType('navigation')[0]?.type === 'reload';
 
     if (!recharge && performance.now() < 1500) {
-        const tete = tous('.nuit .etiquette, .nuit h1, .nuit .repere, .nuit .duel, .nuit .boutons, .page > h1, .page > article > h1');
+        const tete = tous('.nuit .etiquette, .nuit h1, .nuit .repere, .nuit .duel, .nuit .boutons, .nuit .recherche, .page > h1, .page > article > h1');
         const visibles = tete.filter((element) => element.closest('.diapo') === null);
         gsap.timeline({ defaults: { duration: 0.6, ease: 'power3.out' } })
             .from('.nuit .fond', { scale: 1.08, duration: 1 }, 0)
@@ -72,7 +72,7 @@ gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
     }
 
     // Cartes et sections encore sous l'écran : elles montent en arrivant. Opacité seule : le clavier les atteint toujours.
-    const attente = recharge ? [] : tous('.carte-match, .grille > *, .encart, .liste, .page table, .chiffres > div, .partenaires li')
+    const attente = recharge ? [] : tous('.carte-match, .affiche, .grille > *, .encart, .liste, .page table, .chiffres > div, .etapes li, .offres > li, .partenaires li')
         .filter((element) => element.getBoundingClientRect().top > window.innerHeight);
     const montrer = (elements) => gsap.to(elements, { y: 0, opacity: 1, duration: 0.5, stagger: { amount: 0.25 }, ease: 'power2.out', overwrite: true, clearProps: 'transform,opacity' });
     const toutMontrer = () => { ScrollTrigger.getAll().forEach((declencheur) => declencheur.vars.id === 'attente' && declencheur.kill()); gsap.set(attente, { clearProps: 'transform,opacity' }); };
@@ -81,6 +81,9 @@ gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
         gsap.set(attente, { y: 26, opacity: 0 });
         ScrollTrigger.batch(attente, { id: 'attente', start: 'top 94%', once: true, onEnter: montrer });
         window.addEventListener('beforeprint', toutMontrer);
+        // Un saut vers une partie de la page : elle est déjà là, sans attendre l'animation.
+        window.addEventListener('hashchange', toutMontrer);
+        document.addEventListener('click', ({ target }) => { if (target.closest('a[href*="#"]')) { toutMontrer(); } });
         document.addEventListener('focusin', ({ target }) => { const carte = attente.find((element) => element.contains(target)); if (carte) { montrer(carte); } });
     }
 

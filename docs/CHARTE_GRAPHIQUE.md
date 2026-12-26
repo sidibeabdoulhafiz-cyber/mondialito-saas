@@ -40,6 +40,19 @@ couleur de marque n'y est écrite) et les animations, faites avec GSAP, dans `re
 
 Tant qu'un logo manque, le nom s'affiche à sa place.
 
+## Règles de dessin (« tableau d'affichage de stade »)
+
+Elles valent pour le site public et les espaces de gestion, quelle que soit la couleur.
+
+- **Aplats** : pas de dégradé ni d'effet de verre. Le décor, ce sont les lignes du terrain (rond central, ligne médiane).
+- **Couleur** : `--vif` pour les bandeaux, le bouton principal et l'élément actif ; `--nuit` pour les titres et les scores ; `--accent` en fond, ou en texte sur `--nuit` seulement. Texte blanc sur `--vif`.
+- **Barre du haut et menu blancs** : la couleur est gardée pour ce qui compte.
+- **Angles** : 8 px pour les cartes, 4 px pour les boutons et les champs.
+- **Listes et tableaux** : un filet de 3 px au-dessus, des lignes fines entre les rangs, pas une boîte par ligne.
+- **Titres et chiffres** : graisse 800, serrés ; scores en grand.
+- **Un seul bouton plein par groupe** ; les actions d'une ligne de tableau sont au trait.
+- **Cibles** : 44 px au moins. **Mouvement** : GSAP, court, coupé si « réduire les animations » est activé.
+
 ## Marque par organisation (prête pour les versions suivantes)
 
 - Chaque organisation a un `logo` et une `couleur` (table `organisations`).
