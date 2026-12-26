@@ -5,6 +5,7 @@ use App\Models\CodePromo;
 use App\Models\Concerns\AppartientAOrganisation;
 use App\Models\Contrat;
 use App\Models\Entraineur;
+use App\Models\ErreurApplication;
 use App\Models\Forfait;
 use App\Models\Membre;
 use App\Models\ModeleAffiche;
@@ -29,11 +30,12 @@ arch('chaque modèle métier appartient à une organisation')
         Membre::class,
         // Forfaits : réglés par la plateforme, communs à toutes les organisations.
         Forfait::class,
-        // Contrat, commissions, réglages, codes promo et modèles d'affiches : tenus par la plateforme.
+        // Contrat, commissions, réglages, codes promo, modèles d'affiches et erreurs du site : tenus par la plateforme.
         Contrat::class,
         RegleCommission::class,
         Reglage::class,
         CodePromo::class,
+        ErreurApplication::class,
         ModeleAffiche::class,
         // Carrières : communes à toutes les organisations.
         Sportif::class,

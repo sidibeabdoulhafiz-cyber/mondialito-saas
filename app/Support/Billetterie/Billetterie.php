@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Support\Organisations\Staff;
 use App\Support\Paiements\Acheteur;
 use App\Support\Paiements\Paiements;
+use App\Support\Sms\Sms;
 use App\Support\Ventes\Affiliation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -125,6 +126,7 @@ final class Billetterie
      */
     private static function envoyer(CommandeBillet $commande): void
     {
+        Sms::envoyer('billets', $commande->client_telephone, $commande->organisation->nom.' - Vos billets sont prets'.(($lien = $commande->lienSansCompte()) ? ' : '.$lien : ', voyez votre e-mail.'));
         $mail = new BilletsEmis($commande->load(['user', 'billets', 'offre.tournoi', 'offre.rencontre']));
         $sujet = $mail->envelope()->subject;
         $email = $commande->emailDuClient();

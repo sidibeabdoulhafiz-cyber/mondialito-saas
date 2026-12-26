@@ -19,6 +19,7 @@
     <title>@yield('titre') · {{ $organisation->nom }}</title>
 </head>
 <body>
+    @includeWhen(\App\Support\Exploitation\Demo::estActive(), 'organisation.partials.demo')
     <a class="evitement" href="#contenu">Aller au contenu</a>
     @php($fete = request()->routeIs('organisation.accueil') ? \App\Support\Fetes::enCours($organisation) : null)
     <header>

@@ -290,9 +290,9 @@ class EspacePublicController extends Controller
     /**
      * Bilan d'un président sur toutes les équipes qu'il a présidées ; seul son nom est affiché.
      */
-    public function president(OrganisationCourante $organisationCourante, int $president): View
+    public function president(OrganisationCourante $organisationCourante, string $president): View
     {
-        $utilisateur = User::query()->findOrFail($president);
+        $utilisateur = User::query()->where('ulid', $president)->firstOrFail();
 
         return $this->responsable($organisationCourante, 'president', $utilisateur->id, $utilisateur->name);
     }

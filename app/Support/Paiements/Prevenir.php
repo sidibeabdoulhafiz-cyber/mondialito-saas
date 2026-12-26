@@ -8,6 +8,7 @@ use App\Mail\MessagePlateforme;
 use App\Models\EmailJournal;
 use App\Models\Paiement;
 use App\Support\Organisations\Moderation;
+use App\Support\Sms\Sms;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
 
@@ -24,6 +25,7 @@ final class Prevenir
     {
         if (in_array($paiement->objet, ['inscriptions', 'votes'], true)) {
             self::client($paiement, 'Paiement confirmé · '.$paiement->reference, [$paiement->libelle().' : '.$paiement->montantAffiche().'.', $paiement->suivi()['confirme']]);
+            self::sms($paiement, 'paiement', $paiement->reference.' : paiement de '.$paiement->montantAffiche().' confirme.');
         }
     }
 
@@ -33,11 +35,13 @@ final class Prevenir
     public static function achatSansCompte(Paiement $paiement): void
     {
         self::client($paiement, 'Votre achat à payer · '.$paiement->reference, [$paiement->libelle().' : '.$paiement->montantAffiche().'.', $paiement->suivi()['attente'], 'Gardez ce message : son lien ouvre votre achat sans mot de passe.']);
+        self::sms($paiement, 'achat', 'Achat a payer : '.$paiement->montantAffiche().'. Votre lien : '.PagePaiement::urlDe($paiement));
     }
 
     public static function recuRefuse(Paiement $paiement): void
     {
         self::client($paiement, 'Reçu à renvoyer · '.$paiement->reference, [$paiement->libelle().' : votre reçu n’a pas été accepté.', (string) $paiement->motif_refus, 'Vous pouvez envoyer un nouveau reçu.']);
+        self::sms($paiement, 'recu', 'Recu refuse pour '.$paiement->reference.'. Renvoyez-le : '.PagePaiement::urlDe($paiement));
     }
 
     public static function recuAVerifier(Paiement $paiement): void
@@ -50,6 +54,14 @@ final class Prevenir
         self::organisation($paiement, 'Paiement à rembourser · '.$paiement->reference, [
             'Un client a payé '.$paiement->montantAffiche().' après l’annulation de son achat. Rien ne lui a été délivré.', 'Remboursez-le, puis notez-le dans « Paiements ».',
         ]);
+    }
+
+    /**
+     * Seulement l'acheteur sans compte : lui seul a donné un numéro pour cet achat.
+     */
+    private static function sms(Paiement $paiement, string $objet, string $texte): void
+    {
+        Sms::envoyer($objet, $paiement->payable?->client_telephone, $paiement->organisation->nom.' - '.$texte);
     }
 
     /**

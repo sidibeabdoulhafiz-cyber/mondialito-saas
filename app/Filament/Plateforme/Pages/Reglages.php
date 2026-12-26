@@ -4,6 +4,7 @@ namespace App\Filament\Plateforme\Pages;
 
 use App\Enums\TypeAvantage;
 use App\Models\Reglage;
+use App\Models\SmsJournal;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -19,7 +20,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 
 /**
- * Réglages communs de la plateforme : mention, inscriptions, portefeuille et parrainage.
+ * Réglages communs de la plateforme : mention, inscriptions, portefeuille, SMS et parrainage.
  */
 class Reglages extends Page
 {
@@ -39,7 +40,7 @@ class Reglages extends Page
 
     public function mount(): void
     {
-        $this->form->fill(['mention' => Reglage::lire('mention'), 'parrainage' => Reglage::lire('parrainage'), 'inscription' => Reglage::lire('inscription'), 'portefeuille' => Reglage::lire('portefeuille')]);
+        $this->form->fill(['mention' => Reglage::lire('mention'), 'parrainage' => Reglage::lire('parrainage'), 'inscription' => Reglage::lire('inscription'), 'portefeuille' => Reglage::lire('portefeuille'), 'sms' => Reglage::lire('sms')]);
     }
 
     public function form(Schema $schema): Schema
@@ -56,6 +57,10 @@ class Reglages extends Page
             Section::make('Portefeuille des organisateurs')->description('En mode test pour le moment. La commission se règle dans les forfaits et dans « Commissions ».')->columns(['default' => 1, 'sm' => 2])->schema([
                 TextInput::make('portefeuille.delai_heures')->label('Heures avant qu’une vente soit disponible')->integer()->minValue(0)->maxValue(720)->required(),
                 TextInput::make('portefeuille.retrait_minimum')->label('Plus petit retrait (F CFA)')->integer()->minValue(1)->maxValue(1000000)->required(),
+            ]),
+            Section::make('SMS aux acheteurs')->description('En plus de l’e-mail. Aucun ne part tant qu’un prestataire n’est pas réglé sur le serveur.')->columns(['default' => 1, 'sm' => 2])->schema([
+                ...array_map(fn (string $objet, string $libelle): Toggle => Toggle::make('sms.'.$objet)->label($libelle), array_keys(SmsJournal::OBJETS), SmsJournal::OBJETS),
+                TextInput::make('sms.maximum')->label('SMS au plus par organisation et par mois')->integer()->minValue(0)->maxValue(100000)->required()->columnSpanFull(),
             ]),
             Section::make('Parrainage')->description('Une récompense par organisation amenée. Un changement ne touche pas les récompenses déjà données.')->columns(['default' => 1, 'sm' => 2])->schema([
                 Toggle::make('parrainage.actif')->label('Récompenses ouvertes')->columnSpanFull(),
@@ -84,6 +89,7 @@ class Reglages extends Page
         Reglage::ecrire('parrainage', $donnees['parrainage']);
         Reglage::ecrire('inscription', ['immediate' => (bool) $donnees['inscription']['immediate'], 'maximum' => (int) $donnees['inscription']['maximum']]);
         Reglage::ecrire('portefeuille', ['delai_heures' => (int) $donnees['portefeuille']['delai_heures'], 'retrait_minimum' => (int) $donnees['portefeuille']['retrait_minimum']]);
+        Reglage::ecrire('sms', [...array_map(boolval(...), array_intersect_key($donnees['sms'], SmsJournal::OBJETS)), 'maximum' => (int) $donnees['sms']['maximum']]);
         Notification::make()->success()->title('Réglages enregistrés.')->send();
     }
 }
