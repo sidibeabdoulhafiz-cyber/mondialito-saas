@@ -17,6 +17,7 @@
 
     @forelse ($actualites as $actualite)
         <article>
+            @if ($actualite->urlImage())<img class="vignette" src="{{ $actualite->urlImage() }}" alt="" width="352" height="198" loading="lazy" decoding="async">@endif
             <h2><a href="/actualites/{{ $actualite->slug }}">{{ $actualite->titre }}</a></h2>
             <p>{{ $actualite->published_at?->translatedFormat('j F Y') }}@if ($actualite->categorie) · {{ $actualite->categorie }}@endif</p>
             <p>{{ $actualite->extrait() }}</p>

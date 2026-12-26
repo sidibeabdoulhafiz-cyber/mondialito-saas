@@ -5,6 +5,7 @@
 
 @section('contenu')
     <article>
+        @include('organisation.partials.image', ['url' => $vote->urlImage()])
         <h1>{{ $vote->titre }}</h1>
         <p>
             {{ $vote->libelleEtat() }}
@@ -41,11 +42,11 @@
         <ol>
             @if ($resultats !== null)
                 @foreach ($resultats as $ligne)
-                    <li>{{ $ligne['candidat']->nom }}@if ($ligne['candidat']->precision) ({{ $ligne['candidat']->precision }})@endif : {{ $ligne['voix'] }} voix, {{ $ligne['part'] }} %</li>
+                    <li>@include('organisation.partials.portrait', ['candidat' => $ligne['candidat']]){{ $ligne['candidat']->nom }}@if ($ligne['candidat']->precision) ({{ $ligne['candidat']->precision }})@endif : {{ $ligne['voix'] }} voix, {{ $ligne['part'] }} %</li>
                 @endforeach
             @else
                 @foreach ($candidats as $candidat)
-                    <li>{{ $candidat->nom }}@if ($candidat->precision) ({{ $candidat->precision }})@endif</li>
+                    <li>@include('organisation.partials.portrait'){{ $candidat->nom }}@if ($candidat->precision) ({{ $candidat->precision }})@endif</li>
                 @endforeach
             @endif
         </ol>

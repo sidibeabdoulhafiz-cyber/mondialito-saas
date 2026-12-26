@@ -2,16 +2,19 @@
 
 namespace App\Support\Tournois;
 
+use App\Enums\StatutLicence;
 use App\Enums\StatutRencontre;
 use App\Enums\TypeBut;
 use App\Enums\TypeCarton;
 use App\Models\Equipe;
 use App\Models\EvenementRencontre;
 use App\Models\Joueur;
+use App\Models\Licence;
 use App\Models\Rencontre;
 use App\Support\Filigrane;
 use App\Support\Gd;
 use App\Support\PdfImages;
+use App\Support\QrPng;
 use GdImage;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -20,12 +23,13 @@ use Illuminate\Support\Str;
  * Feuille de match imprimable (reprise de Mondialito Sports : FeuilleMatchPdf) : fond blanc, A4, 3 pages,
  * uniquement des données réelles.
  *
- *  1. Feuille de match : les deux équipes en colonnes (jusqu'à 20 joueurs chacune) avec numéro et nom ; score ; signatures.
- *  2. Contrôle des joueurs : cases « présent » et « identité vérifiée ».
+ *  1. Feuille de match : les deux équipes en colonnes (jusqu'à 20 joueurs chacune) avec numéro, nom, licence et QR code de la
+ *     licence (lu par « Contrôle des entrées ») ; score ; signatures. Sans licences dans le tournoi, le poste les remplace.
+ *  2. Contrôle des joueurs : statut de chaque licence, cases « présent » et « identité vérifiée ».
  *  3. Rapport des officiels : buts, cartons, remplacements, incidents (déjà saisis s'il y en a, sinon lignes vides),
  *     rapport de l'arbitre, rapport du commissaire, signatures.
  *
- * Aucune donnée privée : ni téléphone, ni e-mail, ni date de naissance. Les licences viendront avec leur module.
+ * Aucune donnée privée : ni téléphone, ni e-mail, ni date de naissance.
  */
 final class FeuilleDeMatchPdf
 {
@@ -84,6 +88,20 @@ final class FeuilleDeMatchPdf
             ->orderByRaw('numero is null')->orderBy('numero')->orderBy('nom')->get();
     }
 
+    /**
+     * Licences de l'équipe par joueur, ou null si le tournoi n'en utilise pas.
+     *
+     * @return Collection<int, Licence>|null
+     */
+    private static function licences(Rencontre $rencontre, ?Equipe $equipe): ?Collection
+    {
+        if (! Licence::query()->where('tournoi_id', $rencontre->tournoi_id)->exists()) {
+            return null;
+        }
+
+        return Licence::query()->where('tournoi_id', $rencontre->tournoi_id)->where('equipe_id', $equipe?->id)->get()->keyBy('joueur_id');
+    }
+
     // ------------------------------------------------------------------ pages
 
     private static function pageFeuille(Rencontre $rencontre): GdImage
@@ -104,7 +122,7 @@ final class FeuilleDeMatchPdf
         // Deux colonnes d'équipes
         $largeur = (int) ((self::L - 2 * self::M - 40) / 2);
         foreach ([[$rencontre->equipeDomicile, self::M, 'DOMICILE'], [$rencontre->equipeExterieur, self::M + $largeur + 40, 'EXTÉRIEUR']] as [$equipe, $x, $cote]) {
-            self::colonneEquipe($im, $equipe, $cote, $x, $y, $largeur);
+            self::colonneEquipe($im, $rencontre, $equipe, $cote, $x, $y, $largeur);
         }
 
         self::signatures($im, self::H - 300, ['Président / capitaine (domicile)', 'Arbitre principal', 'Président / capitaine (extérieur)']);
@@ -112,7 +130,7 @@ final class FeuilleDeMatchPdf
         return $im;
     }
 
-    private static function colonneEquipe(GdImage $im, ?Equipe $equipe, string $cote, int $x, int $y, int $largeur): void
+    private static function colonneEquipe(GdImage $im, Rencontre $rencontre, ?Equipe $equipe, string $cote, int $x, int $y, int $largeur): void
     {
         Gd::texte($im, $cote, 18, 800, self::GRIS, $x, $y + 22);
         $nom = $equipe?->nom ?? 'À déterminer';
@@ -122,10 +140,12 @@ final class FeuilleDeMatchPdf
         $y += 4;
         $cN = $x + 8;
         $cNom = $x + 70;
-        $cPoste = $x + $largeur - 200;
+        $licences = self::licences($rencontre, $equipe);
+        $cPoste = $x + $largeur - ($licences === null ? 200 : 330);
+        $cQr = $x + $largeur - 90;
         Gd::texte($im, 'N°', 17, 800, self::GRIS, $cN, $y + 34);
         Gd::texte($im, 'JOUEUR', 17, 800, self::GRIS, $cNom, $y + 34);
-        Gd::texte($im, 'POSTE', 17, 800, self::GRIS, $cPoste, $y + 34);
+        Gd::texte($im, $licences === null ? 'POSTE' : 'LICENCE', 17, 800, self::GRIS, $cPoste, $y + 34);
         $y += 48;
 
         $joueurs = self::joueurs($equipe);
@@ -140,7 +160,9 @@ final class FeuilleDeMatchPdf
             $place = $cPoste - $cNom - 16;
             $t = Gd::ajuster($nomJ, $place, 23, 15, 600);
             Gd::texte($im, Gd::lignes($nomJ, $t, 600, $place, 1)[0] ?? $nomJ, $t, 600, [20, 24, 40], $cNom, $cy + 9);
-            if ($joueur->poste) {
+            if ($licences !== null) {
+                self::licence($im, $licences->get($joueur->id), $cPoste, $cy, $cQr, $y + 2);
+            } elseif ($joueur->poste) {
                 $poste = (string) $joueur->poste->getLabel();
                 Gd::texte($im, $poste, Gd::ajuster($poste, $x + $largeur - $cPoste - 8, 17, 11, 500), 500, self::GRIS, $cPoste, $cy + 8);
             }
@@ -154,11 +176,30 @@ final class FeuilleDeMatchPdf
         }
     }
 
+    private static function licence(GdImage $im, ?Licence $licence, int $x, int $milieu, int $xQr, int $yQr): void
+    {
+        if (! $licence) {
+            Gd::texte($im, 'Sans licence', 17, 500, self::GRIS, $x, $milieu + 8);
+
+            return;
+        }
+
+        $numero = (string) $licence->numero_licence;
+        Gd::texte($im, $numero, Gd::ajuster($numero, 230, 19, 13, 600), 600, [20, 24, 40], $x, $milieu + 2);
+        Gd::texte($im, $licence->statut->getLabel(), 14, 600, $licence->statut === StatutLicence::Active ? [21, 128, 61] : [185, 28, 28], $x, $milieu + 26);
+        // Le plus petit QR code (21 modules et 2 de marge), au pixel près : 3 px par module, sans flou.
+        $png = QrPng::donnees($numero, 75);
+
+        if ($png && $qr = @imagecreatefromstring($png)) {
+            imagecopy($im, $qr, $xQr, $yQr, 0, 0, imagesx($qr), imagesy($qr));
+        }
+    }
+
     private static function pageControle(Rencontre $rencontre): GdImage
     {
         $im = self::page($rencontre, 'CONTRÔLE DES JOUEURS', 2);
         $y = self::entete($im, $rencontre);
-        Gd::texte($im, 'À remplir par l’arbitre ou le commissaire avant le coup d’envoi : chaque joueur présente une pièce d’identité.', 18, 500, self::GRIS, self::M, $y + 8);
+        Gd::texte($im, 'À remplir par l’arbitre ou le commissaire avant le coup d’envoi : '.(self::licences($rencontre, null) === null ? 'chaque joueur présente une pièce d’identité.' : 'chaque joueur présente sa licence (QR code) et une pièce d’identité.'), 18, 500, self::GRIS, self::M, $y + 8);
         $y += 40;
         $largeur = (int) ((self::L - 2 * self::M - 40) / 2);
         foreach ([[$rencontre->equipeDomicile, self::M], [$rencontre->equipeExterieur, self::M + $largeur + 40]] as [$equipe, $x]) {
@@ -169,7 +210,8 @@ final class FeuilleDeMatchPdf
             $yy += 3;
             $cP = $x + $largeur - 190;
             $cI = $x + $largeur - 90;
-            foreach ([['N°', $x + 8], ['JOUEUR', $x + 64], ['PRÉSENT', $cP], ['IDENTITÉ', $cI]] as [$t, $cx]) {
+            $licences = self::licences($rencontre, $equipe);
+            foreach ([['N°', $x + 8], ['JOUEUR', $x + 64], ...($licences === null ? [] : [['LICENCE', $x + 300]]), ['PRÉSENT', $cP], ['IDENTITÉ', $cI]] as [$t, $cx]) {
                 Gd::texte($im, $t, 14, 800, self::GRIS, $cx, $yy + 28);
             }
             $yy += 40;
@@ -180,7 +222,12 @@ final class FeuilleDeMatchPdf
                 }
                 Gd::texte($im, $joueur->numero !== null ? (string) $joueur->numero : '–', 19, 800, self::NAVY, $x + 24, $yy + 34, 'c');
                 $nomJ = trim(mb_strtoupper((string) $joueur->nom).' '.$joueur->prenom);
-                Gd::texte($im, Gd::lignes($nomJ, 18, 600, $cP - $x - 80, 1)[0] ?? $nomJ, 18, 600, [20, 24, 40], $x + 64, $yy + 34);
+                Gd::texte($im, Gd::lignes($nomJ, 18, 600, $licences === null ? $cP - $x - 80 : 225, 1)[0] ?? $nomJ, 18, 600, [20, 24, 40], $x + 64, $yy + 34);
+                if ($licences !== null) {
+                    $licence = $licences->get($joueur->id);
+                    $texte = $licence ? $licence->numero_licence.' · '.$licence->statut->getLabel() : 'Sans licence';
+                    Gd::texte($im, $texte, Gd::ajuster($texte, $cP - $x - 315, 15, 11, 500), 500, $licence?->statut === StatutLicence::Active ? [20, 24, 40] : [185, 28, 28], $x + 300, $yy + 33);
+                }
                 foreach ([$cP + 22, $cI + 22] as $cx) {
                     imagerectangle($im, $cx, $yy + 12, $cx + 28, $yy + 40, Gd::c($im, self::NAVY));
                 }

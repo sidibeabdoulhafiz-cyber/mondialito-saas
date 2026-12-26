@@ -7,6 +7,7 @@ use App\Filament\Organisateur\Resources\OffresBillets\Pages\CreateOffreBillet;
 use App\Filament\Organisateur\Resources\OffresBillets\Pages\EditOffreBillet;
 use App\Filament\Organisateur\Resources\OffresBillets\Pages\ListOffresBillets;
 use App\Filament\Organisateur\Resources\OffresBillets\RelationManagers\CommandesRelationManager;
+use App\Filament\Support\ChampImage;
 use App\Models\OffreBillet;
 use App\Models\Organisation;
 use App\Models\Rencontre;
@@ -30,6 +31,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Table;
@@ -91,6 +93,9 @@ class OffreBilletResource extends Resource
                 TextInput::make('libelle')->label('Nom de l’offre')->required()->maxLength(120)->placeholder('Ex. : Tribune – finale')->columnSpanFull(),
                 Textarea::make('description')->maxLength(500)->rows(2)->columnSpanFull(),
             ]),
+            Section::make('Image')->description('Affiche ou photo, en haut de la page de l’offre et dans la billetterie.')->schema([
+                ChampImage::paysage('image', 'billetterie')->hiddenLabel(),
+            ]),
             Section::make('Prix et places')->columns(['default' => 1, 'sm' => 2])->schema([
                 TextInput::make('prix')->label('Prix (F CFA)')->integer()->required()->default(0)->minValue(0)->maxValue(1000000)
                     ->rule(fn (): Closure => Paiements::reglePrix())
@@ -118,6 +123,7 @@ class OffreBilletResource extends Resource
                 ->withCount(['billets as entres' => fn (Builder $query) => $query->where('statut', 'utilise')]))
             ->defaultSort('id', 'desc')
             ->columns([
+                ImageColumn::make('image')->label('')->disk('public')->imageHeight(40)->imageWidth(64)->visibleFrom('md'),
                 TextColumn::make('libelle')->label('Offre')->weight('bold')->searchable()->wrap()
                     ->description(fn (OffreBillet $record): string => $record->rencontre?->affiche() ?? $record->tournoi->nom),
                 TextColumn::make('prix')->state(fn (OffreBillet $record): string => $record->prixAffiche()),

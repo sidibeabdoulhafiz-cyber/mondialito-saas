@@ -39,7 +39,7 @@ final class VisuelPartage
 
         $rencontre->loadMissing(['equipeDomicile', 'equipeExterieur', 'tournoi', 'poule', 'organisation']);
         $empreinte = md5(implode('|', [self::VERSION, $rencontre->updated_at, $rencontre->score(), $rencontre->buts()->count().'-'.$rencontre->buts()->max('updated_at'), $rencontre->statut->value, $rencontre->date_heure, $rencontre->terrain,
-            $rencontre->equipeDomicile?->nom, $rencontre->equipeExterieur?->nom, $rencontre->tournoi?->nom,
+            $rencontre->equipeDomicile?->nom, $rencontre->equipeExterieur?->nom, $rencontre->equipeDomicile?->logo, $rencontre->equipeExterieur?->logo, $rencontre->tournoi?->nom,
             Filigrane::pour($rencontre->organisation), $rencontre->organisation?->couleur, $rencontre->organisation?->logo, $rencontre->organisation?->nom]));
 
         $dossier = Storage::disk('local')->path('visuels');
@@ -72,7 +72,7 @@ final class VisuelPartage
 
         $actualite->loadMissing('organisation');
         $organisation = $actualite->organisation;
-        $empreinte = md5(implode('|', [self::VERSION, $actualite->titre, $actualite->categorie, $actualite->published_at, $actualite->updated_at,
+        $empreinte = md5(implode('|', [self::VERSION, $actualite->titre, $actualite->categorie, $actualite->image, $actualite->published_at, $actualite->updated_at,
             Filigrane::pour($organisation), $organisation?->couleur, $organisation?->logo, $organisation?->nom]));
         $dossier = Storage::disk('local')->path('visuels');
         $base = 'actualite-'.$actualite->id.'-'.$format;
@@ -279,9 +279,14 @@ final class VisuelPartage
         $im = Gd::toile($l, $h);
         Gd::fondCouleur($im, $couleur);
 
+        // Photo de l'article à droite (repris de Mondialito Sports)
+        if ($photo = Gd::charger($actualite->image)) {
+            Gd::couvrir($im, $photo, 740, 0, $l - 740, $h);
+        }
+
         self::logo($im, $organisation, 56, 40, 64);
         Gd::pastille($im, mb_strtoupper($actualite->categorie ?: 'Actualité'), 20, 800, Gd::BLANC, $sombre, 56, 150);
-        self::titre($im, $actualite->titre, 56, 262, 1000, [58, 52, 46, 40, 36], 4);
+        self::titre($im, $actualite->titre, 56, 262, $photo ? 640 : 1000, [58, 52, 46, 40, 36], 4);
         imagefilledrectangle($im, 56, $h - 92, 136, $h - 86, Gd::c($im, Gd::BLANC));
         Gd::texte($im, ($actualite->published_at ?? $actualite->created_at)?->translatedFormat('j F Y') ?? '', 24, 700, Gd::BLANC, 56, $h - 46, 'g', 0.85);
         Gd::texte($im, self::domaine($organisation), 22, 800, Gd::BLANC, $l - 48, $h - 46, 'd');
@@ -298,6 +303,12 @@ final class VisuelPartage
         $im = Gd::toile($l, $h);
         Gd::fondCouleur($im, $couleur);
         $haut = 420;
+
+        if ($photo = Gd::charger($actualite->image)) {
+            $haut = 600;
+            Gd::couvrir($im, $photo, 0, 0, $l, $haut);
+            Gd::voile($im, 0, 0, $l, 220, $sombre, 0.7, 0.0);
+        }
 
         self::logo($im, $organisation, 60, 50, 80);
         Gd::pastille($im, mb_strtoupper($actualite->categorie ?: 'Actualité'), 24, 800, Gd::BLANC, $sombre, 60, $haut + 40);

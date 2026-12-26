@@ -5,7 +5,7 @@
 
 @section('contenu')
     <article>
-        <h1>{{ $club->nom }}</h1>
+        <h1>@include('organisation.partials.logo-equipe', ['equipe' => collect($saisons)->pluck('equipe')->first(fn ($equipe) => filled($equipe->logo))]){{ $club->nom }}</h1>
         <p>
             {{ $totaux['tournois'] }} tournoi{{ $totaux['tournois'] > 1 ? 's' : '' }} ·
             {{ $totaux['joues'] }} match{{ $totaux['joues'] > 1 ? 's' : '' }} :

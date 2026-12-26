@@ -6,6 +6,7 @@ use App\Enums\Fonction;
 use App\Filament\Organisateur\Resources\Actualites\Pages\CreateActualite;
 use App\Filament\Organisateur\Resources\Actualites\Pages\EditActualite;
 use App\Filament\Organisateur\Resources\Actualites\Pages\ListActualites;
+use App\Filament\Support\ChampImage;
 use App\Models\Actualite;
 use App\Models\Tournoi;
 use BackedEnum;
@@ -24,6 +25,7 @@ use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Filters\TernaryFilter;
@@ -87,6 +89,9 @@ class ActualiteResource extends Resource
                         ->default(now())->helperText('Une date future programme la publication.'),
                     Toggle::make('a_la_une')->label('À la une')->helperText('Mise en avant sur la page d’accueil.'),
                 ]),
+                Section::make('Image')->description('En tête de l’article, dans la liste et sur les visuels à partager.')->schema([
+                    ChampImage::paysage('image', 'actualites')->hiddenLabel(),
+                ]),
                 Section::make('Classement')->schema([
                     Select::make('tournoi_id')->label('Tournoi')->placeholder('Aucun')->native(false)
                         ->options(fn (): array => Tournoi::query()->orderByDesc('date_debut')->pluck('nom', 'id')->all()),
@@ -111,6 +116,7 @@ class ActualiteResource extends Resource
         return $table
             ->defaultSort('published_at', 'desc')
             ->columns([
+                ImageColumn::make('image')->label('')->disk('public')->imageHeight(40)->imageWidth(64)->visibleFrom('md'),
                 TextColumn::make('titre')->weight('bold')->searchable()->wrap()->limit(80)->description(fn (Actualite $record): ?string => $record->categorie),
                 TextColumn::make('published_at')->label('Publication')->dateTime('d/m/Y H:i')->sortable()->placeholder('-')->visibleFrom('md'),
                 ToggleColumn::make('est_publie')->label('Publiée'),

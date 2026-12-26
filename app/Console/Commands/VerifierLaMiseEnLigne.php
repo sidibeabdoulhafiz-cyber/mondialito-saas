@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Support\Exploitation\EssaiDePaiement;
 use App\Support\Exploitation\Version;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;
@@ -10,7 +11,7 @@ use Throwable;
 
 /**
  * Contrôle après une mise en ligne (cahier des charges) : le site sert-il cette version, ses styles, ses scripts et une
- * page de tournoi ? Lancé depuis la nouvelle version ; un échec fait revenir à la précédente.
+ * page de tournoi, et un paiement de test aboutit-il ? Lancé depuis la nouvelle version ; un échec fait revenir à la précédente.
  */
 class VerifierLaMiseEnLigne extends Command
 {
@@ -38,6 +39,13 @@ class VerifierLaMiseEnLigne extends Command
             foreach (['/', '/organisateur/login', ...$this->option('page')] as $page) {
                 $url = str_starts_with($page, 'http') ? $page : $adresse.$page;
                 $this->exiger(Http::timeout(20)->get($url)->ok(), 'La page '.$url.' ne s’ouvre pas.');
+            }
+
+            if (EssaiDePaiement::estPossible()) {
+                EssaiDePaiement::faire();
+                $this->line('Paiement de test : réussi.');
+            } else {
+                $this->line('Paiement de test : non fait ici (il est fermé en production ou dans les réglages).');
             }
         } catch (Throwable $erreur) {
             $this->error($erreur->getMessage());

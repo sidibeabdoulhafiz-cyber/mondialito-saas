@@ -7,6 +7,7 @@ use App\Enums\TypeCarton;
 use App\Models\Equipe;
 use App\Models\FicheCochee;
 use App\Models\Joueur;
+use App\Models\Licence;
 use App\Models\Organisation;
 use App\Models\Tournoi;
 use App\Models\User;
@@ -57,6 +58,20 @@ test('l\'organisation télécharge la feuille de match en PDF de trois pages', f
 
     expect($reponse->getContent())->toStartWith('%PDF-1.4')
         ->and(substr_count($reponse->getContent(), '/Type /Page '))->toBe(3);
+});
+
+test('la feuille de match porte les licences dès que le tournoi en a', function () {
+    $sans = $this->actingAs($this->admin)->get(urlDeLaFeuille($this))->assertOk()->getContent();
+    dansOrganisation($this->organisation, fn () => Joueur::query()->where('equipe_id', $this->rencontre->equipe_domicile_id)->get()
+        ->each(fn (Joueur $joueur) => Licence::query()->create(['joueur_id' => $joueur->id, 'equipe_id' => $joueur->equipe_id, 'tournoi_id' => $this->rencontre->tournoi_id,
+            'est_gratuit' => true, 'statut' => 'active', 'numero_licence' => Licence::nouveauNumero()])));
+    $avec = $this->get(urlDeLaFeuille($this))->assertOk()->getContent();
+
+    if ($dossier = getenv('VOIR_FEUILLE')) {
+        file_put_contents($dossier.'/feuille.pdf', $avec);
+    }
+
+    expect(substr_count($avec, '/Type /Page '))->toBe(3)->and(strlen($avec))->not->toBe(strlen($sans));
 });
 
 test('seuls ceux qui gèrent les matchs de l\'organisation y ont accès', function () {

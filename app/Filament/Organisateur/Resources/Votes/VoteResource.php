@@ -7,6 +7,7 @@ use App\Filament\Organisateur\Resources\Votes\Pages\CreateVote;
 use App\Filament\Organisateur\Resources\Votes\Pages\EditVote;
 use App\Filament\Organisateur\Resources\Votes\Pages\ListVotes;
 use App\Filament\Organisateur\Resources\Votes\RelationManagers\CandidatsRelationManager;
+use App\Filament\Support\ChampImage;
 use App\Models\Paiement;
 use App\Models\Tournoi;
 use App\Models\Vote;
@@ -30,6 +31,7 @@ use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -91,6 +93,9 @@ class VoteResource extends Resource
                     ->options(fn (): array => Tournoi::query()->orderByDesc('date_debut')->pluck('nom', 'id')->all())
                     ->helperText('Le vote apparaît sur la page de ce tournoi.'),
                 Textarea::make('description')->maxLength(1000)->rows(3)->columnSpanFull(),
+            ]),
+            Section::make('Image')->description('En haut de la page du vote.')->schema([
+                ChampImage::paysage('image', 'votes')->hiddenLabel(),
             ]),
             Section::make('Règles')->columns(['default' => 1, 'sm' => 2])->schema([
                 TextInput::make('prix_voix')->label('Prix d’une voix')->integer()->required()->default(0)->minValue(0)->maxValue(100000)->suffix('F CFA')->live(onBlur: true)
@@ -167,6 +172,7 @@ class VoteResource extends Resource
                 ->withSum(['participations as voix' => fn (Builder $query) => $query->where('statut', 'comptee')], 'voix'))
             ->defaultSort('created_at', 'desc')
             ->columns([
+                ImageColumn::make('image')->label('')->disk('public')->imageHeight(40)->imageWidth(64)->visibleFrom('md'),
                 TextColumn::make('titre')->weight('bold')->searchable()->wrap()
                     ->description(fn (Vote $record): ?string => $record->tournoi?->nom),
                 TextColumn::make('candidats_count')->label('Candidats')->alignCenter()->visibleFrom('md'),

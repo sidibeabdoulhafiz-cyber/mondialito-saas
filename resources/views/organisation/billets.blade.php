@@ -5,6 +5,7 @@
 
 @section('contenu')
     <article>
+        @include('organisation.partials.image', ['url' => $offre->urlImage()])
         <h1>{{ $offre->libelle }}</h1>
         <p><a href="/tournois/{{ $offre->tournoi->slug }}">{{ $offre->tournoi->nom }}</a>@if ($offre->match()) · {{ $offre->match() }}@endif</p>
 

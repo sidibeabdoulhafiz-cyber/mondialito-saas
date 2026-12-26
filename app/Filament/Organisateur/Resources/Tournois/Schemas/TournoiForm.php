@@ -5,6 +5,7 @@ namespace App\Filament\Organisateur\Resources\Tournois\Schemas;
 use App\Enums\ChoixRepechage;
 use App\Enums\FormatTournoi;
 use App\Enums\SystemeCroisement;
+use App\Filament\Support\ChampImage;
 use App\Models\Tournoi;
 use App\Support\Paiements\Paiements;
 use App\Support\Tournois\Criteres;
@@ -343,7 +344,11 @@ final class TournoiForm
 
     private static function miseEnAvant(): Section
     {
-        return Section::make('Mise en avant')->schema([
+        return Section::make('Image et mise en avant')->schema([
+            Grid::make(['default' => 1, 'sm' => 2])->schema([
+                ChampImage::carre('logo', 'tournois')->label('Logo du tournoi'),
+                ChampImage::paysage('photo_couverture', 'tournois')->label('Photo de couverture'),
+            ]),
             Toggle::make('mis_en_avant')->label('Tournoi actif du site')
                 ->helperText('Prioritaire pour le bouton « Tournoi actif » quand plusieurs tournois sont en cours ou ouverts.'),
             Toggle::make('est_epingle')->label('Compétition épinglée')->live()

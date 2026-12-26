@@ -7,6 +7,7 @@ use App\Enums\StatutPaiement;
 use App\Enums\StatutTournoi;
 use App\Exceptions\RegleTournoiEnfreinte;
 use App\Filament\Equipe\Resources\Equipes\EquipeResource;
+use App\Models\Concerns\ADesImages;
 use App\Models\Concerns\AppartientAOrganisation;
 use App\Support\Carrieres\Carrieres;
 use App\Support\Equipes\ListeAttente;
@@ -29,7 +30,9 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 class Equipe extends Model implements Payable
 {
     /** @use HasFactory<EquipeFactory> */
-    use AppartientAOrganisation, HasFactory, HasUlids;
+    use ADesImages, AppartientAOrganisation, HasFactory, HasUlids;
+
+    private const COLONNES_IMAGES = ['logo'];
 
     public function getRouteKeyName(): string
     {

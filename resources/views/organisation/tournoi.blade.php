@@ -9,6 +9,7 @@
 @endif
 
 @section('contenu')
+    @include('organisation.partials.image', ['url' => $tournoi->urlImage('photo_couverture') ?? $tournoi->urlImage('logo')])
     <h1 @if ($enDirect) data-direct-tournoi="{{ $tournoi->id }}" @endif>{{ $tournoi->nom }}</h1>
     @if (\App\Support\Push\AlertesPush::disponibles($organisation))
         <p><button type="button" data-suivre-tournoi="{{ $tournoi->id }}">Suivre ce tournoi (alertes)</button> <small data-suivi-message role="status"></small></p>
@@ -69,7 +70,7 @@
         <h2>Billetterie</h2>
         <ul>
             @foreach ($billets as $offre)
-                <li><a href="/billets/{{ $offre->ulid }}">{{ $offre->libelle }}</a> · {{ $offre->prixAffiche() }}@if ($offre->match()) · {{ $offre->match() }}@endif</li>
+                <li>@if ($offre->urlImage())<img class="vignette" src="{{ $offre->urlImage() }}" alt="" width="352" height="198" loading="lazy" decoding="async">@endif<a href="/billets/{{ $offre->ulid }}">{{ $offre->libelle }}</a> · {{ $offre->prixAffiche() }}@if ($offre->match()) · {{ $offre->match() }}@endif</li>
             @endforeach
         </ul>
     @endif
@@ -106,9 +107,9 @@
         <ul>
             @foreach ($barrages as $rencontre)
                 <li>
-                    {{ $rencontre->equipeDomicile->nom }}
+                    @include('organisation.partials.logo-equipe', ['equipe' => $rencontre->equipeDomicile]){{ $rencontre->equipeDomicile->nom }}
                     <strong data-score="{{ $rencontre->ulid }}">{{ $rencontre->score() ?? 'contre' }}</strong>
-                    {{ $rencontre->equipeExterieur->nom }}
+                    @include('organisation.partials.logo-equipe', ['equipe' => $rencontre->equipeExterieur]){{ $rencontre->equipeExterieur->nom }}
                     · <span data-etat="{{ $rencontre->ulid }}" data-en-direct="{{ $rencontre->statut === \App\Enums\StatutRencontre::EnCours ? 1 : 0 }}">{{ $rencontre->texteForfait() ?? $rencontre->statut->getLabel() }}</span>
                     @if ($rencontre->date_heure && ! $rencontre->statut->aCommence())
                         · {{ $rencontre->date_heure->translatedFormat('l j F à H\hi') }}@if ($rencontre->terrain), {{ $rencontre->terrain }}@endif
@@ -126,9 +127,9 @@
                 @foreach ($matchs as $rencontre)
                     <li>
                         @if ($rencontre->est_petite_finale)Match pour la 3e place · @endif
-                        {{ $rencontre->equipeDomicile->nom }}
+                        @include('organisation.partials.logo-equipe', ['equipe' => $rencontre->equipeDomicile]){{ $rencontre->equipeDomicile->nom }}
                         <strong data-score="{{ $rencontre->ulid }}">{{ $rencontre->score() ?? 'contre' }}</strong>
-                        {{ $rencontre->equipeExterieur->nom }}
+                        @include('organisation.partials.logo-equipe', ['equipe' => $rencontre->equipeExterieur]){{ $rencontre->equipeExterieur->nom }}
                         · <span data-etat="{{ $rencontre->ulid }}" data-en-direct="{{ $rencontre->statut === \App\Enums\StatutRencontre::EnCours ? 1 : 0 }}">{{ $rencontre->texteForfait() ?? $rencontre->statut->getLabel() }}</span>
                         @if ($partage)
                             · <a href="/visuels/match/{{ $rencontre->ulid }}/affiche.jpg?telecharger=1">Affiche</a>
@@ -155,7 +156,7 @@
                         @foreach ($classements[$poule->id] as $ligne)
                             <tr>
                                 <td>{{ $ligne['rang'] }}</td>
-                                <td>{{ $ligne['equipe']->nom }}</td>
+                                <td>@include('organisation.partials.logo-equipe', ['equipe' => $ligne['equipe']]){{ $ligne['equipe']->nom }}</td>
                                 <td>{{ $ligne['points'] }}</td>
                                 <td>{{ $ligne['joues'] }}</td>
                                 <td>{{ $ligne['victoires'] }}</td>
@@ -179,7 +180,7 @@
             @else
                 <ul>
                     @forelse ($poule->equipes as $equipe)
-                        <li>@if ($equipe->club)<a href="/clubs/{{ $equipe->club->slug }}">{{ $equipe->nom }}</a>@else{{ $equipe->nom }}@endif</li>
+                        <li>@include('organisation.partials.logo-equipe', ['equipe' => $equipe])@if ($equipe->club)<a href="/clubs/{{ $equipe->club->slug }}">{{ $equipe->nom }}</a>@else{{ $equipe->nom }}@endif</li>
                     @empty
                         <li>Aucune équipe</li>
                     @endforelse
@@ -190,7 +191,7 @@
         <h2>Équipes inscrites</h2>
         <ul>
             @foreach ($equipesInscrites as $equipe)
-                <li>@if ($equipe->club)<a href="/clubs/{{ $equipe->club->slug }}">{{ $equipe->nom }}</a>@else{{ $equipe->nom }}@endif@if ($equipe->ville) ({{ $equipe->ville }})@endif@if ($equipe->ficheEntraineur){{ ' · entraîneur ' }}<a href="/entraineurs/{{ $equipe->ficheEntraineur->slug }}">{{ $equipe->ficheEntraineur->nom }}</a>@endif</li>
+                <li>@include('organisation.partials.logo-equipe', ['equipe' => $equipe])@if ($equipe->club)<a href="/clubs/{{ $equipe->club->slug }}">{{ $equipe->nom }}</a>@else{{ $equipe->nom }}@endif@if ($equipe->ville) ({{ $equipe->ville }})@endif@if ($equipe->ficheEntraineur){{ ' · entraîneur ' }}<a href="/entraineurs/{{ $equipe->ficheEntraineur->slug }}">{{ $equipe->ficheEntraineur->nom }}</a>@endif</li>
             @endforeach
         </ul>
     @endif
@@ -203,9 +204,9 @@
             <ul>
                 @foreach ($matchs as $rencontre)
                     <li>
-                        {{ $rencontre->poule?->nom }} · {{ $rencontre->equipeDomicile->nom }}
+                        {{ $rencontre->poule?->nom }} · @include('organisation.partials.logo-equipe', ['equipe' => $rencontre->equipeDomicile]){{ $rencontre->equipeDomicile->nom }}
                         <strong data-score="{{ $rencontre->ulid }}">{{ $rencontre->score() ?? 'contre' }}</strong>
-                        {{ $rencontre->equipeExterieur->nom }}
+                        @include('organisation.partials.logo-equipe', ['equipe' => $rencontre->equipeExterieur]){{ $rencontre->equipeExterieur->nom }}
                         · <span data-etat="{{ $rencontre->ulid }}" data-en-direct="{{ $rencontre->statut === \App\Enums\StatutRencontre::EnCours ? 1 : 0 }}">{{ $rencontre->texteForfait() ?? $rencontre->statut->getLabel() }}</span>
                         @if ($rencontre->date_heure && ! $rencontre->statut->aCommence())
                             · {{ $rencontre->date_heure->translatedFormat('l j F à H\hi') }}@if ($rencontre->terrain), {{ $rencontre->terrain }}@endif

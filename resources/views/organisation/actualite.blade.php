@@ -16,6 +16,7 @@
 
 @section('contenu')
     <article>
+        @if ($actualite->urlImage())<img class="image-tete" src="{{ $actualite->urlImage() }}" alt="" width="1600" height="900" fetchpriority="high" decoding="async">@endif
         <h1>{{ $actualite->titre }}</h1>
         <p>
             {{ $actualite->published_at?->translatedFormat('j F Y') }}

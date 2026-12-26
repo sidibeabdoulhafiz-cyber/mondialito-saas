@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\ADesImages;
 use App\Models\Concerns\AppartientAOrganisation;
 use App\Support\Push\AlertesPush;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -13,10 +14,12 @@ use Illuminate\Support\Str;
 /**
  * Article de l'organisation (repris de Mondialito Sports) : texte en Markdown simple, publication programmable.
  */
-#[Fillable(['tournoi_id', 'titre', 'slug', 'resume', 'categorie', 'mots_cles', 'contenu', 'est_publie', 'a_la_une', 'published_at'])]
+#[Fillable(['tournoi_id', 'titre', 'slug', 'resume', 'categorie', 'mots_cles', 'contenu', 'image', 'est_publie', 'a_la_une', 'published_at'])]
 class Actualite extends Model
 {
-    use AppartientAOrganisation;
+    use ADesImages, AppartientAOrganisation;
+
+    private const COLONNES_IMAGES = ['image'];
 
     /** @var array<string, mixed> */
     protected $attributes = ['est_publie' => true, 'a_la_une' => false];

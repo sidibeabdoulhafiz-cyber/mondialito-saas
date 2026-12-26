@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\ADesImages;
 use App\Models\Concerns\AppartientAOrganisation;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -12,5 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 #[Fillable(['nom', 'logo', 'ordre'])]
 class Partenaire extends Model
 {
-    use AppartientAOrganisation;
+    use ADesImages, AppartientAOrganisation;
+
+    private const COLONNES_IMAGES = ['logo'];
 }

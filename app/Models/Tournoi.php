@@ -10,6 +10,7 @@ use App\Enums\StatutEquipe;
 use App\Enums\StatutTournoi;
 use App\Enums\SystemeCroisement;
 use App\Exceptions\RegleTournoiEnfreinte;
+use App\Models\Concerns\ADesImages;
 use App\Models\Concerns\AppartientAOrganisation;
 use App\Support\Equipes\ListeAttente;
 use App\Support\Facturation\Avantages;
@@ -32,7 +33,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 #[Fillable([
-    'nom', 'slug', 'description', 'lieu', 'parrain', 'date_debut', 'date_fin', 'motif_report', 'numero_edition',
+    'nom', 'slug', 'logo', 'photo_couverture', 'description', 'lieu', 'parrain', 'date_debut', 'date_fin', 'motif_report', 'numero_edition',
     'format', 'max_equipes', 'equipes_par_poule', 'qualifies_par_poule', 'choix_repechage',
     'systeme_croisement', 'tableau_final', 'etapes', 'petite_finale', 'regles_elimination',
     'regle_impair', 'regle_nul', 'criteres', 'bareme_fair_play', 'jaunes_avant_suspension', 'regles_phases',
@@ -44,7 +45,9 @@ use Illuminate\Support\Str;
 class Tournoi extends Model
 {
     /** @use HasFactory<TournoiFactory> */
-    use AppartientAOrganisation, HasFactory, HasUlids;
+    use ADesImages, AppartientAOrganisation, HasFactory, HasUlids;
+
+    private const COLONNES_IMAGES = ['logo', 'photo_couverture'];
 
     /**
      * Champs du format, figés dès l'ouverture des inscriptions.
@@ -284,6 +287,7 @@ class Tournoi extends Model
             'nom' => trim($donnees['nom']),
             'ville' => filled($donnees['ville'] ?? null) ? trim($donnees['ville']) : null,
             'telephone' => trim($donnees['telephone']),
+            'logo' => $donnees['logo'] ?? null,
         ]);
         $equipe->tournoi()->associate($this);
         $equipe->president()->associate($president);

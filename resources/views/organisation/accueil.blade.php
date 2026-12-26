@@ -9,6 +9,7 @@
         <h2>Actualités</h2>
         @foreach ($actualites as $actualite)
             <article>
+                @if ($actualite->urlImage())<img class="vignette" src="{{ $actualite->urlImage() }}" alt="" width="352" height="198" loading="lazy" decoding="async">@endif
                 <h3><a href="/actualites/{{ $actualite->slug }}">{{ $actualite->titre }}</a></h3>
                 <p>{{ $actualite->published_at?->translatedFormat('j F Y') }} · {{ $actualite->extrait() }}</p>
             </article>
@@ -20,6 +21,7 @@
 
     @forelse ($tournois as $tournoi)
         <article>
+            @if ($tournoi->urlImage('photo_couverture'))<img class="vignette" src="{{ $tournoi->urlImage('photo_couverture') }}" alt="" width="352" height="198" loading="lazy" decoding="async">@endif
             <h3><a href="/tournois/{{ $tournoi->slug }}">{{ $tournoi->nom }}</a></h3>
             <p>
                 {{ $tournoi->statut->getLabel() }}

@@ -4,11 +4,11 @@ namespace App\Filament\Organisateur\Resources\Partenaires;
 
 use App\Filament\Organisateur\Resources\Affiches\AfficheResource;
 use App\Filament\Organisateur\Resources\Partenaires\Pages\ManagePartenaires;
+use App\Filament\Support\ChampImage;
 use App\Models\Partenaire;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
-use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -55,8 +55,7 @@ class PartenaireResource extends Resource
     {
         return $schema->components([
             TextInput::make('nom')->required()->maxLength(120),
-            FileUpload::make('logo')->label('Logo')->disk('public')->directory('partenaires')->visibility('public')
-                ->image()->acceptedFileTypes(['image/png', 'image/jpeg', 'image/webp'])->maxSize(2048)->helperText('PNG sans fond de préférence. Sans logo, son nom est écrit.'),
+            ChampImage::carre('logo', 'partenaires')->label('Logo')->helperText('PNG sans fond de préférence. Sans logo, son nom est écrit.'),
         ]);
     }
 
