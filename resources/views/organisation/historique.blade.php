@@ -2,10 +2,16 @@
 
 @section('titre', 'Historique')
 
-@section('contenu')
-    <h1>Historique</h1>
-    <p>Les éditions passées : leurs champions, leurs chiffres et ce qu’il faut en retenir. <a href="/palmares">Voir le palmarès</a></p>
+@section('tete')
+    <section class="nuit bandeau">
+        <div class="cadre">
+            <h1>Historique</h1>
+            <p>Les éditions passées : leurs champions, leurs chiffres et ce qu’il faut en retenir. <a href="/palmares">Voir le palmarès</a></p>
+        </div>
+    </section>
+@endsection
 
+@section('contenu')
     <div class="grille">
     @forelse ($tournois as $tournoi)
         @php
@@ -29,7 +35,7 @@
             <p><a href="/tournois/{{ $tournoi->slug }}">Résultats, classements et tableau</a></p>
         </article>
     @empty
-        <p>L’historique des tournois sera publié ici à la fin de chaque édition.</p>
+        <p class="rien">L’historique des tournois sera publié ici à la fin de chaque édition.</p>
     @endforelse
     </div>
 @endsection

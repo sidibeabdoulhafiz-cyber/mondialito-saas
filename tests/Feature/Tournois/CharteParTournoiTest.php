@@ -160,6 +160,7 @@ test('l’organisateur règle le carrousel de l’accueil et celui d’un tourno
 });
 
 test('un match non publié ne passe pas par le carrousel, et la une vient de l’accueil', function () {
+    config(['app.actualites' => true]);
     dansOrganisation($this->organisation, function () {
         Diapo::query()->create(['tournoi_id' => $this->vert->id, 'rencontre_id' => $this->match->id, 'titre' => 'Match caché']);
         $this->match->forceFill(['est_publie' => false])->save();

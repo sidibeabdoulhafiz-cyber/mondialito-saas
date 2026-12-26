@@ -2,9 +2,16 @@
 
 @section('titre', 'Palmarès')
 
+@section('tete')
+    <section class="nuit bandeau">
+        <div class="cadre">
+            <h1>Palmarès</h1>
+            <p>Titres et distinctions de chaque édition, validés par l’organisation.</p>
+        </div>
+    </section>
+@endsection
+
 @section('contenu')
-    <h1>Palmarès</h1>
-    <p>Titres et distinctions de chaque édition, validés par l’organisation.</p>
     <form method="get" action="/palmares" role="search">
         <label>Chercher une équipe, un joueur ou un tournoi <input type="search" name="q" value="{{ $recherche }}"></label>
         <button type="submit">Chercher</button>
@@ -30,6 +37,6 @@
             <p><a href="/tournois/{{ $edition['tournoi']->slug }}">Voir l’édition</a></p>
         </section>
     @empty
-        <p>{{ $aucunHistorique ? 'Le palmarès sera publié à la fin de la première édition.' : 'Aucun résultat pour cette recherche.' }}</p>
+        <p class="rien">{{ $aucunHistorique ? 'Le palmarès sera publié à la fin de la première édition.' : 'Aucun résultat pour cette recherche.' }}</p>
     @endforelse
 @endsection

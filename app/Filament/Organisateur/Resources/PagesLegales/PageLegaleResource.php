@@ -3,6 +3,7 @@
 namespace App\Filament\Organisateur\Resources\PagesLegales;
 
 use App\Filament\Organisateur\Resources\PagesLegales\Pages\ManagePagesLegales;
+use App\Filament\Support\Rubrique;
 use App\Models\PageLegale;
 use App\Support\TextesLegaux;
 use BackedEnum;
@@ -19,6 +20,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
+use UnitEnum;
 
 /**
  * Pages légales de l'organisation (confidentialité, conditions d'utilisation, cookies), reprises de
@@ -29,6 +31,8 @@ class PageLegaleResource extends Resource
     protected static ?string $model = PageLegale::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedScale;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::PagePublique;
 
     protected static ?int $navigationSort = 95;
 

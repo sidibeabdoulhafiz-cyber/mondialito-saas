@@ -7,8 +7,15 @@
     <link rel="alternate" type="application/rss+xml" title="Actualités" href="/actualites/flux.xml">
 @endpush
 
+@section('tete')
+    <section class="nuit bandeau">
+        <div class="cadre">
+            <h1>Actualités{{ $sujet || $categorie ? ' · '.($sujet ?? $categorie) : '' }}</h1>
+        </div>
+    </section>
+@endsection
+
 @section('contenu')
-    <h1>Actualités{{ $sujet || $categorie ? ' · '.($sujet ?? $categorie) : '' }}</h1>
     <form method="get" action="/actualites" role="search">
         <p><label>Chercher un article <input type="search" name="q" value="{{ $recherche }}" maxlength="80"></label>
         <button type="submit">Chercher</button></p>
@@ -24,7 +31,7 @@
     @endif
 
     @if ($actualites->isEmpty())
-        <p>{{ $recherche === '' ? 'Aucune actualité pour le moment.' : 'Aucun article pour « '.$recherche.' ».' }}</p>
+        <p class="rien">{{ $recherche === '' ? 'Aucune actualité pour le moment.' : 'Aucun article pour « '.$recherche.' ».' }}</p>
     @else
         <div class="grille">
             @foreach ($actualites as $actualite)

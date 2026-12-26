@@ -5,6 +5,7 @@ namespace App\Filament\Organisateur\Resources\Partenaires;
 use App\Filament\Organisateur\Resources\Affiches\AfficheResource;
 use App\Filament\Organisateur\Resources\Partenaires\Pages\ManagePartenaires;
 use App\Filament\Support\ChampImage;
+use App\Filament\Support\Rubrique;
 use App\Models\Partenaire;
 use App\Models\Tournoi;
 use BackedEnum;
@@ -19,6 +20,7 @@ use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
+use UnitEnum;
 
 /**
  * Partenaires dont le logo se place sur les affiches et sur la page des tournois.
@@ -28,6 +30,8 @@ class PartenaireResource extends Resource
     protected static ?string $model = Partenaire::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingStorefront;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::PagePublique;
 
     protected static ?string $modelLabel = 'partenaire';
 

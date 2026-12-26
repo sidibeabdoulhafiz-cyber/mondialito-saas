@@ -28,6 +28,16 @@ class AbonnementPush extends Model
         'annonces' => 'Messages de l’organisation',
     ];
 
+    /**
+     * Sujets proposés : sans les articles quand la rubrique « Actualités » est fermée.
+     *
+     * @return array<string, string>
+     */
+    public static function themes(): array
+    {
+        return config('app.actualites') ? self::THEMES : array_diff_key(self::THEMES, ['actualites' => '']);
+    }
+
     /** @var list<string> */
     protected $hidden = ['endpoint', 'cle_p256dh', 'cle_auth'];
 

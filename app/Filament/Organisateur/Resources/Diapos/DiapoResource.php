@@ -5,6 +5,7 @@ namespace App\Filament\Organisateur\Resources\Diapos;
 use App\Enums\Fonction;
 use App\Filament\Organisateur\Resources\Diapos\Pages\ManageDiapos;
 use App\Filament\Support\ChampImage;
+use App\Filament\Support\Rubrique;
 use App\Models\Diapo;
 use App\Models\Organisation;
 use App\Models\Rencontre;
@@ -27,6 +28,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
+use UnitEnum;
 
 /**
  * Carrousels du site (repris de Mondialito Sports) : celui de la page d'accueil et celui de chaque tournoi.
@@ -38,6 +40,8 @@ class DiapoResource extends Resource
     protected static ?string $slug = 'carrousel';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::PagePublique;
 
     protected static ?string $navigationLabel = 'Carrousel du site';
 

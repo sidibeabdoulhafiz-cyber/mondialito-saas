@@ -358,8 +358,6 @@ final class TournoiForm
                 Select::make('theme_tournoi_id')->label('Thème graphique')->placeholder('Aucun')->native(false)
                     ->options(fn (): array => ThemeTournoi::query()->orderBy('nom')->pluck('nom', 'id')->all())
                     ->helperText('Cadres des écussons, symbole entre les équipes et décors : à créer dans « Thèmes des éditions ».'),
-                Toggle::make('mis_en_avant')->label('Tournoi actif du site')
-                    ->helperText('Prioritaire pour le bouton « Tournoi actif » quand plusieurs tournois sont en cours ou ouverts.'),
                 Toggle::make('est_epingle')->label('Compétition épinglée')->live()
                     ->helperText('Toujours affichée en tête de votre site, sauf en brouillon.'),
                 TextInput::make('ordre_epingle')->label('Ordre d’affichage')->integer()->minValue(0)->default(0)

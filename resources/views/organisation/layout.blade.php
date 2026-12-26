@@ -11,7 +11,7 @@
     @php
         $tournoiDeLaPage ??= null;
         $charte = \App\Support\Marque::pour($organisation, $tournoiDeLaPage);
-        $menu = \App\Support\MenuPublic::pour($organisation);
+        $menu = \App\Support\MenuPublic::pour($organisation, $tournoiDeLaPage);
         $alertes = \App\Support\Push\AlertesPush::disponibles($organisation);
         $logo = \App\Support\Marque::logoDe($charte);
         $logoDuTournoi = $tournoiDeLaPage && $tournoiDeLaPage->logo;
@@ -40,14 +40,10 @@
                 @endif
             </a>
             <nav class="menu" aria-label="Menu">
-                @foreach ($menu->liens as $lien)
-                    @continue(in_array($lien['nom'], ['Guide', 'Contact'], true))
+                @foreach ($menu->barre() as $lien)
                     <a href="{{ $lien['lien'] }}" @if (\App\Support\MenuPublic::estOuvert($lien['lien'])) aria-current="page" @endif>{{ $lien['nom'] }}</a>
                 @endforeach
             </nav>
-            @if ($menu->actif && ! $menu->actif->is($tournoiDeLaPage))
-                <a class="bouton accent actif" href="{{ $menu->lienActif() }}">@if ($menu->enDirect())<span class="point rouge"></span>@endif Tournoi actif</a>
-            @endif
             <a class="compte" href="{{ $menu->compte }}" aria-label="Espace équipe">@include('organisation.partials.icone', ['nom' => 'Compte'])</a>
         </div>
     </header>
@@ -82,7 +78,7 @@
                     <section data-alertes aria-label="Alertes">
                         <form>
                             <strong>Recevoir les alertes sur ce téléphone</strong>
-                            @foreach (\App\Models\AbonnementPush::THEMES as $valeur => $libelle)
+                            @foreach (\App\Models\AbonnementPush::themes() as $valeur => $libelle)
                                 <label><input type="checkbox" name="themes" value="{{ $valeur }}" @checked($valeur !== 'annonces')> {{ $libelle }}</label>
                             @endforeach
                             <button type="submit">Activer</button>

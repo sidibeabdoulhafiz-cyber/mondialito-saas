@@ -49,18 +49,29 @@ class Diapo extends Model
     }
 
     /**
-     * Page d'accueil : les diapositives réglées, puis les actualités « à la une » (8 au plus).
+     * Page d'accueil : les diapositives réglées et les actualités « à la une », sinon les matchs en direct, puis les prochains
+     * matchs de tous les tournois publics de l'organisation (8 au plus).
      *
      * @param  Collection<int, Actualite>  $aLaUne
      * @return Collection<int, array<string, mixed>>
      */
     public static function pourAccueil(Collection $aLaUne): Collection
     {
-        return self::actives()->whereNull('tournoi_id')->get()->toBase()
+        $reglees = self::actives()->whereNull('tournoi_id')->get()->toBase()
             ->map(fn (self $diapo): array => self::contenu($diapo->titre ?? '', $diapo->sous_titre, $diapo->urlImage(), $diapo->lien, null))
             ->concat($aLaUne->map(fn (Actualite $actualite): array => self::contenu($actualite->titre, $actualite->extrait(), $actualite->urlImage(),
                 '/actualites/'.$actualite->slug, $actualite->categorie ?: 'À la une', 'Lire l’article')))
             ->take(8)->values();
+
+        if ($reglees->isNotEmpty()) {
+            return $reglees;
+        }
+
+        $base = fn (): Builder => Rencontre::query()->publies()->with([...self::AVEC, 'tournoi'])->whereHas('tournoi', fn (Builder $query) => $query->publics())->reorder()->orderBy('date_heure');
+
+        return $base()->where('statut', StatutRencontre::EnCours)->limit(4)->get()
+            ->concat($base()->where('statut', StatutRencontre::Planifie)->where('date_heure', '>=', now()->startOfDay())->limit(4)->get())
+            ->toBase()->map(fn (Rencontre $match): array => ['texte' => $match->tournoi->nom.' · '.$match->libellePhase()] + self::duMatch($match->tournoi, $match))->values();
     }
 
     /**

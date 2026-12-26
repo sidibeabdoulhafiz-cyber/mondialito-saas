@@ -13,7 +13,7 @@
     <header class="haut">
         <div class="cadre">
             <a class="logo" href="/">@if ($logo = \App\Support\Marque::logo(sombre: true))<img src="{{ $logo }}" alt="{{ \App\Support\Marque::nom() }}" height="44">@else{{ \App\Support\Marque::nom() }}@endif</a>
-            <a class="bouton accent actif" href="/organisateur">Organisateur</a>
+            <a class="bouton accent" href="/organisateur">Organisateur</a>
             <a class="compte" href="/espace" aria-label="Espace équipe">@include('organisation.partials.icone', ['nom' => 'Compte'])</a>
         </div>
     </header>
@@ -37,7 +37,7 @@
             <button type="submit">Chercher</button>
         </form>
         @if ($tournois->isEmpty())
-            <p>Aucun tournoi trouvé.</p>
+            <p class="rien">Aucun tournoi trouvé.</p>
         @else
             <div class="grille">
                 @foreach ($tournois as $tournoi)

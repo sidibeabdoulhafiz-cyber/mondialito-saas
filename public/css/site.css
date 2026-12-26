@@ -30,7 +30,8 @@ abbr[title] { text-decoration: none; }
 .cadre { max-width: 72rem; margin-inline: auto; padding-inline: 1rem; }
 .page { max-width: 72rem; margin-inline: auto; padding: 1.5rem 1rem 3rem; }
 .page > h2:first-child { margin-top: .5rem; }
-.page > article { max-width: 48rem; margin-inline: auto; }
+.page > article { max-width: 48rem; margin-inline: auto; padding: 1.1rem; border: 1px solid var(--ligne); border-radius: 18px; background: #fff; }
+.page > article > h2:first-child { margin-top: 0; }
 header a, nav a, li > a, h2 > a, h3 > a, td > a, p > a:only-child, .evitement { display: inline-flex; align-items: center; min-height: 44px; min-width: 24px; }
 
 /* ── Champs et boutons ── */
@@ -49,6 +50,8 @@ label:has(> input[type=checkbox]), label:has(> input[type=radio]) { display: fle
 input[type=checkbox], input[type=radio] { width: 1.5rem; height: 1.5rem; flex: none; accent-color: var(--vif); }
 summary { min-height: 44px; padding-block: .6rem; cursor: pointer; font-weight: 600; }
 .page form { max-width: 34rem; padding: 1.1rem; border: 1px solid var(--ligne); border-radius: var(--rayon); background: #fff; }
+.page > article form { max-width: none; padding: 0; border: 0; }
+.page > form:not([role=search]) { margin-inline: auto; }
 .page form[role=search] { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; max-width: none; margin-bottom: 1.5rem; }
 .page form[role=search] label { flex: 1 1 13rem; font-weight: 600; font-size: .9rem; }
 .page form[role=search] p { display: contents; }
@@ -65,7 +68,7 @@ summary { min-height: 44px; padding-block: .6rem; cursor: pointer; font-weight: 
 .menu { display: none; flex: 1; justify-content: center; gap: .15rem; }
 .menu a { gap: .4rem; padding: 0 .7rem; border-radius: 99px; font-size: .95rem; white-space: nowrap; color: #ffffffd9; }
 .menu a:hover, .menu a[aria-current] { background: #ffffff1f; color: #fff; }
-.haut .actif { flex: none; min-height: 44px; padding: .2rem 1rem; font-size: .95rem; color: var(--nuit); }
+.haut .bouton { flex: none; padding: .2rem 1rem; font-size: .95rem; color: var(--nuit); }
 .haut .cadre > .logo + a, .menu + a { margin-left: auto; }
 .haut .compte { flex: none; width: 44px; height: 44px; justify-content: center; border-radius: 99px; box-shadow: inset 0 0 0 1px #ffffff4d; }
 .icone { width: 1.4rem; height: 1.4rem; flex: none; }
@@ -95,6 +98,10 @@ summary { min-height: 44px; padding-block: .6rem; cursor: pointer; font-weight: 
 .nuit .decor.gauche { left: -1rem; }
 .nuit .decor.droite { right: -1rem; }
 .nuit .decor.tournant { top: 1rem; right: -3.5rem; width: min(34%, 13rem); opacity: .45; }
+.bandeau .cadre { padding-block: 1.5rem; }
+.bandeau h1 { font-size: clamp(1.7rem, 6vw, 2.6rem); }
+.bandeau p { margin: .5rem 0 0; color: #ffffffe0; }
+.bandeau h1 .logo-equipe { margin-right: .6rem; }
 .etiquette { display: inline-flex; align-items: center; gap: .4rem; padding: .2rem .75rem; border-radius: 99px; background: var(--accent); color: var(--nuit); font-size: .8rem; font-weight: 700; }
 .etiquette.blanche { background: #fff; }
 .etiquette.direct { background: var(--direct); color: #fff; }
@@ -228,7 +235,8 @@ tbody td { border-top: 1px solid var(--ligne); }
     .diapo { flex-basis: 64%; min-height: 21rem; padding-inline: 2rem; padding-bottom: 1.75rem; }
     .matchs { grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr)); }
     .pied .cadre { grid-template-columns: 1.4fr 1fr 1fr; }
-    .page > article form { padding: 1.5rem; }
+    .page > article { padding: 1.75rem; }
+    .page > form:not([role=search]) { padding: 1.75rem; }
     th, td { padding-inline: .6rem; }
 }
 @media (min-width: 1024px) {
@@ -244,3 +252,6 @@ tbody td { border-top: 1px solid var(--ligne); }
 @media print { .haut, .barre, .pied, .onglets, .noprint { display: none !important; } body { padding: 0; background: #fff; } }
 section.encart { margin-block: 1.5rem; }
 section.encart > h2:first-child { margin-top: 0; }
+
+/* ── Rien à montrer ── */
+.rien { padding: 2rem 1rem; border: 1px dashed var(--ligne); border-radius: var(--rayon); background: #fff; text-align: center; color: var(--gris); }

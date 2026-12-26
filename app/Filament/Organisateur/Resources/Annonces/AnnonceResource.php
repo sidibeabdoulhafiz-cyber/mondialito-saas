@@ -5,6 +5,7 @@ namespace App\Filament\Organisateur\Resources\Annonces;
 use App\Enums\Fonction;
 use App\Filament\Organisateur\Resources\Annonces\Pages\ManageAnnonces;
 use App\Filament\Support\ChampImage;
+use App\Filament\Support\Rubrique;
 use App\Models\Annonce;
 use App\Models\Tournoi;
 use BackedEnum;
@@ -25,6 +26,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
+use UnitEnum;
 
 /**
  * Annonces et sponsors (repris de Mondialito Sports) : encarts des partenaires sur le site public, clics comptés.
@@ -34,6 +36,8 @@ class AnnonceResource extends Resource
     protected static ?string $model = Annonce::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedMegaphone;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::PagePublique;
 
     protected static ?string $modelLabel = 'annonce';
 
@@ -72,7 +76,7 @@ class AnnonceResource extends Resource
             ChampImage::paysage('image', 'annonces')->label('Image')->columnSpanFull(),
             TextInput::make('lien')->url()->maxLength(500)->placeholder('https://…'),
             TextInput::make('libelle_bouton')->label('Texte du bouton')->maxLength(40)->placeholder('Découvrir'),
-            CheckboxList::make('emplacements')->options(Annonce::EMPLACEMENTS)->required()->columns(['default' => 1, 'sm' => 3])->columnSpanFull(),
+            CheckboxList::make('emplacements')->options(array_diff_key(Annonce::EMPLACEMENTS, config('app.actualites') ? [] : ['actualites' => '']))->required()->columns(['default' => 1, 'sm' => 3])->columnSpanFull(),
             Select::make('tournoi_id')->label('Seulement sur le tournoi')->placeholder('Tous les tournois')->native(false)
                 ->options(fn (): array => Tournoi::query()->orderByDesc('date_debut')->pluck('nom', 'id')->all()),
             DatePicker::make('debut_at')->label('Du')->native(false)->displayFormat('d/m/Y'),

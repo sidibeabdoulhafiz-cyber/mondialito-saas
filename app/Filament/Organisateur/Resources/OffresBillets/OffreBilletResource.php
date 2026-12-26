@@ -8,6 +8,7 @@ use App\Filament\Organisateur\Resources\OffresBillets\Pages\EditOffreBillet;
 use App\Filament\Organisateur\Resources\OffresBillets\Pages\ListOffresBillets;
 use App\Filament\Organisateur\Resources\OffresBillets\RelationManagers\CommandesRelationManager;
 use App\Filament\Support\ChampImage;
+use App\Filament\Support\Rubrique;
 use App\Models\OffreBillet;
 use App\Models\Organisation;
 use App\Models\Rencontre;
@@ -37,6 +38,7 @@ use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use UnitEnum;
 
 /**
  * Offres de billets d'un tournoi ou d'un match (reprises de Mondialito Sports).
@@ -48,6 +50,8 @@ class OffreBilletResource extends Resource
     protected static ?string $slug = 'billetterie';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTicket;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::Ventes;
 
     protected static ?string $navigationLabel = 'Billetterie';
 

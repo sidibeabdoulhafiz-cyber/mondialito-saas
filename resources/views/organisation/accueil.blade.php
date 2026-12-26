@@ -1,6 +1,6 @@
 @extends('organisation.layout')
 
-@section('titre', 'Accueil')
+@section('titre', 'Tournois')
 
 @section('tete')
     <section class="nuit">
@@ -13,16 +13,16 @@
 @endsection
 
 @section('contenu')
-    <h2>Tournois</h2>
-    @if ($tournois->isEmpty())
-        <p>Aucun tournoi pour le moment.</p>
-    @else
+    @forelse ($tournois as $etat => $duGroupe)
+        <h2>{{ $etat }}</h2>
         <div class="grille">
-            @foreach ($tournois as $tournoi)
+            @foreach ($duGroupe as $tournoi)
                 @include('organisation.partials.carte-tournoi', ['lien' => '/tournois/'.$tournoi->slug])
             @endforeach
         </div>
-    @endif
+    @empty
+        <p class="rien">Aucun tournoi pour le moment.</p>
+    @endforelse
 
     @if ($aDesBillets || $aDesVotes)
         <ul class="boutons">

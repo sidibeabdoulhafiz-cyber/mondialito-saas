@@ -4,6 +4,7 @@ namespace App\Filament\Organisateur\Pages;
 
 use App\Enums\Fonction;
 use App\Enums\StatutOrganisation;
+use App\Filament\Support\Rubrique;
 use App\Models\Organisation;
 use App\Support\Organisations\DemandeAcces;
 use App\Support\Organisations\DomainePropre;
@@ -21,6 +22,7 @@ use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Validation\ValidationException;
+use UnitEnum;
 
 /**
  * Accès de l'organisation à la plateforme : état de la demande, niveau, domaine propre et parrainage.
@@ -28,6 +30,8 @@ use Illuminate\Validation\ValidationException;
 class AccesEtVisibilite extends Page
 {
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShieldCheck;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::Reglages;
 
     protected static ?string $title = 'Accès et visibilité';
 

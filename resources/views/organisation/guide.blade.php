@@ -3,8 +3,15 @@
 @section('titre', 'Guide d’utilisation')
 @section('description', 'Suivre un match, prendre un billet, voter, inscrire son équipe : le guide pas à pas de '.$organisation->nom.'.')
 
+@section('tete')
+    <section class="nuit bandeau">
+        <div class="cadre">
+            <h1>Guide d’utilisation</h1>
+        </div>
+    </section>
+@endsection
+
 @section('contenu')
-    <h1>Guide d’utilisation</h1>
     <nav aria-label="Sommaire">
         <ul class="liste">
             @foreach ($chapitres as $cle => $chapitre)

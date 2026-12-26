@@ -5,6 +5,7 @@ namespace App\Filament\Organisateur\Resources\ThemesTournoi;
 use App\Filament\Organisateur\Resources\Diapos\DiapoResource;
 use App\Filament\Organisateur\Resources\ThemesTournoi\Pages\ManageThemesTournoi;
 use App\Filament\Support\ChampImage;
+use App\Filament\Support\Rubrique;
 use App\Models\ThemeTournoi;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
@@ -18,6 +19,7 @@ use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
+use UnitEnum;
 
 /**
  * Thèmes graphiques des éditions (repris de Mondialito Sports) : images du graphiste. Sans SVG, à la différence de
@@ -30,6 +32,8 @@ class ThemeTournoiResource extends Resource
     protected static ?string $slug = 'themes-des-editions';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedSwatch;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::PagePublique;
 
     protected static ?string $navigationLabel = 'Thèmes des éditions';
 

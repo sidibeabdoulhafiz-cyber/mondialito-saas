@@ -2,17 +2,23 @@
 
 @section('titre', $sportif->nomComplet())
 
+@section('tete')
+    <section class="nuit bandeau">
+        <div class="cadre">
+            <h1>{{ $sportif->nomComplet() }}</h1>
+            <p>
+                {{ $totaux['tournois'] }} tournoi{{ $totaux['tournois'] > 1 ? 's' : '' }} ·
+                {{ $totaux['buts'] }} but{{ $totaux['buts'] > 1 ? 's' : '' }} ·
+                {{ $totaux['jaunes'] }} carton{{ $totaux['jaunes'] > 1 ? 's' : '' }} jaune{{ $totaux['jaunes'] > 1 ? 's' : '' }} ·
+                {{ $totaux['rouges'] }} rouge{{ $totaux['rouges'] > 1 ? 's' : '' }}
+                @if ($totaux['distinctions']) · {{ $totaux['distinctions'] }} distinction{{ $totaux['distinctions'] > 1 ? 's' : '' }}@endif
+            </p>
+        </div>
+    </section>
+@endsection
+
 @section('contenu')
     <article>
-        <h1>{{ $sportif->nomComplet() }}</h1>
-        <p>
-            {{ $totaux['tournois'] }} tournoi{{ $totaux['tournois'] > 1 ? 's' : '' }} ·
-            {{ $totaux['buts'] }} but{{ $totaux['buts'] > 1 ? 's' : '' }} ·
-            {{ $totaux['jaunes'] }} carton{{ $totaux['jaunes'] > 1 ? 's' : '' }} jaune{{ $totaux['jaunes'] > 1 ? 's' : '' }} ·
-            {{ $totaux['rouges'] }} rouge{{ $totaux['rouges'] > 1 ? 's' : '' }}
-            @if ($totaux['distinctions']) · {{ $totaux['distinctions'] }} distinction{{ $totaux['distinctions'] > 1 ? 's' : '' }}@endif
-        </p>
-
         <h2>Carrière</h2>
         <table>
             <thead>

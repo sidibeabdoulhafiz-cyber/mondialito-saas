@@ -9,9 +9,16 @@
     @endif
 @endpush
 
+@section('tete')
+    <section class="nuit bandeau">
+        <div class="cadre">
+            <h1>{{ $achat->libellePaiement() }}</h1>
+        </div>
+    </section>
+@endsection
+
 @section('contenu')
     <article>
-        <h1>{{ $achat->libellePaiement() }}</h1>
         @if (session('succes'))<p role="status"><strong>{{ session('succes') }}</strong></p>@endif
         @foreach ($errors->all() as $erreur)<p role="alert"><strong>{{ $erreur }}</strong></p>@endforeach
 

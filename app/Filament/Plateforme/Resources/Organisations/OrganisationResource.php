@@ -6,6 +6,7 @@ use App\Enums\Fonction;
 use App\Enums\NiveauOrganisation;
 use App\Enums\StatutOrganisation;
 use App\Filament\Plateforme\Resources\Organisations\Pages\ManageOrganisations;
+use App\Filament\Support\Rubrique;
 use App\Models\Forfait;
 use App\Models\Organisation;
 use App\Support\Organisations\DemandeAcces;
@@ -27,6 +28,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use UnitEnum;
 
 /**
  * Organisations de la plateforme : validation des nouvelles, suspension et réactivation (console plateforme).
@@ -36,6 +38,8 @@ class OrganisationResource extends Resource
     protected static ?string $model = Organisation::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingOffice2;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::Organisateurs;
 
     protected static ?string $modelLabel = 'organisation';
 

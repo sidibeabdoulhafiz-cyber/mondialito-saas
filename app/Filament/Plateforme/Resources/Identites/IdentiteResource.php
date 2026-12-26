@@ -3,6 +3,7 @@
 namespace App\Filament\Plateforme\Resources\Identites;
 
 use App\Filament\Plateforme\Resources\Identites\Pages\ManageIdentites;
+use App\Filament\Support\Rubrique;
 use App\Models\Scopes\ScopeOrganisation;
 use App\Models\VerificationIdentite;
 use App\Support\Ventes\Identite;
@@ -18,6 +19,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use UnitEnum;
 
 /**
  * Pièces d'identité à vérifier avant un premier retrait.
@@ -29,6 +31,8 @@ class IdentiteResource extends Resource
     protected static ?string $slug = 'identites';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedIdentification;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::Organisateurs;
 
     protected static ?string $navigationLabel = 'Identités';
 

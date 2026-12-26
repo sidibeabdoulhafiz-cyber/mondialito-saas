@@ -4,6 +4,7 @@ namespace App\Filament\Organisateur\Resources\Affiches;
 
 use App\Enums\TypeAffiche;
 use App\Filament\Organisateur\Resources\Affiches\Pages\ManageAffiches;
+use App\Filament\Support\Rubrique;
 use App\Models\Affiche;
 use App\Models\ModeleAffiche;
 use App\Models\Organisation;
@@ -40,6 +41,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
+use UnitEnum;
 
 /**
  * Studio d'affiches de l'organisateur.
@@ -49,6 +51,8 @@ class AfficheResource extends Resource
     protected static ?string $model = Affiche::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPhoto;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::PagePublique;
 
     protected static ?string $modelLabel = 'affiche';
 

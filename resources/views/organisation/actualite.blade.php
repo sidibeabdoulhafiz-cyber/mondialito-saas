@@ -14,15 +14,22 @@
     @endpush
 @endif
 
+@section('tete')
+    <section class="nuit bandeau">
+        <div class="cadre">
+            <h1>{{ $actualite->titre }}</h1>
+            <p>
+                {{ $actualite->published_at?->translatedFormat('j F Y') }}
+                @if ($actualite->categorie) · <a href="/actualites?categorie={{ urlencode($actualite->categorie) }}">{{ $actualite->categorie }}</a>@endif
+                @if ($actualite->tournoi) · <a href="/tournois/{{ $actualite->tournoi->slug }}">{{ $actualite->tournoi->nom }}</a>@endif
+            </p>
+        </div>
+    </section>
+@endsection
+
 @section('contenu')
     <article>
         @if ($actualite->urlImage())<img class="image-tete" src="{{ $actualite->urlImage() }}" alt="" width="1600" height="900" fetchpriority="high" decoding="async">@endif
-        <h1>{{ $actualite->titre }}</h1>
-        <p>
-            {{ $actualite->published_at?->translatedFormat('j F Y') }}
-            @if ($actualite->categorie) · <a href="/actualites?categorie={{ urlencode($actualite->categorie) }}">{{ $actualite->categorie }}</a>@endif
-            @if ($actualite->tournoi) · <a href="/tournois/{{ $actualite->tournoi->slug }}">{{ $actualite->tournoi->nom }}</a>@endif
-        </p>
         @if ($actualite->resume)
             <p><strong>{{ $actualite->resume }}</strong></p>
         @endif

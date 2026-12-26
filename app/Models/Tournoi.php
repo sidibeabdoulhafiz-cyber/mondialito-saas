@@ -326,20 +326,6 @@ class Tournoi extends Model
         return $equipe;
     }
 
-    /**
-     * Tournoi actif de l'organisation : parmi ceux en cours ou ouverts, le mis en avant d'abord, puis en cours avant
-     * ouvert, puis la date de début la plus récente.
-     */
-    public static function actif(): ?self
-    {
-        return static::query()
-            ->whereIn('statut', [StatutTournoi::EnCours->value, StatutTournoi::Ouvert->value])
-            ->orderByDesc('mis_en_avant')
-            ->orderByRaw('case when statut = ? then 0 else 1 end', [StatutTournoi::EnCours->value])
-            ->orderByDesc('date_debut')
-            ->first();
-    }
-
     public function formatDuTableau(): FormatDuTableau
     {
         return FormatDuTableau::calculer(

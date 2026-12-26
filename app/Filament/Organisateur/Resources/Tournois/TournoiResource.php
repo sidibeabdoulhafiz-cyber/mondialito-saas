@@ -11,6 +11,7 @@ use App\Filament\Organisateur\Resources\Tournois\Pages\ListTournois;
 use App\Filament\Organisateur\Resources\Tournois\Pages\PhaseFinaleDuTournoi;
 use App\Filament\Organisateur\Resources\Tournois\Pages\PoulesDuTournoi;
 use App\Filament\Organisateur\Resources\Tournois\Schemas\TournoiForm;
+use App\Filament\Support\Rubrique;
 use App\Models\Tournoi;
 use App\Support\Tournois\RappelTirage;
 use BackedEnum;
@@ -26,12 +27,17 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use UnitEnum;
 
 class TournoiResource extends Resource
 {
     protected static ?string $model = Tournoi::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTrophy;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::Tournois;
+
+    protected static ?int $navigationSort = 1;
 
     protected static ?string $modelLabel = 'tournoi';
 

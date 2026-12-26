@@ -2,6 +2,11 @@
 @php
     $traces = [
         'Accueil' => 'M3 11.5 12 4l9 7.5M5.5 9.5V20h5v-5h3v5h5V9.5',
+        'Tournoi' => 'M3 11.5 12 4l9 7.5M5.5 10v9.5h13V10',
+        'Tous les tournois' => 'M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z',
+        'Matchs' => 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
+        'Classement' => 'M4 6h2M9 6h11M4 12h2M9 12h11M4 18h2M9 18h11',
+        'Règles' => 'M6 3h9l4 4v14H6zM9 11h7M9 15h7',
         'Actualités' => 'M4 5h13v14H6a2 2 0 0 1-2-2V5Zm13 4h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5',
         'Tournois' => 'M7 4h10v3a5 5 0 0 1-10 0V4Zm5 8v4m-4 4h8M7 6H4v1a3 3 0 0 0 3 3m10-4h3v1a3 3 0 0 1-3 3',
         'Billetterie' => 'M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4V7Zm10 0v10',

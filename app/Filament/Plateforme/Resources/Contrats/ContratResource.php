@@ -3,6 +3,7 @@
 namespace App\Filament\Plateforme\Resources\Contrats;
 
 use App\Filament\Plateforme\Resources\Contrats\Pages\ManageContrats;
+use App\Filament\Support\Rubrique;
 use App\Models\Contrat;
 use App\Support\Facturation\TexteDuContrat;
 use BackedEnum;
@@ -20,6 +21,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use UnitEnum;
 
 /**
  * Contrat organisateur : la plateforme prépare une version, la publie, puis chaque propriétaire la signe en ligne.
@@ -31,6 +33,8 @@ class ContratResource extends Resource
     protected static ?string $slug = 'contrats';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentCheck;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::Organisateurs;
 
     protected static ?string $modelLabel = 'contrat';
 

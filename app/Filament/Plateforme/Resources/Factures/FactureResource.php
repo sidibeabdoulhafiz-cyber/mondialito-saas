@@ -3,6 +3,7 @@
 namespace App\Filament\Plateforme\Resources\Factures;
 
 use App\Filament\Plateforme\Resources\Factures\Pages\ManageFactures;
+use App\Filament\Support\Rubrique;
 use App\Models\Facture;
 use App\Models\Paiement;
 use App\Models\Scopes\ScopeOrganisation;
@@ -20,6 +21,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\ValidationException;
+use UnitEnum;
 
 /**
  * Factures des organisateurs : la plateforme retrouve l'argent sur son compte, puis confirme.
@@ -31,6 +33,8 @@ class FactureResource extends Resource
     protected static ?string $slug = 'factures';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentCurrencyDollar;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::Facturation;
 
     protected static ?string $modelLabel = 'facture';
 

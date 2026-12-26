@@ -2,16 +2,22 @@
 
 @section('titre', $vote->titre)
 
+@section('tete')
+    <section class="nuit bandeau">
+        <div class="cadre">
+            <h1>{{ $vote->titre }}</h1>
+            <p>
+                {{ $vote->libelleEtat() }}
+                @if ($vote->tournoi) · <a href="/tournois/{{ $vote->tournoi->slug }}">{{ $vote->tournoi->nom }}</a>@endif
+                @if ($vote->fin_at && $vote->etat() !== 'clos') · clôture le {{ $vote->fin_at->translatedFormat('j F à H\hi') }}@endif
+            </p>
+        </div>
+    </section>
+@endsection
+
 @section('contenu')
     <article>
         @include('organisation.partials.image', ['url' => $vote->urlImage()])
-        <h1>{{ $vote->titre }}</h1>
-        <p>
-            {{ $vote->libelleEtat() }}
-            @if ($vote->tournoi) · <a href="/tournois/{{ $vote->tournoi->slug }}">{{ $vote->tournoi->nom }}</a>@endif
-            @if ($vote->fin_at && $vote->etat() !== 'clos') · clôture le {{ $vote->fin_at->translatedFormat('j F à H\hi') }}@endif
-        </p>
-
         @if ($vote->description)
             <p>{{ $vote->description }}</p>
         @endif

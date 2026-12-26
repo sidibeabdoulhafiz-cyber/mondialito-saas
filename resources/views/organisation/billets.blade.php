@@ -2,12 +2,18 @@
 
 @section('titre', $offre->libelle)
 
+@section('tete')
+    <section class="nuit bandeau">
+        <div class="cadre">
+            <h1>{{ $offre->libelle }}</h1>
+            <p><a href="/tournois/{{ $offre->tournoi->slug }}">{{ $offre->tournoi->nom }}</a>@if ($offre->match()) · {{ $offre->match() }}@endif</p>
+        </div>
+    </section>
+@endsection
+
 @section('contenu')
     <article>
         @include('organisation.partials.image', ['url' => $offre->urlImage()])
-        <h1>{{ $offre->libelle }}</h1>
-        <p><a href="/tournois/{{ $offre->tournoi->slug }}">{{ $offre->tournoi->nom }}</a>@if ($offre->match()) · {{ $offre->match() }}@endif</p>
-
         @if ($offre->description)
             <p>{{ $offre->description }}</p>
         @endif

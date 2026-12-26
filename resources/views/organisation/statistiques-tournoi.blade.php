@@ -3,9 +3,16 @@
 @section('titre', 'Statistiques · '.$tournoi->nom)
 @section('description', 'Statistiques du tournoi '.$tournoi->nom.' : meilleurs buteurs, attaques, défenses, discipline.')
 
+@section('tete')
+    <section class="nuit bandeau">
+        <div class="cadre">
+            <p><a href="/tournois/{{ $tournoi->slug }}">{{ $tournoi->nom }}</a></p>
+            <h1>Statistiques</h1>
+        </div>
+    </section>
+@endsection
+
 @section('contenu')
-    <p><a href="/tournois/{{ $tournoi->slug }}">{{ $tournoi->nom }}</a></p>
-    <h1>Statistiques</h1>
     <dl class="chiffres">
         @foreach (['matchs' => 'Matchs joués', 'buts' => 'Buts', 'moyenne' => 'Buts par match', 'jaunes' => 'Cartons jaunes', 'rouges' => 'Cartons rouges', 'contre_son_camp' => 'Contre son camp'] as $cle => $libelle)
             <div><dt>{{ $libelle }}</dt><dd>{{ $chiffres[$cle] === null ? '—' : str_replace('.', ',', (string) $chiffres[$cle]) }}</dd></div>

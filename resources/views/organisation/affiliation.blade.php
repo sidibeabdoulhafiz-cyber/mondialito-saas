@@ -6,9 +6,16 @@
     <meta name="robots" content="noindex, nofollow">
 @endpush
 
+@section('tete')
+    <section class="nuit bandeau">
+        <div class="cadre">
+            <h1>Bonjour {{ $affilie->nom }}</h1>
+            <p>Vous gagnez {{ \App\Support\Ventes\Affiliation::taux($affilie) }} de chaque vente faite avec votre lien. {{ $organisation->nom }} vous verse vos gains.</p>
+        </div>
+    </section>
+@endsection
+
 @section('contenu')
-    <h1>Bonjour {{ $affilie->nom }}</h1>
-    <p>Vous gagnez {{ \App\Support\Ventes\Affiliation::taux($affilie) }} de chaque vente faite avec votre lien. {{ $organisation->nom }} vous verse vos gains.</p>
     <dl class="chiffres">
         <div><dt>Ventes</dt><dd><strong>{{ $ventes }}</strong></dd></div>
         <div><dt>À recevoir</dt><dd><strong>{{ \App\Models\Paiement::francs($du) }}</strong></dd></div>

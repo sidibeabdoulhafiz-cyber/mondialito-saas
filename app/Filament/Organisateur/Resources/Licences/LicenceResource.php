@@ -4,6 +4,7 @@ namespace App\Filament\Organisateur\Resources\Licences;
 
 use App\Enums\StatutLicence;
 use App\Filament\Organisateur\Resources\Licences\Pages\ManageLicences;
+use App\Filament\Support\Rubrique;
 use App\Models\Licence;
 use App\Models\Tournoi;
 use BackedEnum;
@@ -20,6 +21,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use UnitEnum;
 
 /**
  * Licences des joueurs (reprises de Mondialito Sports) : créées pour les équipes inscrites, vérifiables en ligne.
@@ -29,6 +31,10 @@ class LicenceResource extends Resource
     protected static ?string $model = Licence::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedIdentification;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::Equipes;
+
+    protected static ?int $navigationSort = 5;
 
     protected static ?string $modelLabel = 'licence';
 

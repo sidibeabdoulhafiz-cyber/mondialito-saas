@@ -38,7 +38,7 @@ class ManageNotificationsPush extends ManageRecords
                         ->rule('regex:#^/[^/]#')->validationMessages(['regex' => 'Indiquez une page de votre site, commençant par « / ».']),
                     Select::make('cible')->label('Destinataires')->required()->default('tous')->native(false)->live()
                         ->options(['tous' => 'Tous les abonnés', 'theme' => 'Abonnés à un sujet', 'tournoi' => 'Qui suit un tournoi']),
-                    Select::make('theme')->label('Sujet')->options(AbonnementPush::THEMES)->native(false)
+                    Select::make('theme')->label('Sujet')->options(AbonnementPush::themes())->native(false)
                         ->visible(fn (Get $get): bool => $get('cible') === 'theme')->required(fn (Get $get): bool => $get('cible') === 'theme'),
                     Select::make('cible_tournoi_id')->label('Tournoi')->options(fn (): array => NotificationPushResource::optionsTournois())->native(false)
                         ->visible(fn (Get $get): bool => $get('cible') === 'tournoi')->required(fn (Get $get): bool => $get('cible') === 'tournoi'),

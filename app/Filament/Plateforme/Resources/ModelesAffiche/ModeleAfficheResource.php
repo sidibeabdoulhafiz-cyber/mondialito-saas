@@ -4,6 +4,7 @@ namespace App\Filament\Plateforme\Resources\ModelesAffiche;
 
 use App\Enums\TypeAffiche;
 use App\Filament\Plateforme\Resources\ModelesAffiche\Pages\ManageModelesAffiche;
+use App\Filament\Support\Rubrique;
 use App\Models\Forfait;
 use App\Models\ModeleAffiche;
 use App\Support\Affiches\Dessin;
@@ -24,6 +25,7 @@ use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Table;
+use UnitEnum;
 
 /**
  * Catalogue de modèles d'affiches, enrichi au fil du temps sans toucher au code.
@@ -35,6 +37,8 @@ class ModeleAfficheResource extends Resource
     protected static ?string $slug = 'modeles-affiches';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedSwatch;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::Affiches;
 
     protected static ?string $modelLabel = 'modèle d’affiche';
 

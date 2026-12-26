@@ -4,6 +4,8 @@ namespace App\Providers\Filament;
 
 use App\Filament\Organisateur\Tenancy\CreerOrganisation;
 use App\Filament\Organisateur\Tenancy\ProfilOrganisation;
+use App\Filament\Support\Habillage;
+use App\Filament\Support\Rubrique;
 use App\Http\Middleware\AppliquerLaCharte;
 use App\Http\Middleware\DefinirOrganisationCouranteFilament;
 use App\Http\Middleware\ExigerDoubleAuthentification;
@@ -11,7 +13,6 @@ use App\Models\Organisation;
 use App\Support\Comptes\DoubleAuthentification;
 use App\Support\Marque;
 use Filament\Facades\Filament;
-use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -31,7 +32,7 @@ class OrganisateurPanelProvider extends PanelProvider
 {
     public function panel(Panel $panel): Panel
     {
-        return $panel
+        return Habillage::poser($panel, [Rubrique::Tournois, Rubrique::Equipes, Rubrique::Ventes, Rubrique::PagePublique, Rubrique::Reglages])
             ->id('organisateur')
             ->path('organisateur')
             // Seulement sur le domaine principal : jamais sous l'adresse d'une organisation.
@@ -53,7 +54,6 @@ class OrganisateurPanelProvider extends PanelProvider
                 AppliquerLaCharte::class,
             ], isPersistent: true)
             ->brandName(Marque::nom())
-            ->font((string) config('marque.police.nom'), Marque::police(), LocalFontProvider::class)
             ->colors(['primary' => Marque::palette(Marque::couleur())])
             ->brandLogo(fn (): ?string => Marque::logoDe(Filament::getTenant()) ?? Marque::logo())
             ->darkModeBrandLogo(fn (): ?string => Marque::logo(sombre: true))

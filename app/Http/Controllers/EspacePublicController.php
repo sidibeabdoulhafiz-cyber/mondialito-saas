@@ -27,6 +27,7 @@ use App\Models\Sportif;
 use App\Models\Tournoi;
 use App\Models\User;
 use App\Models\Vote;
+use App\Support\Actualites;
 use App\Support\Carrieres\Carrieres;
 use App\Support\Contact\Contact;
 use App\Support\Guide;
@@ -70,14 +71,16 @@ class EspacePublicController extends Controller
             ->orderByDesc('date_debut')
             ->get();
 
-        $actualites = $organisationCourante->get()->aLaFonction(Fonction::PagePublique)
+        $actualites = Actualites::ouvertes($organisationCourante->get())
             ? Actualite::query()->publiees()->orderByDesc('a_la_une')->latest('published_at')->limit(3)->get() : new Collection;
 
         return view('organisation.accueil', [
             'diapos' => Diapo::pourAccueil($actualites->where('a_la_une', true)),
             'annonces' => Annonce::pour($organisationCourante->get(), 'accueil'),
             'organisation' => $organisationCourante->get(),
-            'tournois' => $tournois,
+            'tournois' => $tournois->groupBy(fn (Tournoi $tournoi): string => match ($tournoi->statut) {
+                StatutTournoi::EnCours => 'En cours', StatutTournoi::Ouvert => 'Inscriptions ouvertes', StatutTournoi::Termine => 'Terminés', default => 'À venir',
+            }),
             'aDesBillets' => $organisationCourante->get()->aLaFonction(Fonction::Billetterie) && OffreBillet::query()->enVente()->exists(),
             'aDesVotes' => $organisationCourante->get()->aLaFonction(Fonction::VotesGratuits) && Vote::query()->publies()->exists(),
             'circuits' => $organisationCourante->get()->aLaFonction(Fonction::GrandsOrganisateurs) ? Circuit::query()->publies()->orderBy('nom')->get() : collect(),
@@ -130,7 +133,7 @@ class EspacePublicController extends Controller
      */
     public function actualites(OrganisationCourante $organisationCourante, Request $request, ?string $sujet = null): View
     {
-        abort_unless($organisationCourante->get()->aLaFonction(Fonction::PagePublique), 404);
+        abort_unless(Actualites::ouvertes($organisationCourante->get()), 404);
         $categorie = $request->string('categorie')->limit(60, '')->toString() ?: null;
         $recherche = trim($request->string('q')->limit(80, '')->toString());
         // Page « sujet » : les articles qui partagent un mot-clé.
@@ -154,7 +157,7 @@ class EspacePublicController extends Controller
 
     public function actualite(OrganisationCourante $organisationCourante, Actualite $actualite): View
     {
-        abort_unless($organisationCourante->get()->aLaFonction(Fonction::PagePublique)
+        abort_unless(Actualites::ouvertes($organisationCourante->get())
             && $actualite->est_publie && (! $actualite->published_at || $actualite->published_at->isPast()), 404);
 
         return view('organisation.actualite', [
@@ -411,7 +414,7 @@ class EspacePublicController extends Controller
      */
     public function visuelActualite(OrganisationCourante $organisationCourante, Actualite $actualite, string $format): BinaryFileResponse
     {
-        abort_unless($organisationCourante->get()->aLaFonction(Fonction::PartageWhatsapp)
+        abort_unless(Actualites::ouvertes($organisationCourante->get()) && $organisationCourante->get()->aLaFonction(Fonction::PartageWhatsapp)
             && Actualite::query()->publiees()->whereKey($actualite->id)->exists(), 404);
         $chemin = VisuelPartage::actualite($actualite, $format);
         abort_unless($chemin !== null, 503, 'La création des visuels est indisponible sur ce serveur (extension GD).');

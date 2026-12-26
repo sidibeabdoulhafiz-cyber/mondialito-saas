@@ -35,7 +35,7 @@ Tout se règle dans `config/marque.php` (ou dans `.env`), sans toucher au code :
 | Fond foncé et couleur d'accent des pages publiques | `couleurs.nuit` et `couleurs.accent` |
 | Police | `police.nom`, `police.css` (feuille `public/css/barlow.css`, fichiers dans `public/fonts/`) |
 
-En attendant la charte : bleu, bleu nuit, jaune et police Barlow de Mondialito. L'habillage est dans `public/css/site.css` (aucune
+En attendant la charte : bleu, bleu nuit, jaune et police Barlow de Mondialito. L'habillage est dans `public/css/site.css` (pages publiques) et `public/css/espaces.css` (espaces de gestion) (aucune
 couleur de marque n'y est écrite) et les animations, faites avec GSAP, dans `resources/js/site.js`.
 
 Tant qu'un logo manque, le nom s'affiche à sa place.
