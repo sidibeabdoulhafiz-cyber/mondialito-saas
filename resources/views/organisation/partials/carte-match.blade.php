@@ -17,7 +17,7 @@
         <span class="equipe">@include('organisation.partials.logo-equipe', ['equipe' => $rencontre->equipeExterieur, 'taille' => 'moyen']){{ $rencontre->equipeExterieur?->nom }}</span>
     </div>
     <p class="suite">
-        <span>@if ($rencontre->date_heure && ! $rencontre->statut->aCommence()){{ ucfirst($rencontre->date_heure->translatedFormat('l j F à H\hi')) }}@if ($rencontre->terrain), {{ $rencontre->terrain }}@endif @elseif ($rencontre->date_heure){{ $rencontre->date_heure->translatedFormat('j F Y') }}@else Date à confirmer @endif</span>
+        <span>@if ($rencontre->date_heure && ! $rencontre->statut->aCommence()){{ ucfirst($rencontre->date_heure->translatedFormat('l j F à H\hi')) }}@if ($rencontre->terrain), {{ $rencontre->terrain }}@endif @elseif ($rencontre->date_heure){{ $rencontre->date_heure->translatedFormat('j F Y') }}@elseif (! $rencontre->statut->aCommence()) Date à confirmer @endif</span>
         <span><a href="/tournois/{{ $tournoi->slug }}/matchs/{{ $rencontre->ulid }}" aria-label="Fiche du match {{ $rencontre->affiche() }}">Fiche</a>@if ($partage ?? false)<a href="/visuels/match/{{ $rencontre->ulid }}/affiche.jpg?telecharger=1">Affiche</a>@endif</span>
     </p>
 </li>

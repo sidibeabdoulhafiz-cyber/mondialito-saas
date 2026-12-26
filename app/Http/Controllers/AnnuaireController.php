@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\StatutOrganisation;
 use App\Enums\StatutTournoi;
+use App\Models\Forfait;
 use App\Models\Tournoi;
 use App\Support\OrganisationCourante;
 use Illuminate\Contracts\View\View;
@@ -34,6 +35,7 @@ class AnnuaireController extends Controller
             ->orderByDesc('date_debut')->orderByDesc('id')
             ->paginate(20)->withQueryString());
 
-        return view('plateforme.annuaire', ['tournois' => $tournois, 'recherche' => $recherche, 'etat' => $request->string('etat')->toString()]);
+        return view('plateforme.annuaire', ['tournois' => $tournois, 'recherche' => $recherche, 'etat' => $request->string('etat')->toString(),
+            'forfaits' => Forfait::query()->where('est_visible', true)->orderBy('ordre')->get()]);
     }
 }

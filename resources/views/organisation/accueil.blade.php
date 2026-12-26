@@ -15,7 +15,7 @@
 @section('contenu')
     @forelse ($tournois as $etat => $duGroupe)
         <h2>{{ $etat }}</h2>
-        <div class="grille">
+        <div class="tournois">
             @foreach ($duGroupe as $tournoi)
                 @include('organisation.partials.carte-tournoi', ['lien' => '/tournois/'.$tournoi->slug])
             @endforeach

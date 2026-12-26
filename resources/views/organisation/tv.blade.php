@@ -18,8 +18,8 @@
     <style>
         :root { --nuit: {{ $teintes['nuit'] }}; --vif: {{ $teintes['vif'] }}; --accent: {{ $teintes['accent'] }}; }
         * { box-sizing: border-box; margin: 0; }
-        body { min-height: 100vh; display: flex; flex-direction: column; background: radial-gradient(90% 120% at 50% 0%, var(--vif), var(--nuit) 65%) var(--nuit); color: #fff; font: 600 clamp(1rem, 2.2vw, 2.4rem)/1.35 '{{ config('marque.police.nom') }}', system-ui, sans-serif; }
-        header { display: flex; align-items: center; gap: 1em; padding: .6em 1em; border-bottom: .2em solid var(--accent); background: var(--nuit); }
+        body { min-height: 100vh; display: flex; flex-direction: column; background: var(--nuit); color: #fff; font: 600 clamp(1rem, 2.2vw, 2.4rem)/1.35 '{{ config('marque.police.nom') }}', system-ui, sans-serif; }
+        header { display: flex; align-items: center; gap: 1em; padding: .6em 1em; background: var(--vif); }
         header img { height: 2em; width: auto; padding: .1em .2em; border-radius: .2em; background: #fff; }
         header h1 { font-size: 1.1em; }
         main { flex: 1; padding: 1em; }
@@ -32,7 +32,7 @@
         .logo-equipe { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; object-fit: contain; vertical-align: middle; border-radius: 99px; background: #fff; }
         .logo-equipe[data-initiales]::before { content: attr(data-initiales); font-size: .6em; }
         .partenaires { display: flex; flex-wrap: wrap; gap: .8em; }
-        .partenaires p { display: grid; place-items: center; min-width: 6em; padding: .4em .8em; border-radius: .4em; background: #fff; color: #111; }
+        .partenaires p { display: grid; place-items: center; min-width: 6em; padding: .4em .8em; border-radius: .15em; background: #fff; color: #111; }
         .partenaires img { height: 3em; width: auto; }
         table { width: 100%; border-collapse: collapse; }
         th, td { padding: .25em .4em; text-align: center; border-bottom: 1px solid #ffffff2e; }

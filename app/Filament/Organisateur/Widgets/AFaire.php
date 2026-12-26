@@ -31,15 +31,25 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
  */
 class AFaire extends StatsOverviewWidget
 {
+    protected string $view = 'filament.organisateur.a-faire';
+
+    protected int|string|array $columnSpan = 'full';
+
     protected static bool $isLazy = false;
 
     protected static ?int $sort = 1;
 
-    protected ?string $pollingInterval = '60s';
-
     public static function canView(): bool
     {
         return app(OrganisationCourante::class)->get()?->roleDe(auth()->user())?->estStaff() ?? false;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function getViewData(): array
+    {
+        return ['chiffres' => $this->getStats()];
     }
 
     protected function getStats(): array

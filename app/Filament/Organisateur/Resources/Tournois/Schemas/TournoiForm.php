@@ -349,7 +349,7 @@ final class TournoiForm
         return Section::make('Couleurs, images et mise en avant')
             ->description('Les pages, les affiches et les billets de ce tournoi prennent son logo et sa couleur, sans toucher à vos autres tournois.')
             ->schema([
-                Grid::make(['default' => 1, 'sm' => 2])->schema([
+                Grid::make(1)->schema([
                     ChampImage::carre('logo', 'tournois')->label('Logo du tournoi'),
                     ColorPicker::make('couleur')->label('Couleur du tournoi')->regex('/^#[0-9A-Fa-f]{6}$/')
                         ->helperText('Laissez vide : elle sera tirée du logo du tournoi. Sans logo, c’est celle de votre organisation.'),
