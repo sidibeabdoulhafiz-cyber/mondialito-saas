@@ -16,3 +16,6 @@ Schedule::command('paiements:verifier')->everyFiveMinutes()->withoutOverlapping(
 
 // Factures du mois écoulé, relances et suspensions (sans effet tant que FACTURATION_ACTIVE est éteint).
 Schedule::command('facturation:suivre')->dailyAt('07:00')->withoutOverlapping();
+
+// Sauvegarde de la base chaque nuit, relue et gardée 30 jours.
+Schedule::command('sauvegarde:faire')->dailyAt('03:17')->withoutOverlapping();
