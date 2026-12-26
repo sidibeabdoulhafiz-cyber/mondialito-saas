@@ -45,3 +45,11 @@ test('un brouillon n\'a pas de mode TV', function () {
 
     $this->get('http://toumodi.localhost/tournois/'.$tournoi->slug.'/tv')->assertNotFound();
 });
+
+test('l\'accueil de la plateforme s\'adresse aux organisateurs et ne montre que les forfaits visibles', function () {
+    [$visible, $cache] = Forfait::query()->orderBy('ordre')->take(2)->get()->all();
+    $visible->update(['nom' => 'Forfait affiché', 'est_visible' => true]);
+    $cache->update(['nom' => 'Forfait caché', 'est_visible' => false]);
+
+    $this->get('/')->assertOk()->assertSee('Vous organisez un tournoi')->assertSee('Forfait affiché')->assertDontSee('Forfait caché');
+});

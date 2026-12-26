@@ -4,6 +4,7 @@ namespace App\Filament\Plateforme\Resources\Conceptions;
 
 use App\Enums\TypeConception;
 use App\Filament\Plateforme\Resources\Conceptions\Pages\ManageConceptions;
+use App\Filament\Support\Rubrique;
 use App\Models\Conception;
 use App\Models\Paiement;
 use App\Models\Scopes\ScopeOrganisation;
@@ -21,6 +22,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use UnitEnum;
 
 /**
  * Visuels demandés par les organisateurs : à livrer, à refuser, et le prix des impressions.
@@ -32,6 +34,8 @@ class ConceptionResource extends Resource
     protected static ?string $slug = 'conceptions';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPaintBrush;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::Affiches;
 
     protected static ?string $modelLabel = 'conception';
 

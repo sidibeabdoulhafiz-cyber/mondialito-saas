@@ -3,11 +3,11 @@
         <x-slot name="afterHeader">
             <x-filament::button size="sm" color="gray" wire:click="masquer">Masquer</x-filament::button>
         </x-slot>
-        <ol style="display: grid; gap: .75rem">
+        <ol class="ms-etapes">
             @foreach ($etapes as $etape)
-                <li style="display: flex; gap: .75rem; align-items: center; min-height: 44px">
+                <li @class(['ms-fait' => $etape['fait']])>
                     <x-filament::badge :color="$etape['fait'] ? 'success' : 'gray'">{{ $etape['fait'] ? 'Fait' : 'À faire' }}</x-filament::badge>
-                    <span style="flex: 1">
+                    <span>
                         <strong>{{ $etape['titre'] }}</strong>@if ($etape['facultatif']) (facultatif)@endif<br>
                         <small>{{ $etape['aide'] }}</small>
                     </span>

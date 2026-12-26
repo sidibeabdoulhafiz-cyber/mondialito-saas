@@ -1,20 +1,25 @@
-{{-- Gabarit provisoire : le design arrivera avec la charte graphique. --}}
 @extends('organisation.layout')
 
 @section('titre', $nom.' · '.$libelle)
 
+@section('tete')
+    <section class="nuit bandeau">
+        <div class="cadre">
+            <p>{{ $libelle }}</p>
+            <h1>{{ $nom }}</h1>
+            <p>
+                {{ $totaux['tournois'] }} équipe{{ $totaux['tournois'] > 1 ? 's' : '' }} ·
+                {{ $totaux['joues'] }} match{{ $totaux['joues'] > 1 ? 's' : '' }} :
+                {{ $totaux['gagnes'] }} G, {{ $totaux['nuls'] }} N, {{ $totaux['perdus'] }} P
+                @if ($totaux['pct_victoires'] !== null) · {{ $totaux['pct_victoires'] }} % de victoires @endif
+                @if ($totaux['titres']) · {{ $totaux['titres'] }} titre{{ $totaux['titres'] > 1 ? 's' : '' }}@endif
+            </p>
+        </div>
+    </section>
+@endsection
+
 @section('contenu')
     <article>
-        <p>{{ $libelle }}</p>
-        <h1>{{ $nom }}</h1>
-        <p>
-            {{ $totaux['tournois'] }} équipe{{ $totaux['tournois'] > 1 ? 's' : '' }} ·
-            {{ $totaux['joues'] }} match{{ $totaux['joues'] > 1 ? 's' : '' }} :
-            {{ $totaux['gagnes'] }} G, {{ $totaux['nuls'] }} N, {{ $totaux['perdus'] }} P
-            @if ($totaux['pct_victoires'] !== null) · {{ $totaux['pct_victoires'] }} % de victoires @endif
-            @if ($totaux['titres']) · {{ $totaux['titres'] }} titre{{ $totaux['titres'] > 1 ? 's' : '' }}@endif
-        </p>
-
         <h2>Équipes {{ $libelle === 'Entraîneur' ? 'entraînées' : 'présidées' }}</h2>
         <table>
             <thead>

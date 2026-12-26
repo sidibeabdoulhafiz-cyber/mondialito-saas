@@ -2,6 +2,8 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Support\Habillage;
+use App\Filament\Support\Rubrique;
 use App\Http\Middleware\ExigerDoubleAuthentification;
 use App\Support\Comptes\DoubleAuthentification;
 use App\Support\Marque;
@@ -12,7 +14,6 @@ use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
-use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -24,7 +25,7 @@ class PlateformePanelProvider extends PanelProvider
 {
     public function panel(Panel $panel): Panel
     {
-        return $panel
+        return Habillage::poser($panel, [Rubrique::Organisateurs, Rubrique::Facturation, Rubrique::Affiches, Rubrique::Reglages])
             ->default()
             ->id('plateforme')
             ->path('plateforme')
@@ -47,9 +48,6 @@ class PlateformePanelProvider extends PanelProvider
                 Dashboard::class,
             ])
             ->discoverWidgets(in: app_path('Filament/Plateforme/Widgets'), for: 'App\Filament\Plateforme\Widgets')
-            ->widgets([
-                AccountWidget::class,
-            ])
             ->middleware([
                 DisableBladeIconComponents::class,
                 EncryptCookies::class,

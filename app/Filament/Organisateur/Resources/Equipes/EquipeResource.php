@@ -9,6 +9,7 @@ use App\Filament\Organisateur\Resources\Equipes\Pages\EditEquipe;
 use App\Filament\Organisateur\Resources\Equipes\Pages\ListEquipes;
 use App\Filament\Organisateur\Resources\Equipes\RelationManagers\JoueursRelationManager;
 use App\Filament\Support\ChampImage;
+use App\Filament\Support\Rubrique;
 use App\Models\Equipe;
 use App\Models\Paiement;
 use App\Support\Equipes\Effectif;
@@ -36,6 +37,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
+use UnitEnum;
 use ZipArchive;
 
 /**
@@ -46,6 +48,10 @@ class EquipeResource extends Resource
     protected static ?string $model = Equipe::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUserGroup;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::Equipes;
+
+    protected static ?int $navigationSort = 3;
 
     protected static ?string $modelLabel = 'équipe';
 

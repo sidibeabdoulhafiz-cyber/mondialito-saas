@@ -36,6 +36,11 @@ if (page) {
 
         annonce.textContent = etats[0]?.closest('li, .match')?.textContent.replace(/\s+/g, ' ').trim() ?? '';
 
+        // Page d'un match : un but ou un carton recharge la page, pour montrer son auteur.
+        if (page.dataset.directMatch === evenement.rencontre && evenement.en_direct) {
+            window.setTimeout(() => window.location.reload(), 3000 + Math.random() * 7000);
+        }
+
         if (etaitEnDirect && !evenement.en_direct) {
             // Étalé sur 15 secondes : à la fin d'une finale, mille pages ne se rechargent pas en même temps.
             window.setTimeout(() => window.location.reload(), 1500 + Math.random() * 15000);

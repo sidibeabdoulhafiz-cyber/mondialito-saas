@@ -3,6 +3,7 @@
 namespace App\Filament\Plateforme\Resources\Retraits;
 
 use App\Filament\Plateforme\Resources\Retraits\Pages\ManageRetraits;
+use App\Filament\Support\Rubrique;
 use App\Models\Paiement;
 use App\Models\Retrait;
 use App\Models\Scopes\ScopeOrganisation;
@@ -17,6 +18,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use UnitEnum;
 
 /**
  * Retraits demandés par les organisateurs.
@@ -28,6 +30,8 @@ class RetraitResource extends Resource
     protected static ?string $slug = 'retraits';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedWallet;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::Facturation;
 
     protected static ?string $modelLabel = 'retrait';
 

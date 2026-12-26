@@ -1,11 +1,16 @@
-{{-- Gabarit provisoire : le design arrivera avec la charte graphique. --}}
 @extends('organisation.layout')
 
 @section('titre', 'Contact')
 
-@section('contenu')
-    <h1>Contacter {{ $organisation->nom }}</h1>
+@section('tete')
+    <section class="nuit bandeau">
+        <div class="cadre">
+            <h1>Contacter {{ $organisation->nom }}</h1>
+        </div>
+    </section>
+@endsection
 
+@section('contenu')
     @if (session('succes'))
         <p role="status"><strong>{{ session('succes') }}</strong></p>
     @endif

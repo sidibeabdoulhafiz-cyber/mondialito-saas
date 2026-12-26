@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Equipe\Pages\MonEspace;
+use App\Filament\Support\Habillage;
 use App\Http\Middleware\AppliquerLaCharte;
 use App\Http\Middleware\DefinirOrganisationCouranteFilament;
 use App\Models\Organisation;
@@ -29,12 +30,13 @@ class EquipePanelProvider extends PanelProvider
 {
     public function panel(Panel $panel): Panel
     {
-        return $panel
+        return Habillage::poser($panel)
             ->id('equipe')
             ->path('espace')
             // Seulement sur le domaine principal : jamais sous l'adresse d'une organisation.
             ->domain(config('app.domaine'))
             ->login()
+            ->passwordReset()
             // Facultative ici, mais le code est demandé à qui l'a activée : sinon cet espace la contournerait.
             ->multiFactorAuthentication(DoubleAuthentification::application())
             ->registration()

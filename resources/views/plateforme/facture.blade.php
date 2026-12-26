@@ -1,4 +1,3 @@
-{{-- Gabarit provisoire : le design arrivera avec la charte graphique. --}}
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
@@ -11,8 +10,8 @@
     <style>@media print { .ecran { display: none } } td.montant, th.montant { text-align: right; white-space: nowrap }</style>
 </head>
 <body>
-    <header><strong>{{ config('facturation.emetteur') }}</strong>@if (config('facturation.adresse'))<br>{{ config('facturation.adresse') }}@endif</header>
-    <main id="contenu" tabindex="-1">
+    <header class="page"><strong>{{ config('facturation.emetteur') }}</strong>@if (config('facturation.adresse'))<br>{{ config('facturation.adresse') }}@endif</header>
+    <main id="contenu" class="page" tabindex="-1">
         <h1>Facture {{ $facture->numero }}</h1>
         <p>
             {{ $facture->organisation->nom }}<br>

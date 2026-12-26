@@ -8,6 +8,7 @@ use App\Filament\Organisateur\Resources\Votes\Pages\EditVote;
 use App\Filament\Organisateur\Resources\Votes\Pages\ListVotes;
 use App\Filament\Organisateur\Resources\Votes\RelationManagers\CandidatsRelationManager;
 use App\Filament\Support\ChampImage;
+use App\Filament\Support\Rubrique;
 use App\Models\Paiement;
 use App\Models\Tournoi;
 use App\Models\Vote;
@@ -37,6 +38,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\HtmlString;
+use UnitEnum;
 
 /**
  * Votes du public (repris de Mondialito Sports) : meilleur joueur, plus beau but… Gratuits (une voix par
@@ -47,6 +49,8 @@ class VoteResource extends Resource
     protected static ?string $model = Vote::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedHandThumbUp;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::Ventes;
 
     protected static ?string $modelLabel = 'vote';
 

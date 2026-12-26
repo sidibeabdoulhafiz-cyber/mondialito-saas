@@ -2,13 +2,14 @@
 
 namespace App\Filament\Organisateur\Resources\Actualites;
 
-use App\Enums\Fonction;
 use App\Filament\Organisateur\Resources\Actualites\Pages\CreateActualite;
 use App\Filament\Organisateur\Resources\Actualites\Pages\EditActualite;
 use App\Filament\Organisateur\Resources\Actualites\Pages\ListActualites;
 use App\Filament\Support\ChampImage;
+use App\Filament\Support\Rubrique;
 use App\Models\Actualite;
 use App\Models\Tournoi;
+use App\Support\Actualites;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
@@ -31,6 +32,7 @@ use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
+use UnitEnum;
 
 /**
  * Actualités de l'organisation (reprises de Mondialito Sports), publiées sur sa page publique.
@@ -40,6 +42,8 @@ class ActualiteResource extends Resource
     protected static ?string $model = Actualite::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedNewspaper;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::PagePublique;
 
     protected static ?string $modelLabel = 'actualité';
 
@@ -51,7 +55,7 @@ class ActualiteResource extends Resource
     {
         $organisation = Filament::getTenant();
 
-        return ($organisation?->roleDe(auth()->user())?->estStaff() ?? false) && $organisation->aLaFonction(Fonction::PagePublique);
+        return ($organisation?->roleDe(auth()->user())?->estStaff() ?? false) && Actualites::ouvertes($organisation);
     }
 
     public static function canCreate(): bool
