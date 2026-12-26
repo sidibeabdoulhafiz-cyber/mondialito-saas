@@ -4,6 +4,7 @@ namespace App\Filament\Plateforme\Resources\Retraits;
 
 use App\Filament\Plateforme\Resources\Retraits\Pages\ManageRetraits;
 use App\Filament\Support\Rubrique;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\Paiement;
 use App\Models\Retrait;
 use App\Models\Scopes\ScopeOrganisation;
@@ -25,6 +26,8 @@ use UnitEnum;
  */
 class RetraitResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = Retrait::class;
 
     protected static ?string $slug = 'retraits';

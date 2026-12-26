@@ -6,6 +6,7 @@ use App\Filament\Organisateur\Resources\Diapos\DiapoResource;
 use App\Filament\Organisateur\Resources\ThemesTournoi\Pages\ManageThemesTournoi;
 use App\Filament\Support\ChampImage;
 use App\Filament\Support\Rubrique;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\ThemeTournoi;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
@@ -27,6 +28,8 @@ use UnitEnum;
  */
 class ThemeTournoiResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = ThemeTournoi::class;
 
     protected static ?string $slug = 'themes-des-editions';

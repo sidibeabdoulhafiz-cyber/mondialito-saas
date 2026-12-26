@@ -5,6 +5,7 @@ namespace App\Filament\Plateforme\Resources\Conceptions;
 use App\Enums\TypeConception;
 use App\Filament\Plateforme\Resources\Conceptions\Pages\ManageConceptions;
 use App\Filament\Support\Rubrique;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\Conception;
 use App\Models\Paiement;
 use App\Models\Scopes\ScopeOrganisation;
@@ -29,6 +30,8 @@ use UnitEnum;
  */
 class ConceptionResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = Conception::class;
 
     protected static ?string $slug = 'conceptions';

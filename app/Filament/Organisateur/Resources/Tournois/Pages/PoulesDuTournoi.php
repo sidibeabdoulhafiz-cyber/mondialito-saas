@@ -28,6 +28,7 @@ use Filament\Schemas\Components\Flex;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Support\Htmlable;
@@ -93,7 +94,6 @@ class PoulesDuTournoi extends Page
             Action::make('tirage')
                 ->label('Tirage au sort')
                 ->icon(Heroicon::OutlinedSparkles)
-                ->color('success')
                 ->visible(fn (): bool => $this->peutModifier() && $this->record->poules()->exists())
                 ->requiresConfirmation()
                 ->modalHeading('Tirage au sort des poules')
@@ -109,7 +109,6 @@ class PoulesDuTournoi extends Page
             Action::make('genererMatchs')
                 ->label('Générer les matchs')
                 ->icon(Heroicon::OutlinedCalendarDays)
-                ->color('success')
                 ->visible(fn (): bool => $this->peutPreparerLesMatchs() && $this->record->tirageFait() && ! MatchsDePoule::existent($this->record))
                 ->requiresConfirmation()
                 ->modalDescription('Dans chaque poule, chaque équipe rencontre une fois chacune des autres, journée par journée. Les poules ne pourront plus changer, sauf en supprimant ces matchs.')
@@ -182,7 +181,9 @@ class PoulesDuTournoi extends Page
     private function bandeau(int $nombreDePoules, int $nombreNonPlacees): array
     {
         if ($motif = Poules::motifFige($this->record)) {
-            return [MatchsDePoule::existent($this->record) ? Callout::make($motif)->info() : Callout::make($motif)->warning()];
+            $departage = 'Départage : points, puis '.mb_strtolower(Regles::texte(Regles::pour($this->record, Regles::cles('groupes'))['criteres'])).'.';
+
+            return [MatchsDePoule::existent($this->record) ? Callout::make($motif)->description($departage)->info() : Callout::make($motif)->warning()];
         }
 
         if ($nombreDePoules === 0) {
@@ -261,17 +262,10 @@ class PoulesDuTournoi extends Page
      */
     private function classementDeLaPoule(Poule $poule): Component
     {
-        $lignes = collect(Classement::dePoule($poule))->map(fn (array $ligne): Component => Text::make(new HtmlString(
-            '<strong>'.$ligne['rang'].'. '.e($ligne['equipe']->nom).'</strong> · '.$ligne['points'].' pts · '
-            .$ligne['joues'].' j. · '.sprintf('%+d', $ligne['difference_buts'])
-            .($ligne['explication'] ? '<br><span class="text-xs text-gray-500">'.e($ligne['explication']).'</span>' : ''),
-        )))->all();
-
         return Section::make($poule->nom)
             ->key('poule'.$poule->id)
-            ->description('Départage : points, puis '.mb_strtolower(Regles::texte(Regles::pour($this->record, Regles::cles('groupes'))['criteres'])))
             ->compact()
-            ->schema($lignes);
+            ->schema([View::make('filament.organisateur.classement-de-poule')->viewData(['lignes' => Classement::dePoule($poule)])]);
     }
 
     private function peutPreparerLesMatchs(): bool

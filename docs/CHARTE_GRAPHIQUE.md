@@ -51,6 +51,8 @@ Elles valent pour le site public et les espaces de gestion, quelle que soit la c
 - **Listes et tableaux** : un filet de 3 px au-dessus, des lignes fines entre les rangs, pas une boîte par ligne.
 - **Titres et chiffres** : graisse 800, serrés ; scores en grand.
 - **Un seul bouton plein par groupe** ; les actions d'une ligne de tableau sont au trait.
+- **Au téléphone, une ligne de tableau de gestion devient une fiche** : libellé à gauche, valeur à droite, boutons toujours visibles.
+- **Titres à la française** : une majuscule au premier mot seulement.
 - **Cibles** : 44 px au moins. **Mouvement** : GSAP, court, coupé si « réduire les animations » est activé.
 
 ## Marque par organisation (prête pour les versions suivantes)

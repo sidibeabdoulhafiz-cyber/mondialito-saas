@@ -7,6 +7,7 @@ use App\Enums\TypeAffiche;
 use App\Enums\TypeConception;
 use App\Filament\Plateforme\Resources\Forfaits\Pages\ManageForfaits;
 use App\Filament\Support\Rubrique;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\Forfait;
 use BackedEnum;
 use Filament\Actions\EditAction;
@@ -32,6 +33,8 @@ use UnitEnum;
  */
 class ForfaitResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = Forfait::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;

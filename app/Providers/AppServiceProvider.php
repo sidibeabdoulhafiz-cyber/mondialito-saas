@@ -13,6 +13,7 @@ use App\Support\Sms\EnvoiSms;
 use App\Support\Sms\EnvoiSmsTest;
 use App\Support\Ventes\Achats;
 use Filament\Support\Facades\FilamentView;
+use Filament\Tables\Table;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Support\Facades\Event;
@@ -37,6 +38,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Au téléphone, chaque ligne de tableau devient une fiche : ses boutons restent à l'écran.
+        Table::configureUsing(fn (Table $table): Table => $table->stackedOnMobile());
+
         // Démonstration : aucun message ne sort, et chaque écran le rappelle.
         if (Demo::estActive()) {
             config(['mail.default' => 'log', 'sms.fournisseur' => 'test']);

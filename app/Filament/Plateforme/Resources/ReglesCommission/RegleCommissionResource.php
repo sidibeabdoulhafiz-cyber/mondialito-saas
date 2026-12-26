@@ -4,6 +4,7 @@ namespace App\Filament\Plateforme\Resources\ReglesCommission;
 
 use App\Filament\Plateforme\Resources\ReglesCommission\Pages\ManageReglesCommission;
 use App\Filament\Support\Rubrique;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\Forfait;
 use App\Models\Organisation;
 use App\Models\RegleCommission;
@@ -27,6 +28,8 @@ use UnitEnum;
  */
 class RegleCommissionResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = RegleCommission::class;
 
     protected static ?string $slug = 'commissions';

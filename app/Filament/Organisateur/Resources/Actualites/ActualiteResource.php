@@ -7,6 +7,7 @@ use App\Filament\Organisateur\Resources\Actualites\Pages\EditActualite;
 use App\Filament\Organisateur\Resources\Actualites\Pages\ListActualites;
 use App\Filament\Support\ChampImage;
 use App\Filament\Support\Rubrique;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\Actualite;
 use App\Models\Tournoi;
 use App\Support\Actualites;
@@ -39,6 +40,8 @@ use UnitEnum;
  */
 class ActualiteResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = Actualite::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedNewspaper;

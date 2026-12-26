@@ -4,6 +4,7 @@ namespace App\Filament\Organisateur\Resources\DemandesContact;
 
 use App\Filament\Organisateur\Resources\DemandesContact\Pages\ManageDemandesContact;
 use App\Filament\Support\Rubrique;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\DemandeContact;
 use App\Models\HistoriqueContact;
 use App\Models\User;
@@ -30,6 +31,8 @@ use UnitEnum;
  */
 class DemandeContactResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = DemandeContact::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedInbox;

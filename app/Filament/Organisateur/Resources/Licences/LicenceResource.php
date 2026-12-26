@@ -5,6 +5,7 @@ namespace App\Filament\Organisateur\Resources\Licences;
 use App\Enums\StatutLicence;
 use App\Filament\Organisateur\Resources\Licences\Pages\ManageLicences;
 use App\Filament\Support\Rubrique;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\Licence;
 use App\Models\Tournoi;
 use BackedEnum;
@@ -28,6 +29,8 @@ use UnitEnum;
  */
 class LicenceResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = Licence::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedIdentification;

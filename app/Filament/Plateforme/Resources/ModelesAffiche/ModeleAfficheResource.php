@@ -5,6 +5,7 @@ namespace App\Filament\Plateforme\Resources\ModelesAffiche;
 use App\Enums\TypeAffiche;
 use App\Filament\Plateforme\Resources\ModelesAffiche\Pages\ManageModelesAffiche;
 use App\Filament\Support\Rubrique;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\Forfait;
 use App\Models\ModeleAffiche;
 use App\Support\Affiches\Dessin;
@@ -32,6 +33,8 @@ use UnitEnum;
  */
 class ModeleAfficheResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = ModeleAffiche::class;
 
     protected static ?string $slug = 'modeles-affiches';

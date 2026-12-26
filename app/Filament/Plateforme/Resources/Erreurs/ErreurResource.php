@@ -4,6 +4,7 @@ namespace App\Filament\Plateforme\Resources\Erreurs;
 
 use App\Filament\Plateforme\Resources\Erreurs\Pages\ManageErreurs;
 use App\Filament\Support\Rubrique;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\ErreurApplication;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -19,6 +20,8 @@ use UnitEnum;
  */
 class ErreurResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = ErreurApplication::class;
 
     protected static ?string $slug = 'erreurs';

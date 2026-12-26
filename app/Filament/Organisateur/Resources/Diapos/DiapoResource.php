@@ -6,6 +6,7 @@ use App\Enums\Fonction;
 use App\Filament\Organisateur\Resources\Diapos\Pages\ManageDiapos;
 use App\Filament\Support\ChampImage;
 use App\Filament\Support\Rubrique;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\Diapo;
 use App\Models\Organisation;
 use App\Models\Rencontre;
@@ -35,6 +36,8 @@ use UnitEnum;
  */
 class DiapoResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = Diapo::class;
 
     protected static ?string $slug = 'carrousel';

@@ -6,6 +6,7 @@ use App\Filament\Organisateur\Resources\Affiches\AfficheResource;
 use App\Filament\Organisateur\Resources\Partenaires\Pages\ManagePartenaires;
 use App\Filament\Support\ChampImage;
 use App\Filament\Support\Rubrique;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\Partenaire;
 use App\Models\Tournoi;
 use BackedEnum;
@@ -27,6 +28,8 @@ use UnitEnum;
  */
 class PartenaireResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = Partenaire::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingStorefront;

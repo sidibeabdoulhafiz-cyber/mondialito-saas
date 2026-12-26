@@ -5,6 +5,7 @@ namespace App\Filament\Organisateur\Resources\NotificationsPush;
 use App\Enums\Fonction;
 use App\Filament\Organisateur\Resources\NotificationsPush\Pages\ManageNotificationsPush;
 use App\Filament\Support\Rubrique;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\AbonnementPush;
 use App\Models\NotificationPush;
 use App\Models\Tournoi;
@@ -21,6 +22,8 @@ use UnitEnum;
  */
 class NotificationPushResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = NotificationPush::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBellAlert;

@@ -32,6 +32,7 @@ use Filament\Schemas\Components\Flex;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Support\Htmlable;
@@ -73,8 +74,6 @@ class FeuilleDuMatch extends Page
     {
         return collect([
             $this->record->libellePhase(),
-            $this->record->texteForfait() ?? $this->record->statut->getLabel(),
-            $this->record->score(),
             $this->record->arbitre ? 'Arbitre : '.$this->record->arbitre->nomComplet() : null,
         ])->filter()->implode(' · ');
     }
@@ -95,7 +94,6 @@ class FeuilleDuMatch extends Page
             Action::make('reprendreLaMain')
                 ->label('Reprendre la main')
                 ->icon(Heroicon::OutlinedHandRaised)
-                ->color('warning')
                 ->visible(fn (): bool => ($operateur = PriseDeMain::operateur($this->record)) !== null
                     && ! $operateur->is(Filament::auth()->user()) && PriseDeMain::peutReprendre(Filament::auth()->user(), $this->record))
                 ->requiresConfirmation()
@@ -114,14 +112,12 @@ class FeuilleDuMatch extends Page
             Action::make('demarrer')
                 ->label('Coup d’envoi')
                 ->icon(Heroicon::OutlinedPlay)
-                ->color('success')
                 ->visible(fn (): bool => $this->peutSaisir() && in_array($this->record->statut, [StatutRencontre::Planifie, StatutRencontre::Reporte], true))
                 ->requiresConfirmation()
                 ->action(fn () => $this->appliquer(fn () => Resultats::demarrer($this->record), 'Coup d’envoi donné.')),
             Action::make('but')
                 ->label('But')
                 ->icon(Heroicon::OutlinedPlusCircle)
-                ->color('success')
                 ->visible(fn (): bool => $this->peutSaisirEnJeu())
                 ->modalHeading('But')
                 ->modalDescription(fn (): ?string => ! FeuilleDeMatch::aDesSaisies($this->record) && ($this->record->score_domicile + $this->record->score_exterieur) > 0
@@ -142,7 +138,7 @@ class FeuilleDuMatch extends Page
             Action::make('carton')
                 ->label('Carton')
                 ->icon(Heroicon::OutlinedRectangleStack)
-                ->color('warning')
+                ->color('gray')
                 ->visible(fn (): bool => $this->peutSaisirEnJeu())
                 ->modalHeading('Carton')
                 ->schema([
@@ -217,7 +213,6 @@ class FeuilleDuMatch extends Page
             Action::make('valider')
                 ->label('Valider la feuille')
                 ->icon(Heroicon::OutlinedCheckBadge)
-                ->color('success')
                 ->visible(fn (): bool => $this->peutValider() && $this->record->statut === StatutRencontre::Termine && ! FeuilleDeMatch::estValidee($this->record))
                 ->modalDescription('Validation officielle : la feuille est ensuite verrouillée. Une correction demandera de la rouvrir, avec un motif.')
                 ->modalSubmitActionLabel('Valider')
@@ -261,6 +256,7 @@ class FeuilleDuMatch extends Page
         $saisies = $this->saisies();
 
         return $schema->components([
+            View::make('filament.organisateur.tableau-de-score')->viewData(['match' => $rencontre]),
             ...$this->bandeau(),
             Section::make('Déroulé')
                 ->key('deroule')

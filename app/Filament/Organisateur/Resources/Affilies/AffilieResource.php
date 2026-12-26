@@ -5,6 +5,7 @@ namespace App\Filament\Organisateur\Resources\Affilies;
 use App\Filament\Organisateur\Resources\Affilies\Pages\ManageAffilies;
 use App\Filament\Organisateur\Resources\OffresBillets\OffreBilletResource;
 use App\Filament\Support\Rubrique;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\Affilie;
 use App\Models\Paiement;
 use App\Support\Ventes\Affiliation;
@@ -31,6 +32,8 @@ use UnitEnum;
  */
 class AffilieResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = Affilie::class;
 
     protected static ?string $slug = 'affilies';

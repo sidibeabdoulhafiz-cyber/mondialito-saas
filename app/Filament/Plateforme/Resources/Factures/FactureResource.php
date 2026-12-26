@@ -4,6 +4,7 @@ namespace App\Filament\Plateforme\Resources\Factures;
 
 use App\Filament\Plateforme\Resources\Factures\Pages\ManageFactures;
 use App\Filament\Support\Rubrique;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\Facture;
 use App\Models\Paiement;
 use App\Models\Scopes\ScopeOrganisation;
@@ -28,6 +29,8 @@ use UnitEnum;
  */
 class FactureResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = Facture::class;
 
     protected static ?string $slug = 'factures';
@@ -70,7 +73,7 @@ class FactureResource extends Resource
             ])
             ->filters([SelectFilter::make('statut')->options(Facture::STATUTS)])
             ->recordActions([
-                Action::make('confirmer')->label('Noter payée')->icon(Heroicon::OutlinedCheckBadge)->color('success')->button()
+                Action::make('confirmer')->label('Noter payée')->icon(Heroicon::OutlinedCheckBadge)->button()
                     ->visible(fn (Facture $record): bool => $record->statut === 'a_payer')
                     ->fillForm(fn (Facture $record): array => ['moyen' => $record->transaction_declaree ? 'Wave · '.$record->transaction_declaree : null])
                     ->modalDescription(fn (Facture $record): string => 'Vérifiez d’abord que '.Paiement::francs($record->total).' sont arrivés sur le compte de la plateforme.')

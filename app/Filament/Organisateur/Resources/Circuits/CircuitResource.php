@@ -5,6 +5,7 @@ namespace App\Filament\Organisateur\Resources\Circuits;
 use App\Enums\Fonction;
 use App\Filament\Organisateur\Resources\Circuits\Pages\ManageCircuits;
 use App\Filament\Support\Rubrique;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\Circuit;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -30,6 +31,8 @@ use UnitEnum;
  */
 class CircuitResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = Circuit::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedMap;

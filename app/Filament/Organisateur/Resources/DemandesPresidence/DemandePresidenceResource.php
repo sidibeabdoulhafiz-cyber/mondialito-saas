@@ -6,6 +6,7 @@ use App\Enums\StatutDemandePresidence;
 use App\Exceptions\RegleTournoiEnfreinte;
 use App\Filament\Organisateur\Resources\DemandesPresidence\Pages\ListDemandesPresidence;
 use App\Filament\Support\Rubrique;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\DemandePresidence;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -24,6 +25,8 @@ use UnitEnum;
  */
 class DemandePresidenceResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = DemandePresidence::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedIdentification;
@@ -54,9 +57,8 @@ class DemandePresidenceResource extends Resource
             ->defaultSort('created_at', 'desc')
             ->columns([
                 TextColumn::make('user.name')->label('Demandeur')->weight('bold')->searchable()
-                    ->description(fn (DemandePresidence $record): string => $record->user->email),
-                TextColumn::make('telephone')->label('Téléphone'),
-                TextColumn::make('equipe')->label('Équipe')->placeholder('-')
+                    ->description(fn (DemandePresidence $record): string => $record->telephone.' · '.$record->user->email),
+                TextColumn::make('equipe')->label('Équipe')->placeholder('-')->wrap()->extraAttributes(['style' => 'min-width: 11rem'])
                     ->description(fn (DemandePresidence $record): ?string => $record->message),
                 TextColumn::make('statut')->label('Demande')->badge(),
                 TextColumn::make('created_at')->label('Reçue le')->date('d/m/Y')->sortable(),
@@ -66,7 +68,7 @@ class DemandePresidenceResource extends Resource
                     ->default(StatutDemandePresidence::EnAttente->value),
             ])
             ->recordActions([
-                Action::make('accepter')->label('Accepter')->icon(Heroicon::OutlinedCheckBadge)->color('success')->button()
+                Action::make('accepter')->label('Accepter')->icon(Heroicon::OutlinedCheckBadge)->button()
                     ->visible(fn (DemandePresidence $record): bool => $record->statut === StatutDemandePresidence::EnAttente
                         && auth()->user()->can('update', $record))
                     ->requiresConfirmation()

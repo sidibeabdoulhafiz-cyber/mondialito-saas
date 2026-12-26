@@ -9,6 +9,8 @@ class CreateTournoi extends CreateRecord
 {
     protected static string $resource = TournoiResource::class;
 
+    protected static ?string $title = 'Nouveau tournoi';
+
     protected function getRedirectUrl(): string
     {
         return $this->getResource()::getUrl('edit', ['record' => $this->getRecord()]);

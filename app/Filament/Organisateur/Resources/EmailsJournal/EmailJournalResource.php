@@ -4,6 +4,7 @@ namespace App\Filament\Organisateur\Resources\EmailsJournal;
 
 use App\Filament\Organisateur\Resources\EmailsJournal\Pages\ListEmailsJournal;
 use App\Filament\Support\Rubrique;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\EmailJournal;
 use BackedEnum;
 use Filament\Facades\Filament;
@@ -20,6 +21,8 @@ use UnitEnum;
  */
 class EmailJournalResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = EmailJournal::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedEnvelope;

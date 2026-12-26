@@ -4,6 +4,7 @@ namespace App\Filament\Plateforme\Resources\Sms;
 
 use App\Filament\Plateforme\Resources\Sms\Pages\ManageSms;
 use App\Filament\Support\Rubrique;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\Scopes\ScopeOrganisation;
 use App\Models\SmsJournal;
 use BackedEnum;
@@ -20,6 +21,8 @@ use UnitEnum;
  */
 class SmsResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = SmsJournal::class;
 
     protected static ?string $slug = 'sms';
@@ -33,8 +36,6 @@ class SmsResource extends Resource
     protected static ?string $modelLabel = 'SMS';
 
     protected static ?string $pluralModelLabel = 'SMS';
-
-    protected static bool $hasTitleCaseModelLabel = false;
 
     protected static ?int $navigationSort = 80;
 

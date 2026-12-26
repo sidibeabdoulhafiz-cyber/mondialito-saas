@@ -5,6 +5,7 @@ namespace App\Filament\Plateforme\Resources\CodesPromo;
 use App\Enums\TypeAvantage;
 use App\Filament\Plateforme\Resources\CodesPromo\Pages\ManageCodesPromo;
 use App\Filament\Support\Rubrique;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\CodePromo;
 use App\Models\Forfait;
 use BackedEnum;
@@ -30,6 +31,8 @@ use UnitEnum;
  */
 class CodePromoResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = CodePromo::class;
 
     protected static ?string $slug = 'codes-promo';

@@ -4,6 +4,7 @@ namespace App\Filament\Organisateur\Resources\Journal;
 
 use App\Filament\Organisateur\Resources\Journal\Pages\ListJournal;
 use App\Filament\Support\Rubrique;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\JournalAction;
 use App\Models\Organisation;
 use App\Support\Organisations\Staff;
@@ -22,6 +23,8 @@ use UnitEnum;
  */
 class JournalActionResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = JournalAction::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentList;

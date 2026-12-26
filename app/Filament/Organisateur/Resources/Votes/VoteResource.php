@@ -9,6 +9,7 @@ use App\Filament\Organisateur\Resources\Votes\Pages\ListVotes;
 use App\Filament\Organisateur\Resources\Votes\RelationManagers\CandidatsRelationManager;
 use App\Filament\Support\ChampImage;
 use App\Filament\Support\Rubrique;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\Paiement;
 use App\Models\Tournoi;
 use App\Models\Vote;
@@ -46,6 +47,8 @@ use UnitEnum;
  */
 class VoteResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = Vote::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedHandThumbUp;

@@ -62,13 +62,15 @@ class Encaissement extends Page
         $enregistree = fn (?string $valeur): string => filled($valeur) ? 'Enregistrée (se termine par « '.substr($valeur, -4).' »). Laissez vide pour la garder.' : 'Pas encore enregistrée.';
 
         return $schema->statePath('data')->components([
-            Radio::make('moyen')->label('Comment vos clients vous paient-ils ?')->default('')
-                ->options(['' => 'Paiement en ligne fermé', 'saspay' => 'SasPay', 'wave' => 'Lien Wave et reçu', ...(PasserellePortefeuille::estAutorisee() ? ['portefeuille' => 'Portefeuille (essai)'] : [])])
-                ->descriptions([
-                    'saspay' => 'Wave, Orange Money, MTN, Moov ou carte. Chaque paiement est confirmé tout seul.',
-                    'wave' => 'Le client paie avec votre lien Wave puis envoie son reçu. Vous validez chaque paiement vous-même.',
-                    'portefeuille' => 'Vos ventes s’ajoutent à votre portefeuille, commission déjà retenue, puis vous demandez vos retraits. En essai : aucun argent réel ne circule.',
-                ]),
+            Section::make('Comment vos clients vous paient-ils ?')->schema([
+                Radio::make('moyen')->hiddenLabel()->label('Moyen de paiement')->default('')
+                    ->options(['' => 'Paiement en ligne fermé', 'saspay' => 'SasPay', 'wave' => 'Lien Wave et reçu', ...(PasserellePortefeuille::estAutorisee() ? ['portefeuille' => 'Portefeuille (essai)'] : [])])
+                    ->descriptions([
+                        'saspay' => 'Wave, Orange Money, MTN, Moov ou carte. Chaque paiement est confirmé tout seul.',
+                        'wave' => 'Le client paie avec votre lien Wave puis envoie son reçu. Vous validez chaque paiement vous-même.',
+                        'portefeuille' => 'Vos ventes s’ajoutent à votre portefeuille, commission déjà retenue, puis vous demandez vos retraits. En essai : aucun argent réel ne circule.',
+                    ]),
+            ]),
             Section::make('Votre compte SasPay')->schema([
                 TextInput::make('saspay_cle')->label('Clé secrète')->password()->autocomplete('off')->maxLength(200)->helperText($enregistree($compte->saspay_cle)),
                 TextInput::make('saspay_secret')->label('Secret des notifications')->password()->autocomplete('off')->maxLength(200)->helperText($enregistree($compte->saspay_secret)),

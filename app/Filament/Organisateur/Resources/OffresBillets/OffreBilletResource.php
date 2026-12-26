@@ -9,6 +9,7 @@ use App\Filament\Organisateur\Resources\OffresBillets\Pages\ListOffresBillets;
 use App\Filament\Organisateur\Resources\OffresBillets\RelationManagers\CommandesRelationManager;
 use App\Filament\Support\ChampImage;
 use App\Filament\Support\Rubrique;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\OffreBillet;
 use App\Models\Organisation;
 use App\Models\Rencontre;
@@ -45,6 +46,8 @@ use UnitEnum;
  */
 class OffreBilletResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = OffreBillet::class;
 
     protected static ?string $slug = 'billetterie';
