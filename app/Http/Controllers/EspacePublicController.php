@@ -28,6 +28,7 @@ use App\Models\User;
 use App\Models\Vote;
 use App\Support\Carrieres\Carrieres;
 use App\Support\Contact\Contact;
+use App\Support\Guide;
 use App\Support\OrganisationCourante;
 use App\Support\Paiements\Paiements;
 use App\Support\QrPng;
@@ -72,6 +73,8 @@ class EspacePublicController extends Controller
             'annonces' => $this->annonces($organisationCourante, 'accueil', null),
             'organisation' => $organisationCourante->get(),
             'tournois' => $tournois,
+            'aDesBillets' => $organisationCourante->get()->aLaFonction(Fonction::Billetterie) && OffreBillet::query()->enVente()->exists(),
+            'aDesVotes' => $organisationCourante->get()->aLaFonction(Fonction::VotesGratuits) && Vote::query()->publies()->exists(),
             'circuits' => $organisationCourante->get()->aLaFonction(Fonction::GrandsOrganisateurs) ? Circuit::query()->publies()->orderBy('nom')->get() : collect(),
             'actualites' => $organisationCourante->get()->aLaFonction(Fonction::PagePublique)
                 ? Actualite::query()->publiees()->orderByDesc('a_la_une')->latest('published_at')->limit(3)->get() : collect(),
@@ -121,17 +124,26 @@ class EspacePublicController extends Controller
     /**
      * Liste des actualités publiées (reprise de Mondialito Sports), par catégorie si demandé.
      */
-    public function actualites(OrganisationCourante $organisationCourante, Request $request): View
+    public function actualites(OrganisationCourante $organisationCourante, Request $request, ?string $sujet = null): View
     {
         abort_unless($organisationCourante->get()->aLaFonction(Fonction::PagePublique), 404);
         $categorie = $request->string('categorie')->limit(60, '')->toString() ?: null;
+        $recherche = trim($request->string('q')->limit(80, '')->toString());
+        // Page « sujet » : les articles qui partagent un mot-clé.
+        $duSujet = $sujet === null ? null : Actualite::query()->publiees()->whereNotNull('mots_cles')->get(['id', 'mots_cles'])
+            ->filter(fn (Actualite $actualite): bool => isset($actualite->sujets()[$sujet]));
+        abort_if($duSujet?->isEmpty() ?? false, 404);
 
         return view('organisation.actualites', [
+            'sujet' => $duSujet?->first()->sujets()[$sujet],
+            'recherche' => $recherche,
             'annonces' => $this->annonces($organisationCourante, 'actualites', null),
             'organisation' => $organisationCourante->get(),
             'categorie' => $categorie,
             'categories' => Actualite::query()->publiees()->whereNotNull('categorie')->distinct()->orderBy('categorie')->pluck('categorie'),
             'actualites' => Actualite::query()->publiees()->when($categorie, fn ($query) => $query->where('categorie', $categorie))
+                ->when($duSujet, fn ($query) => $query->whereKey($duSujet->modelKeys()))
+                ->when($recherche !== '', fn ($query) => $query->whereAny(['titre', 'contenu', 'mots_cles'], 'like', '%'.addcslashes($recherche, '%_\\').'%'))
                 ->latest('published_at')->paginate(12)->withQueryString(),
         ]);
     }
@@ -155,6 +167,7 @@ class EspacePublicController extends Controller
 
         return view('organisation.tournoi', [
             'annonces' => $this->annonces($organisationCourante, 'tournoi', $tournoi),
+            'statistiques' => $organisationCourante->get()->aLaFonction(Fonction::Classements),
             'partage' => $organisationCourante->get()->aLaFonction(Fonction::PartageWhatsapp),
             'organisation' => $organisationCourante->get(),
             'tournoi' => $tournoi,
@@ -223,6 +236,32 @@ class EspacePublicController extends Controller
                 ? $tournoi->poules()->get()->each->setRelation('tournoi', $tournoi)->mapWithKeys(fn (Poule $poule): array => [$poule->nom => Classement::dePoule($poule)]) : collect(),
             'buteurs' => FeuilleDeMatch::meilleursButeurs($tournoi, 5),
             'annonces' => $this->annonces($organisationCourante, 'tournoi', $tournoi),
+        ]);
+    }
+
+    /**
+     * Tous les billets en vente (repris de Mondialito Sports : une page à partager).
+     */
+    public function billetterie(OrganisationCourante $organisationCourante): View
+    {
+        abort_unless($organisationCourante->get()->aLaFonction(Fonction::Billetterie), 404);
+
+        return view('organisation.billetterie', [
+            'organisation' => $organisationCourante->get(),
+            'offres' => OffreBillet::query()->enVente()->with(['tournoi', 'rencontre.equipeDomicile', 'rencontre.equipeExterieur'])->orderBy('id')->get(),
+        ]);
+    }
+
+    /**
+     * Tous les votes publiés (repris de Mondialito Sports).
+     */
+    public function votes(OrganisationCourante $organisationCourante): View
+    {
+        abort_unless($organisationCourante->get()->aLaFonction(Fonction::VotesGratuits), 404);
+
+        return view('organisation.votes', [
+            'organisation' => $organisationCourante->get(),
+            'votes' => Vote::query()->publies()->with('tournoi')->latest()->get(),
         ]);
     }
 
@@ -408,6 +447,18 @@ class EspacePublicController extends Controller
         abort_unless($pages !== [], 503, 'La création des visuels est indisponible sur ce serveur (extension GD).');
 
         return [$poule, $pages];
+    }
+
+    /**
+     * Guide d'utilisation du public et des présidents (repris de Mondialito Sports).
+     */
+    public function guide(OrganisationCourante $organisationCourante): View
+    {
+        return view('organisation.guide', [
+            'organisation' => $organisationCourante->get(),
+            'chapitres' => Guide::chapitres($organisationCourante->get()),
+            'lienEspace' => MonEspace::getUrl(panel: 'equipe', tenant: $organisationCourante->get()),
+        ]);
     }
 
     /**

@@ -1,10 +1,19 @@
 {{-- Gabarit provisoire : le design arrivera avec la charte graphique. --}}
 @extends('organisation.layout')
 
-@section('titre', 'Actualités')
+@section('titre', $sujet ? 'Actualités : '.$sujet : 'Actualités')
+@section('description', $sujet ? 'Toutes les actualités de '.$organisation->nom.' sur « '.$sujet.' ».' : 'Résultats, annonces et temps forts de '.$organisation->nom.'.')
+
+@push('meta')
+    <link rel="alternate" type="application/rss+xml" title="Actualités" href="/actualites/flux.xml">
+@endpush
 
 @section('contenu')
-    <h1>Actualités{{ $categorie ? ' · '.$categorie : '' }}</h1>
+    <h1>Actualités{{ $sujet || $categorie ? ' · '.($sujet ?? $categorie) : '' }}</h1>
+    <form method="get" action="/actualites" role="search">
+        <p><label>Chercher un article <input type="search" name="q" value="{{ $recherche }}" maxlength="80"></label>
+        <button type="submit">Chercher</button></p>
+    </form>
 
     @if ($categories->isNotEmpty())
         <p>
@@ -23,7 +32,7 @@
             <p>{{ $actualite->extrait() }}</p>
         </article>
     @empty
-        <p>Aucune actualité pour le moment.</p>
+        <p>{{ $recherche === '' ? 'Aucune actualité pour le moment.' : 'Aucun article pour « '.$recherche.' ».' }}</p>
     @endforelse
 
     {{ $actualites->links() }}

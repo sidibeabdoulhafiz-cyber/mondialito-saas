@@ -7,19 +7,29 @@ use App\Filament\Organisateur\Resources\EditionsPassees\Pages\ListEditionsPassee
 use App\Filament\Organisateur\Resources\EditionsPassees\RelationManagers\MatchsRelationManager;
 use App\Models\Tournoi;
 use App\Support\Tournois\EditionsPassees;
+use App\Support\Tournois\FicheTournoi;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Text;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\HtmlString;
 use InvalidArgumentException;
+use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Éditions passées (reprises de Mondialito Sports : TournoisPasses) : tournois joués avant la plateforme, saisis
@@ -94,6 +104,88 @@ class EditionPasseeResource extends Resource
 
                 $notification->send();
             });
+    }
+
+    /**
+     * Importer une fiche tournoi entière (reprise de Mondialito Sports) : dans l'édition ouverte, sinon dans une nouvelle.
+     */
+    public static function actionImporterFiche(): Action
+    {
+        $analyse = fn (Get $get): ?array => filled($get('fiche')) ? FicheTournoi::analyser((string) $get('fiche')) : null;
+        $doublon = fn (Get $get, ?Tournoi $record): ?Tournoi => $record || ! ($lue = $analyse($get)) ? null : FicheTournoi::doublon($lue);
+
+        return Action::make('importerFiche')->label('Importer une fiche tournoi')->icon(Heroicon::OutlinedDocumentArrowUp)->color('gray')
+            ->modalDescription(fn (?Tournoi $record): string => $record
+                ? 'La fiche complète « '.$record->nom.' » : équipes, joueurs et matchs sont retrouvés par leur nom, sans doublon.'
+                : 'Une fiche texte, remplie à la main ou par une IA à partir de vos affiches, devient une édition complète : poules, équipes, joueurs, matchs, buteurs.')
+            ->modalSubmitActionLabel('Importer')
+            ->schema([
+                FileUpload::make('fichier')->label('Fichier .txt')->storeFiles(false)->dehydrated(false)->acceptedFileTypes(['text/plain'])->maxSize(1024)
+                    ->afterStateUpdated(function (mixed $state, Set $set): void {
+                        if ($state instanceof TemporaryUploadedFile && mb_check_encoding($contenu = (string) $state->get(), 'UTF-8')) {
+                            $set('fiche', $contenu);
+                        }
+                    }),
+                Textarea::make('fiche')->label('Ou collez la fiche')->required()->maxLength(300000)->rows(12)->live(onBlur: true)->extraInputAttributes(['class' => 'font-mono'])
+                    ->placeholder("=== TOURNOI ===\nNom : …"),
+                Text::make(fn (Get $get): HtmlString => self::resumeDeLaFiche($analyse($get)))->visible(fn (Get $get): bool => filled($get('fiche'))),
+                Radio::make('doublon')->label(fn (Get $get, ?Tournoi $record): string => 'L’édition « '.$doublon($get, $record)?->nom.' » existe déjà. Que faire ?')
+                    ->visible(fn (Get $get, ?Tournoi $record): bool => $doublon($get, $record) !== null)->required()
+                    ->options(['completer' => 'La mettre à jour', 'nouvelle' => 'Créer une autre édition']),
+            ])
+            ->action(function (array $data, ?Tournoi $record, Action $action, Component $livewire): void {
+                $lue = FicheTournoi::analyser($data['fiche']);
+
+                try {
+                    $edition = FicheTournoi::importer($lue, $record ?? (($data['doublon'] ?? null) === 'completer' ? FicheTournoi::doublon($lue) : null));
+                } catch (InvalidArgumentException $erreur) {
+                    Notification::make()->danger()->title('Import impossible')->body($erreur->getMessage())->persistent()->send();
+                    $action->halt();
+                }
+
+                $manque = (int) EditionsPassees::butsAAttribuer($edition)->sum('manque');
+                Notification::make()->success()->title('Fiche importée : « '.$edition->nom.' »')->persistent()
+                    ->body($lue['stats']['equipes'].' équipe(s), '.$lue['stats']['matchs'].' match(s), '.$lue['stats']['buts'].' but(s) avec buteur.'
+                        .($manque ? ' Il reste '.$manque.' but(s) sans buteur.' : '').' Vérifiez, puis publiez.')->send();
+                $livewire->redirect(GererEditionPassee::getUrl(['record' => $edition]));
+            });
+    }
+
+    /**
+     * Ce que la fiche contient, avant l'import.
+     *
+     * @param  array<string, mixed>|null  $analyse
+     */
+    private static function resumeDeLaFiche(?array $analyse): HtmlString
+    {
+        if ($analyse === null) {
+            return new HtmlString('');
+        }
+
+        $liste = fn (string $titre, array $lignes, bool $numerotees = true): string => $lignes === [] ? '' : '<p><strong>'.e($titre).'</strong></p><ul style="list-style:disc;padding-left:1.25rem">'
+            .collect($lignes)->take(30)->map(fn (string $texte, int $ligne): string => '<li>'.($numerotees && $ligne > 0 ? 'Ligne '.$ligne.' : ' : '').e($texte).'</li>')->implode('').(count($lignes) > 30 ? '<li>… et '.(count($lignes) - 30).' de plus</li>' : '').'</ul>';
+        $stats = $analyse['stats'];
+
+        return new HtmlString('<p><strong>'.e($analyse['tournoi']['nom'] ?? 'Sans nom').'</strong> : '.$stats['poules'].' poule(s), '.$stats['equipes'].' équipe(s), '.$stats['joueurs'].' joueur(s), '
+            .$stats['matchs'].' match(s), '.$stats['buts'].' but(s) avec buteur.'.($stats['aCompleter'] ? ' '.$stats['aCompleter'].' match(s) avec des buteurs à compléter.' : '').($stats['sansScore'] ? ' '.$stats['sansScore'].' sans score.' : '').'</p>'
+            .$liste('À corriger avant l’import', $analyse['erreurs']).$liste('À vérifier', $analyse['avertissements']).$liste('Questions notées dans la fiche', $analyse['questions'], false));
+    }
+
+    /**
+     * Fichiers texte à télécharger : le modèle vide, la consigne pour une IA, la fiche de l'édition ouverte.
+     */
+    public static function actionsTelecharger(): ActionGroup
+    {
+        $fichier = fn (string $nom, string $texte): StreamedResponse => response()->streamDownload(function () use ($texte): void {
+            echo $texte;
+        }, $nom, ['Content-Type' => 'text/plain; charset=UTF-8']);
+
+        return ActionGroup::make([
+            Action::make('exporterFiche')->label('La fiche de cette édition')->visible(fn (?Tournoi $record): bool => $record !== null)
+                ->action(fn (Tournoi $record): StreamedResponse => $fichier('fiche-'.$record->slug.'.txt', FicheTournoi::exporter($record))),
+            Action::make('modeleFiche')->label('Le modèle à remplir')->action(fn (): StreamedResponse => $fichier('fiche-tournoi-modele.txt', FicheTournoi::modele())),
+            Action::make('consigneIa')->label('La consigne pour une IA')->action(fn (): StreamedResponse => $fichier('fiche-tournoi-consigne-ia.txt', FicheTournoi::consigneIa())),
+        ])->label('Fiches à télécharger')->icon(Heroicon::OutlinedArrowDownTray)->color('gray')->button();
     }
 
     public static function actionPublier(): Action

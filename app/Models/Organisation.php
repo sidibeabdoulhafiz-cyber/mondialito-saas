@@ -25,7 +25,7 @@ use Laravel\Pennant\Feature;
  *
  * Elle n'est pas elle-même filtrée par organisation : c'est elle qui sert de filtre aux données métier.
  */
-#[Fillable(['nom', 'slug', 'statut', 'email', 'telephone', 'logo', 'couleur', 'decor_noel', 'decor_nouvel_an', 'ville', 'presentation', 'dans_annuaire'])]
+#[Fillable(['nom', 'slug', 'statut', 'email', 'telephone', 'logo', 'couleur', 'decor_noel', 'decor_nouvel_an', 'ville', 'presentation', 'dans_annuaire', 'reseaux'])]
 class Organisation extends Model implements HasName
 {
     /** @use HasFactory<OrganisationFactory> */
@@ -45,6 +45,9 @@ class Organisation extends Model implements HasName
         'www', 'app', 'api', 'admin', 'plateforme', 'organisateur', 'mail', 'smtp',
         'demo', 'staging', 'preprod', 'test', 'support', 'aide', 'static', 'cdn',
     ];
+
+    /** Réseaux sociaux montrés au pied des pages publiques (repris de Mondialito Sports). */
+    public const RESEAUX = ['facebook' => 'Facebook', 'instagram' => 'Instagram', 'tiktok' => 'TikTok', 'youtube' => 'YouTube', 'x' => 'X (Twitter)'];
 
     /**
      * @return list<string>
@@ -124,6 +127,7 @@ class Organisation extends Model implements HasName
             'suspendu_at' => 'datetime',
             'niveau' => NiveauOrganisation::class,
             'dans_annuaire' => 'boolean',
+            'reseaux' => 'array',
             'domaine_active_at' => 'datetime',
             'acces_refuse_at' => 'datetime',
             'verification_demandee_at' => 'datetime',
