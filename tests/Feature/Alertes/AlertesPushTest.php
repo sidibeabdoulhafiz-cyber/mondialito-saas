@@ -48,6 +48,8 @@ class TransportPushFactice implements EnvoiPush
 }
 
 beforeEach(function () {
+    // Rubrique fermée par défaut : ouverte ici pour vérifier qu'elle marche encore.
+    config(['app.actualites' => true]);
     config(['services.webpush.cle_publique' => 'cle-publique-de-test']);
     $this->transport = new TransportPushFactice;
     app()->instance(EnvoiPush::class, $this->transport);

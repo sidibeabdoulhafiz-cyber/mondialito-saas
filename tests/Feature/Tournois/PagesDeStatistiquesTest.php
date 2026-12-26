@@ -25,6 +25,8 @@ use Laravel\Pennant\Feature;
 use Livewire\Livewire;
 
 beforeEach(function () {
+    // Rubrique fermée par défaut : ouverte ici pour vérifier qu'elle marche encore.
+    config(['app.actualites' => true]);
     Mail::fake();
     $this->admin = User::factory()->avecDoubleAuthentification()->create();
     $this->organisation = Organisation::factory()->avecMembre($this->admin, RoleOrganisation::Administrateur)

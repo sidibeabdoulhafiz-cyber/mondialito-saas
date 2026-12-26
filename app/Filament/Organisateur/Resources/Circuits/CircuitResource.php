@@ -4,6 +4,7 @@ namespace App\Filament\Organisateur\Resources\Circuits;
 
 use App\Enums\Fonction;
 use App\Filament\Organisateur\Resources\Circuits\Pages\ManageCircuits;
+use App\Filament\Support\Rubrique;
 use App\Models\Circuit;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -22,6 +23,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
+use UnitEnum;
 
 /**
  * Circuits multi-tournois (forfait des grands organisateurs).
@@ -31,6 +33,8 @@ class CircuitResource extends Resource
     protected static ?string $model = Circuit::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedMap;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::Tournois;
 
     protected static ?string $modelLabel = 'circuit';
 

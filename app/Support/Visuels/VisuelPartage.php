@@ -38,6 +38,7 @@ final class VisuelPartage
         }
 
         $rencontre->loadMissing(['equipeDomicile', 'equipeExterieur', 'tournoi', 'poule', 'organisation']);
+        $rencontre = (clone $rencontre)->setRelation('organisation', Marque::pour($rencontre->organisation, $rencontre->tournoi));
         $empreinte = md5(implode('|', [self::VERSION, $rencontre->updated_at, $rencontre->score(), $rencontre->buts()->count().'-'.$rencontre->buts()->max('updated_at'), $rencontre->statut->value, $rencontre->date_heure, $rencontre->terrain,
             $rencontre->equipeDomicile?->nom, $rencontre->equipeExterieur?->nom, $rencontre->equipeDomicile?->logo, $rencontre->equipeExterieur?->logo, $rencontre->tournoi?->nom,
             Filigrane::pour($rencontre->organisation), $rencontre->organisation?->couleur, $rencontre->organisation?->logo, $rencontre->organisation?->nom]));
@@ -70,7 +71,8 @@ final class VisuelPartage
             return null;
         }
 
-        $actualite->loadMissing('organisation');
+        $actualite->loadMissing(['organisation', 'tournoi']);
+        $actualite = (clone $actualite)->setRelation('organisation', Marque::pour($actualite->organisation, $actualite->tournoi));
         $organisation = $actualite->organisation;
         $empreinte = md5(implode('|', [self::VERSION, $actualite->titre, $actualite->categorie, $actualite->image, $actualite->published_at, $actualite->updated_at,
             Filigrane::pour($organisation), $organisation?->couleur, $organisation?->logo, $organisation?->nom]));

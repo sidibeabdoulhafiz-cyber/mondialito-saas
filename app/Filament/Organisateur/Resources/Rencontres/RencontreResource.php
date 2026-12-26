@@ -9,6 +9,7 @@ use App\Exceptions\RegleTournoiEnfreinte;
 use App\Filament\Organisateur\Resources\Rencontres\Pages\FeuilleDuMatch;
 use App\Filament\Organisateur\Resources\Rencontres\Pages\ListRencontres;
 use App\Filament\Organisateur\Resources\Rencontres\Pages\VerifierLaFiche;
+use App\Filament\Support\Rubrique;
 use App\Models\Arbitre;
 use App\Models\Rencontre;
 use App\Support\Filigrane;
@@ -43,6 +44,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\HtmlString;
+use UnitEnum;
 
 /**
  * Matchs et résultats : programmer, coup d'envoi, score, report, forfait.
@@ -52,6 +54,10 @@ class RencontreResource extends Resource
     protected static ?string $model = Rencontre::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCalendarDays;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::Tournois;
+
+    protected static ?int $navigationSort = 2;
 
     protected static ?string $navigationLabel = 'Matchs';
 

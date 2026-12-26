@@ -78,7 +78,7 @@ final class ResumeMatch
         $rencontre->loadMissing(['tournoi', 'poule', 'organisation', 'equipeDomicile', 'equipeExterieur', 'arbitre', 'cartons.joueur']);
         $k = $l / 1080;
         $u = fn (float $valeur): int => (int) round($valeur * $k);
-        $encre = Gd::sombre(Gd::rgb(Marque::couleur($rencontre->organisation)));
+        $encre = Gd::sombre(Gd::rgb(Marque::couleur(Marque::pour($rencontre->organisation, $rencontre->tournoi))));
         $im = Gd::toile($l, $h);
         Gd::papier($im, $u(18), 5);
         $cx = (int) ($l / 2);

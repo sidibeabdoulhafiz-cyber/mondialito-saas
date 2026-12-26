@@ -28,7 +28,7 @@ class OrganisationFactory extends Factory
             'slug' => Str::slug($nom).'-'.fake()->unique()->numberBetween(1, 99999),
             'statut' => StatutOrganisation::Active,
             'email' => fake()->safeEmail(),
-            'telephone' => fake()->phoneNumber(),
+            'telephone' => fake()->numerify('+225 07 ## ## ## ##'),
         ];
     }
 

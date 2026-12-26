@@ -4,6 +4,7 @@ namespace App\Filament\Plateforme\Resources\CodesPromo;
 
 use App\Enums\TypeAvantage;
 use App\Filament\Plateforme\Resources\CodesPromo\Pages\ManageCodesPromo;
+use App\Filament\Support\Rubrique;
 use App\Models\CodePromo;
 use App\Models\Forfait;
 use BackedEnum;
@@ -22,6 +23,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use UnitEnum;
 
 /**
  * Codes promo, avec la personne ou la structure qui les partage.
@@ -33,6 +35,8 @@ class CodePromoResource extends Resource
     protected static ?string $slug = 'codes-promo';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTicket;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::Facturation;
 
     protected static ?string $modelLabel = 'code promo';
 

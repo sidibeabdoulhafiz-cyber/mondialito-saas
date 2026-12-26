@@ -3,6 +3,7 @@
 namespace App\Filament\Plateforme\Resources\ReglesCommission;
 
 use App\Filament\Plateforme\Resources\ReglesCommission\Pages\ManageReglesCommission;
+use App\Filament\Support\Rubrique;
 use App\Models\Forfait;
 use App\Models\Organisation;
 use App\Models\RegleCommission;
@@ -19,6 +20,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use UnitEnum;
 
 /**
  * Commissions datées : une règle commencée ne se modifie plus, on y met fin et on en ajoute une autre.
@@ -30,6 +32,8 @@ class RegleCommissionResource extends Resource
     protected static ?string $slug = 'commissions';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPercentBadge;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::Facturation;
 
     protected static ?string $modelLabel = 'règle de commission';
 

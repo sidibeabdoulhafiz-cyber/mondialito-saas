@@ -3,6 +3,7 @@
 namespace App\Filament\Plateforme\Resources\Sms;
 
 use App\Filament\Plateforme\Resources\Sms\Pages\ManageSms;
+use App\Filament\Support\Rubrique;
 use App\Models\Scopes\ScopeOrganisation;
 use App\Models\SmsJournal;
 use BackedEnum;
@@ -12,6 +13,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use UnitEnum;
 
 /**
  * SMS envoyés par le site, toutes organisations confondues.
@@ -23,6 +25,8 @@ class SmsResource extends Resource
     protected static ?string $slug = 'sms';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDevicePhoneMobile;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::Reglages;
 
     protected static ?string $navigationLabel = 'SMS';
 

@@ -4,6 +4,7 @@ namespace App\Filament\Organisateur\Resources\Distinctions;
 
 use App\Enums\Fonction;
 use App\Filament\Organisateur\Resources\Distinctions\Pages\ManageDistinctions;
+use App\Filament\Support\Rubrique;
 use App\Models\Distinction;
 use App\Models\Equipe;
 use App\Models\Joueur;
@@ -26,6 +27,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use UnitEnum;
 
 /**
  * Palmarès (repris de Mondialito Sports) : distinctions proposées à partir des résultats ou ajoutées à la main,
@@ -36,6 +38,10 @@ class DistinctionResource extends Resource
     protected static ?string $model = Distinction::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTrophy;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::Tournois;
+
+    protected static ?int $navigationSort = 13;
 
     protected static ?string $navigationLabel = 'Palmarès';
 

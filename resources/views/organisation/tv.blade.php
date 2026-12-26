@@ -1,4 +1,9 @@
 {{-- Mode TV : page autonome, plein écran, sans menu. Un écran à la fois, 12 secondes chacun. --}}
+@php
+    $charte = \App\Support\Marque::pour($organisation, $tournoiDeLaPage);
+    $teintes = \App\Support\Marque::teintes($charte);
+    $partenaires = \App\Models\Partenaire::query()->pourTournoi($tournoiDeLaPage->id)->limit(12)->get();
+@endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
@@ -9,30 +14,35 @@
     @if ($enDirect)
         @vite('resources/js/direct.js')
     @endif
+    @if ($police = \App\Support\Marque::police())<link rel="stylesheet" href="{{ $police }}">@endif
     <style>
-        :root { --couleur-principale: {{ \App\Support\Marque::couleur($organisation) }}; }
+        :root { --nuit: {{ $teintes['nuit'] }}; --vif: {{ $teintes['vif'] }}; --accent: {{ $teintes['accent'] }}; }
         * { box-sizing: border-box; margin: 0; }
-        body { min-height: 100vh; display: flex; flex-direction: column; background: #0b0f14; color: #fff; font: 600 clamp(1rem, 2.2vw, 2.4rem)/1.35 system-ui, sans-serif; }
-        header { display: flex; align-items: center; gap: 1em; padding: .6em 1em; border-bottom: .2em solid var(--couleur-principale); }
-        header img { height: 2em; width: auto; }
+        body { min-height: 100vh; display: flex; flex-direction: column; background: radial-gradient(90% 120% at 50% 0%, var(--vif), var(--nuit) 65%) var(--nuit); color: #fff; font: 600 clamp(1rem, 2.2vw, 2.4rem)/1.35 '{{ config('marque.police.nom') }}', system-ui, sans-serif; }
+        header { display: flex; align-items: center; gap: 1em; padding: .6em 1em; border-bottom: .2em solid var(--accent); background: var(--nuit); }
+        header img { height: 2em; width: auto; padding: .1em .2em; border-radius: .2em; background: #fff; }
         header h1 { font-size: 1.1em; }
         main { flex: 1; padding: 1em; }
-        section h2 { margin-bottom: .6em; font-size: 1.4em; }
+        section h2 { margin-bottom: .6em; font-size: 1.4em; color: var(--accent); }
         [data-ecran][hidden] { display: none; }
         .match { display: grid; grid-template-columns: 1fr auto 1fr; gap: .8em; align-items: center; padding: .4em 0; border-bottom: 1px solid #ffffff2e; }
         .match > :first-child { text-align: right; }
-        .match strong { font-size: 1.5em; white-space: nowrap; }
-        .match small { grid-column: 1 / -1; text-align: center; font-size: .6em; font-weight: 400; color: #c8d0d9; }
-        .logo-equipe { width: 1.6em; height: 1.6em; object-fit: contain; vertical-align: middle; }
+        .match strong { font-size: 1.5em; white-space: nowrap; color: var(--accent); }
+        .match small { grid-column: 1 / -1; text-align: center; font-size: .6em; font-weight: 400; color: #ffffffd9; }
+        .logo-equipe { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; object-fit: contain; vertical-align: middle; border-radius: 99px; background: #fff; }
+        .logo-equipe[data-initiales]::before { content: attr(data-initiales); font-size: .6em; }
+        .partenaires { display: flex; flex-wrap: wrap; gap: .8em; }
+        .partenaires p { display: grid; place-items: center; min-width: 6em; padding: .4em .8em; border-radius: .4em; background: #fff; color: #111; }
+        .partenaires img { height: 3em; width: auto; }
         table { width: 100%; border-collapse: collapse; }
         th, td { padding: .25em .4em; text-align: center; border-bottom: 1px solid #ffffff2e; }
         th:nth-child(2), td:nth-child(2) { text-align: left; }
-        footer { padding: .4em 1em; font-size: .6em; color: #c8d0d9; }
+        footer { padding: .4em 1em; font-size: .6em; color: #ffffffd9; }
     </style>
 </head>
 <body>
     <header>
-        @if ($logo = \App\Support\Marque::logoDe($organisation))<img src="{{ $logo }}" alt="{{ $organisation->nom }}">@endif
+        @if ($logo = \App\Support\Marque::logoDe($charte))<img src="{{ $logo }}" alt="">@endif
         <h1 @if ($enDirect) data-direct-tournoi="{{ $tournoi->id }}" @endif>{{ $tournoi->nom }}</h1>
     </header>
     <main>
@@ -75,9 +85,14 @@
                 </table>
             </section>
         @endif
-        @if ($annonces->isNotEmpty())
+        @if ($annonces->isNotEmpty() || $partenaires->isNotEmpty())
             <section data-ecran>
                 <h2>Nos partenaires</h2>
+                <div class="partenaires">
+                    @foreach ($partenaires as $partenaire)
+                        <p>@if ($partenaire->urlImage('logo'))<img src="{{ $partenaire->urlImage('logo') }}" alt="{{ $partenaire->nom }}">@else{{ $partenaire->nom }}@endif</p>
+                    @endforeach
+                </div>
                 @foreach ($annonces as $annonce)
                     <p>{{ $annonce->titre }}{{ $annonce->annonceur ? ' · '.$annonce->annonceur : '' }}</p>
                 @endforeach

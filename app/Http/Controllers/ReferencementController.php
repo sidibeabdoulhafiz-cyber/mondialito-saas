@@ -8,6 +8,7 @@ use App\Models\Circuit;
 use App\Models\OffreBillet;
 use App\Models\Tournoi;
 use App\Models\Vote;
+use App\Support\Actualites;
 use App\Support\Exploitation\Demo;
 use App\Support\OrganisationCourante;
 use Illuminate\Http\Response;
@@ -38,7 +39,7 @@ class ReferencementController extends Controller
             }
         });
 
-        if ($organisation->aLaFonction(Fonction::PagePublique)) {
+        if (Actualites::ouvertes($organisation)) {
             $actualites = Actualite::query()->publiees()->latest('published_at')->limit(1000)->get();
             $pages->push(['/actualites']);
             $actualites->each(fn (Actualite $actualite) => $pages->push(['/actualites/'.$actualite->slug, $actualite->updated_at, $actualite->urlImage()]));
@@ -89,7 +90,7 @@ class ReferencementController extends Controller
     public function flux(OrganisationCourante $organisationCourante): Response
     {
         $organisation = $organisationCourante->get();
-        abort_unless($organisation->aLaFonction(Fonction::PagePublique), 404);
+        abort_unless(Actualites::ouvertes($organisation), 404);
 
         $articles = Actualite::query()->publiees()->latest('published_at')->limit(30)->get()->map(function (Actualite $actualite): string {
             $adresse = e(url('/actualites/'.$actualite->slug));

@@ -1,0 +1,44 @@
+/*
+ * Habillage des espaces de gestion (organisateur, équipe, plateforme), posé sur Filament. Aucune couleur de marque ici :
+ * --nuit, --vif et --accent viennent de config/marque.php ou de l'organisation (voir App\Filament\Support\Habillage).
+ */
+:root { --menu-texte: #ffffffd9; }
+
+/* Fond des pages */
+.fi-body { background: color-mix(in srgb, var(--vif) 5%, #f6f7fb); }
+
+/* Barre du haut et menu */
+.fi-topbar, .fi-sidebar-header, .fi-main-sidebar { background: var(--nuit) !important; color: #fff; }
+.fi-topbar, .fi-sidebar-header { box-shadow: none !important; border-bottom: 1px solid #ffffff1f; }
+.fi-topbar .fi-logo, .fi-sidebar .fi-logo { color: #fff; font-weight: 800; }
+.fi-topbar img.fi-logo, .fi-sidebar img.fi-logo { padding: 3px 6px; border-radius: 10px; background: #fff; }
+.fi-topbar > * .fi-icon-btn, .fi-topbar .fi-topbar-open-sidebar-btn, .fi-topbar .fi-topbar-close-sidebar-btn { color: #fff; }
+.fi-sidebar-nav { scrollbar-width: thin; scrollbar-color: #ffffff40 transparent; }
+.fi-sidebar-group-label { color: var(--accent) !important; font-weight: 700; }
+.fi-sidebar-group-btn .fi-icon, .fi-sidebar-group-collapse-btn { color: var(--menu-texte) !important; }
+.fi-sidebar-item-btn { min-height: 44px; border-radius: 12px; }
+.fi-sidebar-item-btn .fi-sidebar-item-label, .fi-sidebar-item-btn .fi-icon { color: var(--menu-texte) !important; }
+.fi-sidebar-item-btn:hover, .fi-sidebar-item-btn:focus-visible { background: #ffffff1f !important; }
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn { background: var(--accent) !important; }
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-sidebar-item-label, .fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-icon { color: var(--nuit) !important; font-weight: 700; }
+.fi-tenant-menu-trigger { min-height: 44px; border-radius: 12px; background: #ffffff14 !important; }
+.fi-tenant-menu-trigger, .fi-tenant-menu-trigger * { color: #fff !important; }
+.fi-tenant-menu-trigger:hover { background: #ffffff26 !important; }
+
+/* Contenu */
+.fi-header-heading { font-weight: 800; }
+.fi-header-heading { color: var(--nuit); }
+.fi-section, .fi-ta-ctn, .fi-wi-stats-overview-stat { border-radius: 18px !important; }
+.fi-ta-header-cell, .fi-ta-actions-header-cell, .fi-ta-selection-cell:is(th) { background: color-mix(in srgb, var(--vif) 7%, #fff); }
+.fi-btn { border-radius: 99px; }
+.fi-wi-stats-overview-stat { border-top: 4px solid var(--vif); }
+
+/* Connexion, inscription, création de l'espace */
+.fi-simple-layout { background: radial-gradient(90% 90% at 50% 0%, var(--vif) 0%, var(--nuit) 65%) var(--nuit); }
+.fi-simple-main { border-radius: 24px !important; box-shadow: 0 24px 60px -20px #000a !important; border-top: 6px solid var(--accent); }
+.fi-simple-main .fi-logo { color: var(--nuit); font-weight: 800; }
+
+/* Bouton principal : la couleur franche de la marque, texte blanc (contraste vérifié par Marque::teintes) */
+.fi-btn.fi-color-primary:not(.fi-outlined) { background: var(--vif) !important; color: #fff !important; }
+.fi-btn.fi-color-primary:not(.fi-outlined) .fi-icon { color: #fff !important; }
+.fi-btn.fi-color-primary:not(.fi-outlined):hover { background: var(--nuit) !important; }

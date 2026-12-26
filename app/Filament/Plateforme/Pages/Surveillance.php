@@ -2,6 +2,7 @@
 
 namespace App\Filament\Plateforme\Pages;
 
+use App\Filament\Support\Rubrique;
 use App\Support\Exploitation\Alertes;
 use App\Support\Exploitation\Surveillance as Controle;
 use App\Support\Exploitation\Version;
@@ -14,6 +15,7 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use UnitEnum;
 
 /**
  * État du site, contrôlé à l'ouverture de la page et chaque minute par le serveur.
@@ -21,6 +23,8 @@ use Filament\Support\Icons\Heroicon;
 class Surveillance extends Page
 {
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedSignal;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::Reglages;
 
     protected static ?string $title = 'Surveillance';
 

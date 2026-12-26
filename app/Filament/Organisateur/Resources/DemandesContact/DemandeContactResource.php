@@ -3,6 +3,7 @@
 namespace App\Filament\Organisateur\Resources\DemandesContact;
 
 use App\Filament\Organisateur\Resources\DemandesContact\Pages\ManageDemandesContact;
+use App\Filament\Support\Rubrique;
 use App\Models\DemandeContact;
 use App\Models\HistoriqueContact;
 use App\Models\User;
@@ -22,6 +23,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\HtmlString;
+use UnitEnum;
 
 /**
  * Messages reçus par le formulaire de contact (repris de Mondialito Sports), suivis par le staff.
@@ -31,6 +33,8 @@ class DemandeContactResource extends Resource
     protected static ?string $model = DemandeContact::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedInbox;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::PagePublique;
 
     protected static ?string $modelLabel = 'message';
 

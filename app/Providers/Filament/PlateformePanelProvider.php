@@ -2,6 +2,8 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Support\Habillage;
+use App\Filament\Support\Rubrique;
 use App\Http\Middleware\ExigerDoubleAuthentification;
 use App\Support\Comptes\DoubleAuthentification;
 use App\Support\Marque;
@@ -24,7 +26,7 @@ class PlateformePanelProvider extends PanelProvider
 {
     public function panel(Panel $panel): Panel
     {
-        return $panel
+        return Habillage::poser($panel, [Rubrique::Organisateurs, Rubrique::Facturation, Rubrique::Affiches, Rubrique::Reglages])
             ->default()
             ->id('plateforme')
             ->path('plateforme')

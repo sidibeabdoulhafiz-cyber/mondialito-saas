@@ -3,6 +3,7 @@
 namespace App\Filament\Organisateur\Pages;
 
 use App\Enums\RoleOrganisation;
+use App\Filament\Support\Rubrique;
 use App\Models\Avantage;
 use App\Models\Contrat;
 use App\Models\DemandeSupport;
@@ -34,6 +35,7 @@ use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
+use UnitEnum;
 
 /**
  * Forfait de l'organisation, contrat à signer et factures.
@@ -43,6 +45,8 @@ class Abonnement extends Page implements HasTable
     use InteractsWithTable;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentCurrencyDollar;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::Reglages;
 
     protected static ?string $title = 'Abonnement';
 

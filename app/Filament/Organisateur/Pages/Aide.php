@@ -2,6 +2,7 @@
 
 namespace App\Filament\Organisateur\Pages;
 
+use App\Filament\Support\Rubrique;
 use App\Models\DemandeSupport;
 use App\Models\Organisation;
 use App\Support\Organisations\DemandeAcces;
@@ -22,6 +23,7 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\RateLimiter;
+use UnitEnum;
 
 /**
  * Aide de la plateforme aux organisateurs (cahier des charges, support) : une question, une réponse ; WhatsApp pour
@@ -32,6 +34,8 @@ class Aide extends Page implements HasTable
     use InteractsWithTable;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedLifebuoy;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::Reglages;
 
     protected static ?string $title = 'Aide';
 

@@ -3,6 +3,7 @@
 namespace App\Filament\Plateforme\Pages;
 
 use App\Enums\TypeAvantage;
+use App\Filament\Support\Rubrique;
 use App\Models\Reglage;
 use App\Models\SmsJournal;
 use BackedEnum;
@@ -18,6 +19,7 @@ use Filament\Schemas\Components\Form;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use UnitEnum;
 
 /**
  * Réglages communs de la plateforme : mention, inscriptions, portefeuille, SMS et parrainage.
@@ -25,6 +27,8 @@ use Filament\Support\Icons\Heroicon;
 class Reglages extends Page
 {
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedAdjustmentsHorizontal;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::Reglages;
 
     protected static ?string $title = 'Réglages';
 

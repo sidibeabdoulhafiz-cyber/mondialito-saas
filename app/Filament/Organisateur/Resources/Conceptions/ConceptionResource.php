@@ -5,6 +5,7 @@ namespace App\Filament\Organisateur\Resources\Conceptions;
 use App\Enums\TypeConception;
 use App\Filament\Organisateur\Resources\Affiches\AfficheResource;
 use App\Filament\Organisateur\Resources\Conceptions\Pages\ManageConceptions;
+use App\Filament\Support\Rubrique;
 use App\Models\Conception;
 use App\Models\Paiement;
 use App\Models\Tournoi;
@@ -22,6 +23,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\ValidationException;
+use UnitEnum;
 
 /**
  * Visuels demandés à l'équipe de la plateforme.
@@ -31,6 +33,8 @@ class ConceptionResource extends Resource
     protected static ?string $model = Conception::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPaintBrush;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::PagePublique;
 
     protected static ?string $modelLabel = 'conception';
 

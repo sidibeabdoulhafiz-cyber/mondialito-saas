@@ -5,6 +5,7 @@ namespace App\Filament\Organisateur\Resources\DemandesPresidence;
 use App\Enums\StatutDemandePresidence;
 use App\Exceptions\RegleTournoiEnfreinte;
 use App\Filament\Organisateur\Resources\DemandesPresidence\Pages\ListDemandesPresidence;
+use App\Filament\Support\Rubrique;
 use App\Models\DemandePresidence;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -16,6 +17,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use UnitEnum;
 
 /**
  * Demandes des comptes qui veulent devenir présidents d'équipe dans l'organisation.
@@ -25,6 +27,10 @@ class DemandePresidenceResource extends Resource
     protected static ?string $model = DemandePresidence::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedIdentification;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::Equipes;
+
+    protected static ?int $navigationSort = 4;
 
     protected static ?string $modelLabel = 'demande de présidence';
 

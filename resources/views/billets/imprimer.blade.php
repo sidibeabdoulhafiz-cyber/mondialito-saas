@@ -1,4 +1,5 @@
 {{-- Billets d'une commande, un par page A4. QR codes dessinés par le serveur : la page s'imprime sans attendre de script. --}}
+@php($charte = \App\Support\Marque::pour($organisation, $offre?->tournoi))
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -14,7 +15,7 @@
         .barre p { margin: 0; }
         .barre a { color: inherit; padding: 10px 0; }
         .barre button { min-height: 44px; padding: 0 24px; border: 0; border-radius: 99px; background: #111827; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
-        .billet { width: calc(100% - 24px); max-width: 480px; margin: 20px auto; background: #fff; border: 1px solid #9ca3af; border-top: 10px solid {{ \App\Support\Marque::couleur($organisation) }}; border-radius: 16px; overflow: hidden; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+        .billet { width: calc(100% - 24px); max-width: 480px; margin: 20px auto; background: #fff; border: 1px solid #9ca3af; border-top: 10px solid {{ \App\Support\Marque::couleur($charte) }}; border-radius: 16px; overflow: hidden; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
         .haut { padding: 20px 24px 0; }
         .haut img { display: block; height: 40px; width: auto; }
         h1 { margin: 12px 0 4px; font-size: 26px; line-height: 1.15; overflow-wrap: anywhere; }
@@ -43,7 +44,7 @@
     @forelse ($billets as $billet)
         <article class="billet">
             <div class="haut">
-                @if ($logo = \App\Support\Marque::logoDe($organisation))<img src="{{ $logo }}" alt="{{ $organisation->nom }}">@else<strong>{{ $organisation->nom }}</strong>@endif
+                @if ($logo = \App\Support\Marque::logoDe($charte))<img src="{{ $logo }}" alt="{{ $organisation->nom }}">@else<strong>{{ $organisation->nom }}</strong>@endif
                 <h1>{{ $offre->libelle }}</h1>
                 <p>{{ $offre->tournoi->nom }}</p>
                 @if ($offre->match())<p><strong>{{ $offre->match() }}</strong></p>@endif

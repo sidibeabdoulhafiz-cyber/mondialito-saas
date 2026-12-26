@@ -5,6 +5,7 @@ namespace App\Filament\Organisateur\Resources\EditionsPassees;
 use App\Filament\Organisateur\Resources\EditionsPassees\Pages\GererEditionPassee;
 use App\Filament\Organisateur\Resources\EditionsPassees\Pages\ListEditionsPassees;
 use App\Filament\Organisateur\Resources\EditionsPassees\RelationManagers\MatchsRelationManager;
+use App\Filament\Support\Rubrique;
 use App\Models\Tournoi;
 use App\Support\Tournois\EditionsPassees;
 use App\Support\Tournois\FicheTournoi;
@@ -30,6 +31,7 @@ use InvalidArgumentException;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use UnitEnum;
 
 /**
  * Éditions passées (reprises de Mondialito Sports : TournoisPasses) : tournois joués avant la plateforme, saisis
@@ -40,6 +42,8 @@ class EditionPasseeResource extends Resource
     protected static ?string $model = Tournoi::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArchiveBox;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::Tournois;
 
     protected static ?string $modelLabel = 'édition passée';
 

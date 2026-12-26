@@ -3,6 +3,7 @@
 namespace App\Filament\Organisateur\Pages;
 
 use App\Enums\RoleOrganisation;
+use App\Filament\Support\Rubrique;
 use App\Models\Membre;
 use App\Models\Organisation;
 use App\Support\Organisations\Staff as GestionDuStaff;
@@ -21,6 +22,7 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Illuminate\Validation\ValidationException;
+use UnitEnum;
 
 /**
  * Staff de l'organisation : qui a accès à l'espace organisateur, et avec quel rôle.
@@ -30,6 +32,8 @@ class Staff extends Page implements HasTable
     use InteractsWithTable;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUsers;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::Reglages;
 
     protected static ?string $title = 'Staff';
 

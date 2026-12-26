@@ -75,6 +75,7 @@ class AchatController extends Controller
         $passerelle = $attend ? Paiements::passerelle() : null;
 
         return response()->view('organisation.achat', [
+            'tournoiDeLaPage' => $achat instanceof CommandeBillet ? $achat->offre?->tournoi : $achat->vote?->tournoi,
             'organisation' => $this->courante->get(),
             'achat' => $achat,
             'paiement' => $paiement,

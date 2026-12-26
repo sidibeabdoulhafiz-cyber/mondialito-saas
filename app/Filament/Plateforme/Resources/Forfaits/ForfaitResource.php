@@ -6,6 +6,7 @@ use App\Enums\Fonction;
 use App\Enums\TypeAffiche;
 use App\Enums\TypeConception;
 use App\Filament\Plateforme\Resources\Forfaits\Pages\ManageForfaits;
+use App\Filament\Support\Rubrique;
 use App\Models\Forfait;
 use BackedEnum;
 use Filament\Actions\EditAction;
@@ -23,6 +24,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use UnitEnum;
 
 /**
  * Forfaits (cahier des charges) : le super-administrateur règle les prix, les limites et les fonctions de chaque
@@ -33,6 +35,8 @@ class ForfaitResource extends Resource
     protected static ?string $model = Forfait::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::Facturation;
 
     protected static ?string $modelLabel = 'forfait';
 

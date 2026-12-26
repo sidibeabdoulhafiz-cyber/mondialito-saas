@@ -18,6 +18,8 @@ use App\Support\Tournois\Poules;
 use Livewire\Livewire;
 
 beforeEach(function () {
+    // Rubrique fermée par défaut : ouverte ici pour vérifier qu'elle marche encore.
+    config(['app.actualites' => true]);
     $this->admin = User::factory()->create();
     $this->organisation = Organisation::factory()->avecMembre($this->admin, RoleOrganisation::Administrateur)
         ->create(['statut' => StatutOrganisation::Active, 'slug' => 'toumodi']);

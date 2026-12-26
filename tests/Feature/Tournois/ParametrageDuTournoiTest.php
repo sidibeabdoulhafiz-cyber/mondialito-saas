@@ -147,7 +147,7 @@ test('changer la date de début affiche « Reporté » avec le motif, revenir au
         ->and($tournoi->motif_report)->toBeNull();
 });
 
-test('un seul tournoi actif par organisation, sans toucher aux autres organisations', function () {
+test('un seul tournoi mis en avant par organisation, sans toucher aux autres organisations', function () {
     $autre = Organisation::factory()->create();
     $leur = dansOrganisation($autre, fn () => Tournoi::factory()->statut(StatutTournoi::Ouvert)->create(['mis_en_avant' => true]));
     [$premier, $second] = dansOrganisation($this->organisation, fn () => Tournoi::factory()->count(2)->statut(StatutTournoi::Ouvert)->create());
@@ -157,14 +157,5 @@ test('un seul tournoi actif par organisation, sans toucher aux autres organisati
 
     expect($premier->fresh()->mis_en_avant)->toBeFalse()
         ->and($second->fresh()->mis_en_avant)->toBeTrue()
-        ->and($leur->fresh()->mis_en_avant)->toBeTrue()
-        ->and(dansOrganisation($this->organisation, fn () => Tournoi::actif())->is($second))->toBeTrue();
-});
-
-test('sans mise en avant, le tournoi actif est celui en cours avant celui ouvert', function () {
-    dansOrganisation($this->organisation, fn () => Tournoi::factory()->statut(StatutTournoi::Ouvert)->create(['date_debut' => '2027-06-01']));
-    $enCours = dansOrganisation($this->organisation, fn () => Tournoi::factory()->statut(StatutTournoi::EnCours)->create(['date_debut' => '2027-01-01']));
-    dansOrganisation($this->organisation, fn () => Tournoi::factory()->create());
-
-    expect(dansOrganisation($this->organisation, fn () => Tournoi::actif())->is($enCours))->toBeTrue();
+        ->and($leur->fresh()->mis_en_avant)->toBeTrue();
 });

@@ -3,6 +3,7 @@
 namespace App\Filament\Organisateur\Pages;
 
 use App\Enums\Fonction;
+use App\Filament\Support\Rubrique;
 use App\Models\CompteEncaissement;
 use App\Models\Organisation;
 use App\Models\RegleCommission;
@@ -24,6 +25,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use UnitEnum;
 
 /**
  * Compte où l'organisation encaisse ses ventes (cahier des charges, modèle A) : l'argent va directement chez elle.
@@ -31,6 +33,8 @@ use Filament\Support\Icons\Heroicon;
 class Encaissement extends Page
 {
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCreditCard;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::Ventes;
 
     protected static ?string $title = 'Encaissement';
 

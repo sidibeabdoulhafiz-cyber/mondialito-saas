@@ -3,7 +3,9 @@
 namespace App\Support;
 
 use App\Models\Organisation;
+use App\Models\Tournoi;
 use Filament\Support\Colors\Color;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -57,6 +59,114 @@ final class Marque
         return $organisation?->couleur && preg_match(self::HEX, $organisation->couleur)
             ? strtoupper($organisation->couleur)
             : self::couleurDuSaaS('equipe');
+    }
+
+    /**
+     * Charte d'un tournoi : l'organisation avec le logo et la couleur de ce tournoi, s'il en a. Copie faite pour
+     * l'affichage (pages, affiches, billets) : elle ne s'enregistre pas et ne change rien à l'organisation.
+     */
+    public static function pour(?Organisation $organisation, ?Tournoi $tournoi): ?Organisation
+    {
+        if (! $organisation || ! $tournoi || (blank($tournoi->logo) && blank($tournoi->couleur))) {
+            return $organisation;
+        }
+
+        $charte = clone $organisation;
+
+        return $charte->setRawAttributes(['logo' => $tournoi->logo ?: $organisation->logo, 'couleur' => $tournoi->couleur ?: $organisation->couleur] + $organisation->getAttributes(), true);
+    }
+
+    /**
+     * Trois couleurs des pages publiques : « nuit » (fond foncé), « vif » (boutons et liens), « accent » (posé sur la nuit).
+     * Pour une organisation qui a sa couleur, elles en sont tirées (l'accent : de la deuxième couleur du logo, comme sur les
+     * affiches) et restent lisibles (contraste WCAG AA) quelle qu'elle soit.
+     *
+     * @return array{nuit: string, vif: string, accent: string}
+     */
+    public static function teintes(?Organisation $organisation = null): array
+    {
+        if (! is_string($organisation?->couleur) || ! preg_match(self::HEX, $organisation->couleur)) {
+            return ['nuit' => self::couleurDuSaaS('nuit'), 'vif' => self::couleurDuSaaS('principale'), 'accent' => self::couleurDuSaaS('accent')];
+        }
+
+        $couleur = Gd::rgb($organisation->couleur);
+        $nuit = self::jusquAuContraste($couleur, [0, 0, 0], [255, 255, 255], 11);
+
+        return [
+            'nuit' => self::hex($nuit),
+            'vif' => self::hex(self::jusquAuContraste($couleur, [0, 0, 0], [255, 255, 255], 5)),
+            'accent' => self::hex(self::jusquAuContraste(Gd::rgb(self::secondeCouleur($organisation) ?? $organisation->couleur), [255, 255, 255], $nuit, 7.5)),
+        ];
+    }
+
+    /**
+     * Feuille de style de la police, ou null si le fichier manque (la police du téléphone sert alors).
+     */
+    public static function police(): ?string
+    {
+        $chemin = (string) config('marque.police.css');
+
+        return $chemin !== '' && is_file(public_path($chemin)) ? asset($chemin) : null;
+    }
+
+    /**
+     * Rapport de contraste entre deux couleurs (WCAG) : de 1 à 21.
+     *
+     * @param  array{int, int, int}  $a
+     * @param  array{int, int, int}  $b
+     */
+    public static function contraste(array $a, array $b): float
+    {
+        $clarte = fn (array $rgb): float => array_sum(array_map(function (int $valeur, float $poids): float {
+            $part = $valeur / 255;
+
+            return $poids * ($part <= 0.04045 ? $part / 12.92 : (($part + 0.055) / 1.055) ** 2.4);
+        }, $rgb, [0.2126, 0.7152, 0.0722]));
+        [$claire, $foncee] = [max($clarte($a), $clarte($b)), min($clarte($a), $clarte($b))];
+
+        return ($claire + 0.05) / ($foncee + 0.05);
+    }
+
+    /**
+     * Deuxième couleur du logo, gardée en cache : elle est relue à chaque page.
+     */
+    private static function secondeCouleur(Organisation $organisation): ?string
+    {
+        if (! $organisation->logo) {
+            return null;
+        }
+
+        return Cache::remember('seconde-couleur:'.md5($organisation->logo.$organisation->couleur), now()->addDay(),
+            fn (): string => (string) self::couleurSecondaire(Storage::disk('public')->path($organisation->logo), (string) $organisation->couleur)) ?: null;
+    }
+
+    /**
+     * Rapproche une couleur du noir ou du blanc jusqu'à ce qu'elle se lise sur un fond.
+     *
+     * @param  array{int, int, int}  $couleur
+     * @param  array{int, int, int}  $vers
+     * @param  array{int, int, int}  $fond
+     * @return array{int, int, int}
+     */
+    private static function jusquAuContraste(array $couleur, array $vers, array $fond, float $minimum): array
+    {
+        for ($part = 0.0; $part < 1; $part += 0.05) {
+            $essai = array_map(fn (int $de, int $a): int => (int) round($de + ($a - $de) * $part), $couleur, $vers);
+
+            if (self::contraste($essai, $fond) >= $minimum) {
+                return $essai;
+            }
+        }
+
+        return $vers;
+    }
+
+    /**
+     * @param  array{int, int, int}  $rgb
+     */
+    private static function hex(array $rgb): string
+    {
+        return sprintf('#%02X%02X%02X', ...$rgb);
     }
 
     /**
@@ -172,7 +282,7 @@ final class Marque
     {
         $couleur = (string) config('marque.couleurs.'.$cle);
 
-        return preg_match(self::HEX, $couleur) ? strtoupper($couleur) : '#F59E0B';
+        return preg_match(self::HEX, $couleur) ? strtoupper($couleur) : '#0C00FF';
     }
 
     /**

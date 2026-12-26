@@ -3,6 +3,7 @@
 namespace App\Filament\Organisateur\Resources\Reclamations;
 
 use App\Filament\Organisateur\Resources\Reclamations\Pages\ListReclamations;
+use App\Filament\Support\Rubrique;
 use App\Models\Organisation;
 use App\Models\Reclamation;
 use App\Support\Organisations\Staff;
@@ -20,6 +21,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\ValidationException;
+use UnitEnum;
 
 /**
  * Réclamations des présidents, traitées par les administrateurs de l'organisation.
@@ -29,6 +31,8 @@ class ReclamationResource extends Resource
     protected static ?string $model = Reclamation::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedScale;
+
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::Equipes;
 
     protected static ?string $modelLabel = 'réclamation';
 
