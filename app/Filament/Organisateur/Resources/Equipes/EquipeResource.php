@@ -18,6 +18,7 @@ use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -65,6 +66,8 @@ class EquipeResource extends Resource
         return $schema
             ->components([
                 TextInput::make('nom')->label('Nom de l’équipe')->required()->minLength(2)->maxLength(60),
+                FileUpload::make('logo')->label('Logo (facultatif)')->disk('public')->directory('equipes/logos')->visibility('public')
+                    ->image()->acceptedFileTypes(['image/png', 'image/jpeg', 'image/webp'])->maxSize(2048)->helperText('Il apparaît sur les affiches et les visuels à partager.'),
                 TextInput::make('ville')->label('Ville ou quartier')->maxLength(80),
                 TextInput::make('entraineur')->label('Entraîneur')->helperText('Seul son nom est publié.')->maxLength(120),
                 TextInput::make('telephone')->label('Téléphone du président')->tel()->required()

@@ -28,7 +28,7 @@
 
         {!! $actualite->contenuHtml() !!}
 
-        <p><a href="https://wa.me/?text={{ rawurlencode($actualite->titre.' : '.url()->current()) }}" target="_blank" rel="noopener">Partager sur WhatsApp</a>@if ($organisation->aLaFonction(\App\Enums\Fonction::PartageWhatsapp)) · <a href="/visuels/actualite/{{ $actualite->slug }}/affiche.jpg?telecharger=1">Télécharger l’affiche</a>@endif</p>
+        <p><a href="https://wa.me/?text={{ rawurlencode(\App\Support\Filigrane::message($actualite->titre.' : '.url()->current(), $organisation)) }}" target="_blank" rel="noopener">Partager sur WhatsApp</a>@if ($organisation->aLaFonction(\App\Enums\Fonction::PartageWhatsapp)) · <a href="/visuels/actualite/{{ $actualite->slug }}/affiche.jpg?telecharger=1">Télécharger l’affiche</a>@endif</p>
     </article>
 
     @if ($autres->isNotEmpty())

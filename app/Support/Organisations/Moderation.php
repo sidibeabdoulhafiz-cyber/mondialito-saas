@@ -8,6 +8,7 @@ use App\Models\Forfait;
 use App\Models\JournalAction;
 use App\Models\Organisation;
 use App\Models\User;
+use App\Support\Facturation\Avantages;
 use Carbon\CarbonInterface;
 use Illuminate\Validation\ValidationException;
 
@@ -24,6 +25,7 @@ final class Moderation
 
         $organisation->forceFill(['statut' => StatutOrganisation::Active, 'valide_at' => now(), 'acces_refuse_at' => null, 'acces_reponse' => null])->save();
         JournalAction::noter($organisation, 'organisation', 'Accès validé par la plateforme');
+        Avantages::recompenserLeParrainage($organisation, 'validation');
         DemandeAcces::prevenirLOrganisateur($organisation, 'Votre accès organisateur est ouvert', ['« '.$organisation->nom.' » est validée : vos pages publiques sont en ligne.']);
     }
 
@@ -57,6 +59,7 @@ final class Moderation
         }
 
         JournalAction::noter($organisation, 'organisation', 'Forfait : '.($forfait?->nom ?? 'aucun (pilote)'));
+        Avantages::appliquerLesMois($organisation);
     }
 
     /**

@@ -27,16 +27,18 @@ beforeEach(function () {
 
 test('les drapeaux Pennant suivent le forfait ; sans forfait, tout est ouvert', function () {
     expect($this->organisation->aLaFonction(Fonction::Licences))->toBeTrue()
-        ->and($this->organisation->aLaFonction(Fonction::Billetterie))->toBeFalse();
+        ->and($this->organisation->aLaFonction(Fonction::MarqueBlanche))->toBeFalse();
 
     $this->gratuit->update(['fonctions' => array_values(array_diff($this->gratuit->fonctions, [Fonction::Palmares->value]))]);
     expect($this->organisation->fresh()->aLaFonction(Fonction::Palmares))->toBeFalse();
 
     $this->organisation->forceFill(['forfait_id' => null])->save();
-    expect($this->organisation->fresh()->aLaFonction(Fonction::Billetterie))->toBeTrue();
+    expect($this->organisation->fresh()->aLaFonction(Fonction::MarqueBlanche))->toBeTrue();
 });
 
 test('le forfait limite les tournois actifs et le staff', function () {
+    $this->gratuit->update(['max_tournois_actifs' => 1, 'max_staff' => 2]);
+    $this->organisation->unsetRelation('forfait');
     [$premier, $second] = dansOrganisation($this->organisation, fn () => Tournoi::factory()->count(2)->create()->all());
     dansOrganisation($this->organisation, fn () => $premier->changerStatut(StatutTournoi::Ouvert));
 
@@ -73,11 +75,11 @@ test('le super-administrateur règle les forfaits et en attribue un', function (
     Filament::setCurrentPanel(Filament::getPanel('plateforme'));
 
     Livewire::test(ManageForfaits::class)
-        ->callTableAction('edit', $this->gratuit, data: ['max_staff' => 3, 'fonctions' => [...$this->gratuit->fonctions, Fonction::Billetterie->value]])
+        ->callTableAction('edit', $this->gratuit, data: ['max_staff' => 3, 'fonctions' => [...$this->gratuit->fonctions, Fonction::MarqueBlanche->value]])
         ->assertHasNoTableActionErrors();
 
     expect($this->gratuit->fresh()->max_staff)->toBe(3)
-        ->and($this->organisation->fresh()->aLaFonction(Fonction::Billetterie))->toBeTrue();
+        ->and($this->organisation->fresh()->aLaFonction(Fonction::MarqueBlanche))->toBeTrue();
 
     $proMax = Forfait::query()->where('slug', 'pro-max')->sole();
     Livewire::test(ManageOrganisations::class)

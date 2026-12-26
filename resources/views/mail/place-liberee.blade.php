@@ -16,4 +16,6 @@ L’organisation va maintenant valider votre inscription.
 </x-mail::button>
 
 L’équipe {{ $equipe->organisation->nom }}
+
+@include('mail.partials.mention', ['de' => $equipe->organisation])
 </x-mail::message>

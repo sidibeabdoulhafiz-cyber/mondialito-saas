@@ -60,6 +60,7 @@
                     <div><dt>N° du billet</dt><dd>{{ $billet->numero }}</dd></div>
                 </dl>
             </div>
+            @if ($mention = \App\Support\Filigrane::pour($organisation))<p><small>{{ $mention }}</small></p>@endif
         </article>
     @empty
         <p class="vide">Aucun billet valide dans cette commande.</p>

@@ -46,18 +46,31 @@ final class Facturation
             Organisation::query()->whereKey($organisation->id)->lockForUpdate()->first();
             $dejaFacturees = FactureLigne::query()->pluck('cle')->all();
             $lignes = array_filter([...self::lignesAbonnement($organisation, $debut), ...self::ligneCommission($debut)], fn (array $ligne): bool => ! in_array($ligne['cle'], $dejaFacturees, true));
+            $abonnement = array_sum(array_column(array_filter($lignes, fn (array $ligne): bool => ! str_starts_with($ligne['cle'], 'commission:')), 'montant'));
+            $remises = $abonnement > 0 ? Avantages::remises($organisation->forfait, $abonnement, $debut->format('Y-m')) : [];
+            $lignes = [...$lignes, ...array_column($remises, 'ligne')];
             $total = array_sum(array_column($lignes, 'montant'));
 
             // Total nul ou négatif (plus de remboursements que de ventes) : reporté sur le mois suivant.
-            if ($total <= 0) {
+            // Un abonnement entièrement offert par une réduction garde sa facture, à zéro et déjà réglée.
+            if ($total < 0 || ($total === 0 && $remises === [])) {
                 return null;
             }
 
             $facture = new Facture;
-            $facture->forceFill(['numero' => self::nouveauNumero(), 'mois' => $debut->toDateString(), 'total' => $total, 'echeance' => today()->addDays(config('facturation.echeance_jours'))])->save();
+            $facture->forceFill(['numero' => self::nouveauNumero(), 'mois' => $debut->toDateString(), 'total' => $total, 'echeance' => today()->addDays(config('facturation.echeance_jours')),
+                ...($total === 0 ? ['statut' => 'payee', 'payee_at' => now(), 'moyen' => 'réduction'] : [])])->save();
 
             foreach ($lignes as $ligne) {
                 (new FactureLigne)->forceFill(['facture_id' => $facture->id, ...$ligne])->save();
+            }
+
+            foreach ($remises as ['ligne' => $ligne, 'avantage' => $avantage]) {
+                Avantages::consommer($avantage, -$ligne['montant']);
+            }
+
+            if ($total === 0) {
+                return $facture;
             }
 
             DB::afterCommit(fn () => self::prevenir($facture, 'Votre facture '.$facture->numero, [

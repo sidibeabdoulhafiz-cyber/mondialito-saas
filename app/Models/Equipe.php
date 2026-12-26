@@ -25,7 +25,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
  * Inscription d'une équipe à un tournoi, envoyée par son président ; validée par l'organisation, ou par le
  * paiement en ligne des frais.
  */
-#[Fillable(['nom', 'ville', 'telephone', 'entraineur'])]
+#[Fillable(['nom', 'ville', 'telephone', 'entraineur', 'logo'])]
 class Equipe extends Model implements Payable
 {
     /** @use HasFactory<EquipeFactory> */

@@ -3,13 +3,18 @@
 namespace App\Filament\Organisateur\Pages;
 
 use App\Enums\RoleOrganisation;
+use App\Models\Avantage;
 use App\Models\Contrat;
+use App\Models\DemandeSupport;
 use App\Models\Facture;
+use App\Models\Forfait;
 use App\Models\Organisation;
 use App\Models\Paiement;
 use App\Models\RegleCommission;
+use App\Support\Facturation\Avantages;
 use App\Support\Facturation\Facturation;
 use App\Support\Facturation\SignatureDuContrat;
+use App\Support\Organisations\DemandeAcces;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -20,12 +25,14 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\EmbeddedTable;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -61,9 +68,80 @@ class Abonnement extends Page implements HasTable
                     'Commission sur vos ventes en ligne : '.RegleCommission::pourcent($commission).'.',
                     Facturation::prochaineFacture($organisation),
                 ]))),
+            ...$this->sectionAvantages(),
+            $this->sectionForfaits(),
             ...$this->sectionContrat(),
             Section::make('Factures')->schema([EmbeddedTable::make()]),
         ]);
+    }
+
+    /**
+     * Codes promo et récompenses de parrainage reçus.
+     *
+     * @return list<Section>
+     */
+    private function sectionAvantages(): array
+    {
+        $avantages = Avantage::query()->latest('id')->limit(20)->get();
+
+        return $avantages->isEmpty() ? [] : [
+            Section::make('Vos avantages')->schema($avantages->map(fn (Avantage $avantage): Text => Text::make($avantage->libelle.' : '.$avantage->type->decrire($avantage->valeur)
+                .($avantage->utilise_at ? ' (utilisé)' : ''))->color($avantage->utilise_at ? 'gray' : 'success'))->all()),
+        ];
+    }
+
+    private function sectionForfaits(): Section
+    {
+        $actuel = $this->organisation()->forfait;
+
+        return Section::make('Les forfaits')->key('forfaits')->columns(['default' => 1, 'lg' => 3])
+            ->schema(Forfait::query()->where('est_visible', true)->orderBy('ordre')->get()->map(fn (Forfait $forfait): Section => Section::make($forfait->nom)->key('forfait-'.$forfait->id)
+                ->description($forfait->prixAffiche().($forfait->is($actuel) ? ' · votre forfait' : ''))->icon($forfait->mis_en_avant ? Heroicon::OutlinedStar : null)
+                ->schema(array_map(Text::make(...), [...array_filter([$forfait->description]), ...array_map(fn (string $avantage): string => '✓ '.$avantage, $forfait->avantages ?? [])]))
+                ->footerActions($forfait->is($actuel) || $forfait->prix === 0 ? [] : [
+                    Action::make('demander'.$forfait->id)->label('Demander ce forfait')->requiresConfirmation()
+                        ->modalDescription('Nous vous répondons pour l’activer. Rien n’est facturé avant.')
+                        ->action(function () use ($forfait): void {
+                            $sujet = 'Demande du forfait '.$forfait->nom;
+
+                            if (! DemandeSupport::query()->where('sujet', $sujet)->whereNull('repondue_at')->exists()) {
+                                $demande = new DemandeSupport(['sujet' => $sujet, 'message' => 'Je souhaite passer au forfait '.$forfait->nom.' ('.$forfait->prixAffiche().').']);
+                                $demande->forceFill(['user_id' => Filament::auth()->id()])->save();
+                                DemandeAcces::prevenirLaPlateforme($sujet, [$this->organisation()->nom.' demande le forfait '.$forfait->nom.'.'], '/plateforme/demandes-support');
+                            }
+
+                            Notification::make()->success()->title('Demande envoyée.')->send();
+                        }),
+                ]))->all());
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('code')->label('J’ai un code')->icon(Heroicon::OutlinedTicket)->color('gray')
+                ->schema([TextInput::make('code')->label('Code promo')->required()->maxLength(30)])
+                ->modalSubmitActionLabel('Utiliser')
+                ->action(function (array $data): void {
+                    $cle = 'code-promo:'.Filament::auth()->id();
+
+                    if (RateLimiter::tooManyAttempts($cle, 10)) {
+                        Notification::make()->danger()->title('Trop d’essais : réessayez dans une heure.')->send();
+
+                        return;
+                    }
+
+                    RateLimiter::hit($cle, 3600);
+
+                    try {
+                        $avantage = Avantages::utiliserUnCode($this->organisation(), Filament::auth()->user(), $data['code']);
+                        Notification::make()->success()->title($avantage->type->decrire($avantage->valeur).'.')->send();
+                    } catch (ValidationException $exception) {
+                        Notification::make()->danger()->title(collect($exception->errors())->flatten()->first())->send();
+                    }
+
+                    $this->redirect(static::getUrl());
+                }),
+        ];
     }
 
     /**

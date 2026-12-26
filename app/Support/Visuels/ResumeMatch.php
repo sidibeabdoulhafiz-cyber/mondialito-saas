@@ -8,6 +8,7 @@ use App\Enums\TypeCarton;
 use App\Models\But;
 use App\Models\Carton;
 use App\Models\Rencontre;
+use App\Support\Filigrane;
 use App\Support\Gd;
 use App\Support\Marque;
 use App\Support\PdfImages;
@@ -178,6 +179,7 @@ final class ResumeMatch
         }
 
         Gd::texte($im, ($rencontre->organisation?->slug ? $rencontre->organisation->slug.'.' : '').config('app.domaine'), $u(18), 800, $encre, $cx, $h - $u(52), 'c');
+        Filigrane::surImage($im, $rencontre->organisation, $u(14), self::GRIS, $cx, $h - $u(22), 'c');
 
         return $im;
     }

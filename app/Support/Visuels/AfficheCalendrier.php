@@ -7,6 +7,7 @@ use App\Models\Organisation;
 use App\Models\Poule;
 use App\Models\Rencontre;
 use App\Models\Tournoi;
+use App\Support\Filigrane;
 use App\Support\Gd;
 use App\Support\Marque;
 use App\Support\PdfImages;
@@ -60,7 +61,7 @@ final class AfficheCalendrier
     {
         $groupes = self::matchs($tournoi, $poule);
         $organisation = $tournoi->organisation;
-        $empreinte = substr(md5(implode('|', [self::VERSION, $tournoi->nom, $tournoi->updated_at, $organisation?->couleur, $organisation?->logo, $organisation?->nom,
+        $empreinte = substr(md5(implode('|', [self::VERSION, $tournoi->nom, $tournoi->updated_at, Filigrane::pour($organisation), $organisation?->couleur, $organisation?->logo, $organisation?->nom,
             $groupes->flatten()->map(fn (Rencontre $r): string => $r->id.':'.$r->updated_at.':'.$r->equipeDomicile?->nom.':'.$r->equipeExterieur?->nom.':'.$r->equipeDomicile?->logo.':'.$r->equipeExterieur?->logo)->implode(',')])), 0, 12);
         $dossier = Storage::disk('local')->path('visuels');
         $prefixe = 'calendrier-'.$tournoi->id.'-'.($poule?->id ?? 'tout').'-';
@@ -182,6 +183,7 @@ final class AfficheCalendrier
         imagefilledrectangle($im, 0, self::H - 90, self::L, self::H, Gd::c($im, $sombre));
         Gd::texte($im, 'Scores, classements et changements d’horaire en direct sur', 22, 500, Gd::BLANC, 70, self::H - 54, 'g', 0.85);
         Gd::texte($im, ($organisation?->slug ? $organisation->slug.'.' : '').config('app.domaine'), 26, 800, Gd::BLANC, 70, self::H - 20);
+        Filigrane::surImage($im, $organisation, 20, Gd::BLANC, self::L - 70, self::H - 18, 'd');
 
         return $im;
     }

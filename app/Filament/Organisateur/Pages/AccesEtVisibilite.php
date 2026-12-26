@@ -110,7 +110,7 @@ class AccesEtVisibilite extends Page
         $nombre = $organisation->filleules()->count();
 
         return Section::make('Parrainer un organisateur')->key('parrainage')
-            ->description('Partagez votre lien : les organisations créées avec lui vous sont rattachées. '.($nombre ? $nombre.' organisation(s) parrainée(s).' : 'Aucune pour l’instant.'))
+            ->description('Partagez votre lien : les organisations créées avec lui vous sont rattachées. '.Parrainage::recompense().($nombre ? $nombre.' organisation(s) parrainée(s).' : 'Aucune pour l’instant.'))
             ->schema([Text::make(Parrainage::lien($organisation))->copyable()]);
     }
 

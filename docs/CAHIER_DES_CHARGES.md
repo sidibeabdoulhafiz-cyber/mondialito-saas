@@ -174,100 +174,26 @@ Sponsors, mode TV, annuaire public des tournois, parrainage
 5.12, 23, 30.4
 Absents
 Offres, abonnements et encaissement
-Au lancement, trois forfaits : Gratuit, Pro et Pro Max. Le forfait Gratuit donne accès à 14 des 20 fonctions de la plateforme, soit 70 % : tout ce qu'il faut pour organiser et suivre un tournoi. Pro ajoute l'encaissement d'argent ; Pro Max ajoute la marque propre et les outils des grands organisateurs.
-Fonction
-Gratuit
-Pro
-Pro Max
-Page publique du tournoi
-✓
-✓
-✓
-Création de tournoi, tous formats
-✓
-✓
-✓
-Inscription des équipes
-✓
-✓
-✓
-Effectifs et fiches joueurs avec photo
-✓
-✓
-✓
-Tirage au sort et poules
-✓
-✓
-✓
-Programmation des matchs
-✓
-✓
-✓
-Scores, feuille de match, buteurs, cartons
-✓
-✓
-✓
-Classements et statistiques
-✓
-✓
-✓
-Phase finale et tableau
-✓
-✓
-✓
-Licences avec QR code, délivrées gratuitement
-✓
-✓
-✓
-Votes gratuits
-✓
-✓
-✓
-Notifications dans l'application et par e-mail
-✓
-✓
-✓
-Partage WhatsApp et visuels prêts à publier
-✓
-✓
-✓
-Palmarès, historique et carrières des joueurs
-✓
-✓
-✓
-Paiement en ligne des inscriptions et licences
-—
-✓
-✓
-Billetterie QR et contrôle à l'entrée
-—
-✓
-✓
-Votes payants
-—
-✓
-✓
-Tableau de bord des recettes et exports
-—
-✓
-✓
-Marque blanche : logo seul, domaine propre, sans mention Mondialito
-—
-—
-✓
-Circuits multi-tournois, mode TV, SMS, sponsors
-—
-—
-✓
-Limites
-1 tournoi actif, 2 membres du staff, mention « Propulsé par Mondialito Sports »
-Tournois illimités, 5 membres du staff
-Tout illimité
-Prix proposé
-0 F
-25 000 F CFA par tournoi
-75 000 F CFA par an
-Le forfait Gratuit n'encaisse pas d'argent, donc ne paie aucune commission. Pendant la saison pilote, Pro et Pro Max sont offerts aux organisateurs pilotes et la commission reste à zéro. Les prix sont des propositions, calées sur les repères de la v1.2 (Tournify : environ 26 000 F et 78 700 F par tournoi). Aucun tarif ni aucune limite n'est écrit dans le code : le super-administrateur les règle, et peut déplacer une fonction d'un forfait à l'autre.
+Trois forfaits (décision du 25 décembre 2026). Le Gratuit est mis en avant : la plateforme sert d'abord le sport. Pro et Pro Max s'activent à la demande d'un organisateur.
+
+| | Gratuit | Pro | Pro Max |
+|---|---|---|---|
+| Prix | 0 F | 75 000 F CFA par an | 100 000 F CFA par an |
+| Tournois et équipes | Illimités | Illimités | Illimités |
+| Membres du staff | 5 | 15 | Illimité |
+| Fonctions | Toutes, sauf la marque blanche | Toutes | Toutes |
+| Mention de la plateforme (pages, fiches, affiches, e-mails, messages) | Oui | Non | Non |
+| Affiches automatiques : match, résultat, programme, poules, classement, tableau, tournoi | Oui | Oui | Oui |
+| Affiches automatiques des partenaires et de remerciement | Non | Non | Oui |
+| Fichier A4 pour l'imprimeur | Non | Non | Oui |
+| Conceptions par l'équipe : tournoi, match, poules, résultat | Non | Oui | Oui |
+| Conceptions par l'équipe : partenaires, mur des stars, remerciement | Non | Non | Oui |
+| Coût d'impression | À la charge de l'organisateur | À la charge de l'organisateur | À la charge de l'organisateur |
+
+Rien de cela n'est écrit dans le code : prix, limites, fonctions, mention, types d'affiches, nombre d'affiches par mois, conceptions par tournoi, codes promo et récompenses de parrainage se règlent dans la console.
+
+Affiches automatiques. L'organisateur choisit un modèle du catalogue, un match et une photo dont il a l'accord ; la plateforme place le logo, les couleurs, la date, le lieu, les places et les partenaires. Les marges sont fixes, les couleurs viennent du logo, une information absente n'est jamais inventée. La plateforme enrichit le catalogue depuis la console (nouveau fond du graphiste, types d'affiches et forfaits concernés).
+Codes promo et parrainage. Un code donne une réduction en % ou en F CFA, des mois ou des conceptions offerts ; il peut porter le nom de son apporteur. Un parrain et son filleul reçoivent chacun une récompense, une seule fois.
 Encaissement.
 Modèle A par défaut : chaque organisateur encaisse sur son propre compte SasPay ; ses identifiants sont enregistrés chiffrés dans son organisation. La plateforme ne détient jamais l'argent des organisateurs.
 Modèle B ensuite (paiement fractionné avec commission automatique), dès qu'un prestataire agréé l'accepte ; il doit s'ajouter sans réécriture. Le modèle C (la plateforme encaisse puis reverse) est exclu sans avis juridique favorable.

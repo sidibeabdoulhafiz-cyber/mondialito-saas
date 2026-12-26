@@ -1,0 +1,79 @@
+<?php
+
+namespace App\Filament\Plateforme\Pages;
+
+use App\Enums\TypeAvantage;
+use App\Models\Reglage;
+use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
+use Filament\Pages\Page;
+use Filament\Schemas\Components\Actions;
+use Filament\Schemas\Components\EmbeddedSchema;
+use Filament\Schemas\Components\Form;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+
+/**
+ * Réglages communs de la plateforme : mention des espaces gratuits et récompenses de parrainage.
+ */
+class Reglages extends Page
+{
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedAdjustmentsHorizontal;
+
+    protected static ?string $title = 'Réglages';
+
+    protected static ?int $navigationSort = 90;
+
+    /** @var array<string, mixed>|null */
+    public ?array $data = [];
+
+    public static function canAccess(): bool
+    {
+        return (bool) auth()->user()?->estSuperAdmin();
+    }
+
+    public function mount(): void
+    {
+        $this->form->fill(['mention' => Reglage::lire('mention'), 'parrainage' => Reglage::lire('parrainage')]);
+    }
+
+    public function form(Schema $schema): Schema
+    {
+        $valeur = fn (string $nom): TextInput => TextInput::make($nom)->label('Combien')->numeric()->integer()->minValue(0)->maxValue(1000000)->required()->helperText('0 : rien.');
+
+        return $schema->statePath('data')->components([
+            Section::make('Mention de la plateforme')->description('Sur les pages, fiches, affiches, e-mails et messages des forfaits qui la gardent.')
+                ->schema([TextInput::make('mention')->label('Texte')->required()->maxLength(60)]),
+            Section::make('Parrainage')->description('Une récompense par organisation amenée. Un changement ne touche pas les récompenses déjà données.')->columns(['default' => 1, 'sm' => 2])->schema([
+                Toggle::make('parrainage.actif')->label('Récompenses ouvertes')->columnSpanFull(),
+                Select::make('parrainage.declencheur')->label('Récompense donnée quand le filleul')->options(['validation' => 'est validé par la plateforme', 'tournoi' => 'ouvre son premier tournoi'])->required()->native(false),
+                TextInput::make('parrainage.plafond')->label('Récompenses au plus par parrain')->numeric()->integer()->minValue(1)->placeholder('Illimité'),
+                Select::make('parrainage.parrain_type')->label('Le parrain reçoit')->options(TypeAvantage::options())->required()->native(false),
+                $valeur('parrainage.parrain_valeur'),
+                Select::make('parrainage.filleul_type')->label('Le filleul reçoit')->options(TypeAvantage::options())->required()->native(false),
+                $valeur('parrainage.filleul_valeur'),
+            ]),
+        ]);
+    }
+
+    public function content(Schema $schema): Schema
+    {
+        return $schema->components([
+            Form::make([EmbeddedSchema::make('form')])->id('form')->livewireSubmitHandler('enregistrer')
+                ->footer([Actions::make([Action::make('enregistrer')->label('Enregistrer')->submit('enregistrer')])]),
+        ]);
+    }
+
+    public function enregistrer(): void
+    {
+        $donnees = $this->form->getState();
+        Reglage::ecrire('mention', trim($donnees['mention']));
+        Reglage::ecrire('parrainage', $donnees['parrainage']);
+        Notification::make()->success()->title('Réglages enregistrés.')->send();
+    }
+}
