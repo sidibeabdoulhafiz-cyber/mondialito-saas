@@ -6,6 +6,10 @@
     body > header, body > main, body > footer { max-width: 60rem; margin-inline: auto; padding: .5rem 1rem; }
     img, svg, video { max-width: 100%; }
     img { height: auto; }
+    .image-tete { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: .5rem; margin-bottom: 1rem; }
+    .vignette { display: block; width: 100%; max-width: 22rem; aspect-ratio: 16 / 9; object-fit: cover; border-radius: .5rem; }
+    .logo-equipe { width: 28px; height: 28px; object-fit: contain; vertical-align: middle; }
+    .portrait { width: 64px; height: 64px; object-fit: cover; border-radius: .75rem; vertical-align: middle; margin-right: .75rem; }
     h1, h2, h3 { line-height: 1.25; }
     a { color: #1d4ed8; }
     /* Cibles d'au moins 44 px : menus, listes de liens et titres ; un lien au milieu d'une phrase garde sa taille. */

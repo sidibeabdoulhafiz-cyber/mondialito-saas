@@ -1,0 +1,1 @@
+@if ($url = $equipe?->urlImage('logo'))<img class="logo-equipe" src="{{ $url }}" alt="" width="28" height="28" loading="lazy" decoding="async"> @endif

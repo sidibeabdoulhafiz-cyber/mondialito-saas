@@ -3,9 +3,11 @@
 namespace App\Support\Organisations;
 
 use App\Enums\NiveauOrganisation;
+use App\Enums\RoleOrganisation;
 use App\Enums\StatutOrganisation;
 use App\Mail\MessagePlateforme;
 use App\Models\Organisation;
+use App\Models\Reglage;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Mail;
@@ -20,12 +22,23 @@ use Illuminate\Validation\ValidationException;
 final class DemandeAcces
 {
     /**
+     * L'espace s'ouvre-t-il sans attendre la plateforme ? Au-delà d'un petit nombre par compte, elle décide.
+     */
+    public static function ouvertureImmediate(User $createur): bool
+    {
+        $regle = Reglage::lire('inscription');
+
+        return $regle['immediate'] && $createur->organisations()->wherePivot('role', RoleOrganisation::Proprietaire->value)->count() < (int) $regle['maximum'];
+    }
+
+    /**
      * Prévient les super administrateurs. Un e-mail en échec ne bloque jamais la demande.
      */
     public static function annoncer(Organisation $organisation): void
     {
-        self::prevenirLaPlateforme('Demande d’accès : '.$organisation->nom, [
-            $organisation->nom.($organisation->ville ? ' ('.$organisation->ville.')' : '').' demande son accès organisateur.',
+        $ouverte = $organisation->statut === StatutOrganisation::Active;
+        self::prevenirLaPlateforme(($ouverte ? 'Nouvelle organisation : ' : 'Demande d’accès : ').$organisation->nom, [
+            $organisation->nom.($organisation->ville ? ' ('.$organisation->ville.')' : '').($ouverte ? ' vient d’ouvrir son espace.' : ' demande son accès organisateur.'),
             (string) $organisation->presentation,
         ]);
     }

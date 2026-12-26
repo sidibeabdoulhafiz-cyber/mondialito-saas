@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\AbonnementPushController;
+use App\Http\Controllers\AchatController;
+use App\Http\Controllers\AfficheController;
 use App\Http\Controllers\AnnuaireController;
 use App\Http\Controllers\BilletsAImprimerController;
 use App\Http\Controllers\ControleHorsLigneController;
@@ -9,8 +11,11 @@ use App\Http\Controllers\FactureController;
 use App\Http\Controllers\FeuilleDeMatchPdfController;
 use App\Http\Controllers\NotificationSasPayController;
 use App\Http\Controllers\ParrainageController;
+use App\Http\Controllers\PieceIdentiteController;
 use App\Http\Controllers\RecuWaveController;
+use App\Http\Controllers\SanteController;
 use App\Http\Middleware\ExigerDoubleAuthentification;
+use App\Http\Middleware\MemoriserLaPage;
 use App\Http\Middleware\ResoudreOrganisationParSousDomaine;
 use Illuminate\Support\Facades\Route;
 
@@ -22,12 +27,12 @@ Route::domain('{organisation}.'.config('app.domaine'))
     ->middleware(ResoudreOrganisationParSousDomaine::class)
     ->name('organisation.')
     ->group(function (): void {
-        Route::get('/', [EspacePublicController::class, 'accueil'])->name('accueil');
-        Route::get('/tournois/{tournoi:slug}', [EspacePublicController::class, 'tournoi'])->name('tournoi');
+        Route::get('/', [EspacePublicController::class, 'accueil'])->middleware(MemoriserLaPage::class)->name('accueil');
+        Route::get('/tournois/{tournoi:slug}', [EspacePublicController::class, 'tournoi'])->middleware(MemoriserLaPage::class)->name('tournoi');
         Route::get('/tournois/{tournoi:slug}/comment-se-joue', [EspacePublicController::class, 'commentSeJoue'])->name('tournoi.comment-se-joue');
         Route::get('/historique', [EspacePublicController::class, 'historique'])->name('historique');
         Route::get('/palmares', [EspacePublicController::class, 'palmares'])->name('palmares');
-        Route::get('/tournois/{tournoi:slug}/tv', [EspacePublicController::class, 'tv'])->name('tournoi.tv');
+        Route::get('/tournois/{tournoi:slug}/tv', [EspacePublicController::class, 'tv'])->middleware(MemoriserLaPage::class)->name('tournoi.tv');
         Route::get('/circuits/{circuit:slug}', [EspacePublicController::class, 'circuit'])->name('circuit');
         Route::get('/actualites', [EspacePublicController::class, 'actualites'])->name('actualites');
         Route::get('/actualites/{actualite:slug}', [EspacePublicController::class, 'actualite'])->name('actualite');
@@ -51,12 +56,27 @@ Route::domain('{organisation}.'.config('app.domaine'))
         });
         Route::get('/contact', [EspacePublicController::class, 'contact'])->name('contact');
         Route::post('/contact', [EspacePublicController::class, 'envoyerContact'])->middleware('throttle:5,10')->name('contact.envoyer');
-        Route::get('/annonce/{annonce}', [EspacePublicController::class, 'clicAnnonce'])->middleware('throttle:30,1')->name('annonce');
+        Route::get('/annonce/{annonce:ulid}', [EspacePublicController::class, 'clicAnnonce'])->middleware('throttle:30,1')->name('annonce');
         Route::get('/clubs/{club:slug}', [EspacePublicController::class, 'club'])->name('club');
         Route::get('/entraineurs/{entraineur:slug}', [EspacePublicController::class, 'entraineur'])->name('entraineur');
-        Route::get('/presidents/{president}', [EspacePublicController::class, 'president'])->whereNumber('president')->name('president');
+        Route::get('/presidents/{president}', [EspacePublicController::class, 'president'])->whereUlid('president')->name('president');
         Route::get('/joueurs/{sportif:slug}', [EspacePublicController::class, 'carriere'])->name('carriere');
         Route::get('/billets/{offre}', [EspacePublicController::class, 'billets'])->name('billets');
+        // Achat sans compte : la clé secrète du lien ouvre l'achat.
+        Route::controller(AchatController::class)->group(function (): void {
+            Route::post('/billets/{offre}', 'commander')->middleware('throttle:10,5')->name('billets.commander');
+            Route::post('/votes/{vote:slug}', 'voter')->middleware('throttle:20,5')->name('vote.voter');
+            Route::middleware('throttle:60,1')->prefix('/achats/{cle}')->group(function (): void {
+                Route::get('/', 'voir')->name('achat');
+                Route::get('/payer', 'payer')->name('achat.payer');
+                Route::post('/simuler', 'simuler')->name('achat.simuler');
+                Route::post('/recu', 'envoyerRecu')->middleware('throttle:6,1')->name('achat.recu');
+                Route::post('/annuler', 'annuler')->name('achat.annuler');
+                Route::get('/billets', 'billets')->name('achat.billets');
+            });
+            Route::get('/a/{code}/{offre?}', 'affilie')->middleware('throttle:60,1')->where('code', '[a-z0-9]{4,20}')->name('affilie');
+            Route::get('/affiliation/{cle}', 'affiliation')->middleware('throttle:60,1')->name('affiliation');
+        });
         Route::get('/votes/{vote:slug}', [EspacePublicController::class, 'vote'])->name('vote');
         Route::get('/{page}', [EspacePublicController::class, 'pageLegale'])->whereIn('page', ['confidentialite', 'conditions-utilisation', 'cookies'])
             ->name('legal');
@@ -103,6 +123,19 @@ Route::domain(config('app.domaine'))->middleware('throttle:120,1')->prefix('/web
 
 // Reçu Wave envoyé par un client : jamais public, pour les administrateurs de l'organisation.
 Route::domain(config('app.domaine'))->middleware(['throttle:60,1', ExigerDoubleAuthentification::class])->get('/organisateur/{organisation:slug}/paiements/{reference}/recu', RecuWaveController::class)->name('paiements.recu');
+
+// Affiches du studio et visuels livrés : pour les responsables de l'organisation.
+Route::domain(config('app.domaine'))->middleware(['throttle:120,1', ExigerDoubleAuthentification::class])->controller(AfficheController::class)->prefix('/organisateur/{organisation:slug}')->group(function (): void {
+    Route::get('/affiches/{affiche}/{format}', 'affiche')->whereIn('format', ['portrait', 'story', 'carre', 'impression'])->name('affiche');
+    Route::get('/conceptions/{conception}/fichier', 'conception')->whereNumber('conception')->name('conception');
+});
+
+// État du site, pour la mise en ligne et la surveillance extérieure. Sans session : elle répond même si la base est en panne.
+Route::domain(config('app.domaine'))->middleware('throttle:60,1')->withoutMiddleware('web')->get('/sante', SanteController::class)->name('sante');
+
+// Pièce d'identité d'un organisateur : pour la plateforme seulement, jusqu'à sa décision.
+Route::domain(config('app.domaine'))->middleware('throttle:60,1')->get('/plateforme/identites/{verification}/{face}', PieceIdentiteController::class)
+    ->whereNumber('verification')->whereIn('face', ['recto', 'verso'])->name('identite.photo');
 
 // Facture d'un organisateur : elle reste ouverte quand sa gestion est suspendue, pour qu'il puisse payer.
 Route::domain(config('app.domaine'))->middleware(['throttle:30,1', ExigerDoubleAuthentification::class])->controller(FactureController::class)->group(function (): void {

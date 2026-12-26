@@ -17,4 +17,6 @@ Voir les matchs en direct
 Bon tournoi à toute votre équipe !
 
 L’équipe {{ $organisation->nom }}
+
+@include('mail.partials.mention', ['de' => $organisation])
 </x-mail::message>

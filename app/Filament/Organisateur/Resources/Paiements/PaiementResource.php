@@ -64,7 +64,7 @@ class PaiementResource extends Resource
             ->columns([
                 TextColumn::make('reference')->label('Référence')->searchable()->weight('bold')->description(fn (Paiement $record): string => $record->created_at->format('d/m/Y H:i')),
                 TextColumn::make('achat')->label('Achat')->state(fn (Paiement $record): string => $record->libelle())->wrap()
-                    ->description(fn (Paiement $record): string => (string) $record->user?->name),
+                    ->description(fn (Paiement $record): string => $record->nomDuClient().($record->user_id === null ? ' · sans compte' : '')),
                 TextColumn::make('montant')->formatStateUsing(fn (Paiement $record): string => $record->montantAffiche())->alignEnd()
                     ->description(fn (Paiement $record): ?string => $record->est_test ? 'Test, aucun argent réel' : (CompteEncaissement::MOYENS[$record->passerelle] ?? null)),
                 TextColumn::make('statut')->badge()->description(fn (Paiement $record): ?string => self::aRembourser($record) ? 'Reçu après l’annulation : à rembourser' : null),

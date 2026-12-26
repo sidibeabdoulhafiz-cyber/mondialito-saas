@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\Vote;
 use App\Models\VoteCandidat;
 use App\Models\VoteParticipation;
+use App\Support\Paiements\Acheteur;
 use App\Support\Paiements\Paiements;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -21,7 +22,7 @@ final class Votes
     /**
      * @throws ValidationException
      */
-    public static function voter(Vote $vote, VoteCandidat $candidat, User $user, int $voix = 1): VoteParticipation
+    public static function voter(Vote $vote, VoteCandidat $candidat, User|Acheteur $user, int $voix = 1): VoteParticipation
     {
         if (! $vote->organisation->aLaFonction(Fonction::VotesGratuits)) {
             throw ValidationException::withMessages(['vote' => 'Les votes ne sont pas ouverts dans cette organisation.']);
@@ -34,8 +35,11 @@ final class Votes
         abort_unless((int) $candidat->vote_id === (int) $vote->id, 404);
 
         if (! $vote->estGratuit()) {
-            return self::acheter($vote, $candidat, $user, $voix);
+            return self::acheter($vote, $candidat, Acheteur::de($user), $voix);
         }
+
+        // Une seule voix gratuite par compte : sans compte, on ne vote qu'en payant.
+        abort_unless($user instanceof User, 403);
 
         $participation = new VoteParticipation;
         $participation->forceFill([
@@ -57,7 +61,7 @@ final class Votes
      *
      * @throws ValidationException
      */
-    private static function acheter(Vote $vote, VoteCandidat $candidat, User $user, int $voix): VoteParticipation
+    private static function acheter(Vote $vote, VoteCandidat $candidat, Acheteur $client, int $voix): VoteParticipation
     {
         if (! $vote->organisation->aLaFonction(Fonction::VotesPayants) || ! Paiements::estOuvert()) {
             throw ValidationException::withMessages(['vote' => 'Le paiement des voix n’est pas ouvert dans cette organisation.']);
@@ -67,10 +71,10 @@ final class Votes
             throw ValidationException::withMessages(['voix' => 'Choisissez entre 1 et '.$vote->max_voix_par_achat.' voix.']);
         }
 
-        return DB::transaction(function () use ($vote, $candidat, $user, $voix): VoteParticipation {
+        return DB::transaction(function () use ($vote, $candidat, $client, $voix): VoteParticipation {
             $participation = new VoteParticipation;
-            $participation->forceFill(['vote_id' => $vote->id, 'vote_candidat_id' => $candidat->id, 'user_id' => $user->id, 'voix' => $voix, 'statut' => 'en_attente'])->save();
-            Paiements::demander($participation, 'votes', $voix * $vote->prix_voix, $user);
+            $participation->forceFill(['vote_id' => $vote->id, 'vote_candidat_id' => $candidat->id, 'voix' => $voix, 'statut' => 'en_attente', ...$client->colonnes()])->save();
+            Paiements::demander($participation, 'votes', $voix * $vote->prix_voix, $client);
 
             return $participation;
         });

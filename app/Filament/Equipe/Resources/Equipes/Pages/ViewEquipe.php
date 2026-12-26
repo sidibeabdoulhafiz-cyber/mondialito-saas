@@ -5,6 +5,7 @@ namespace App\Filament\Equipe\Resources\Equipes\Pages;
 use App\Exceptions\RegleTournoiEnfreinte;
 use App\Filament\Equipe\Pages\PagePaiement;
 use App\Filament\Equipe\Resources\Equipes\EquipeResource;
+use App\Filament\Support\ChampImage;
 use App\Models\Equipe;
 use App\Support\Equipes\Effectif;
 use Filament\Actions\Action;
@@ -43,6 +44,16 @@ class ViewEquipe extends ViewRecord
                 ->action(function (Equipe $record, array $data): void {
                     $record->update(['entraineur' => filled($data['entraineur']) ? trim($data['entraineur']) : null]);
                     Notification::make()->success()->title($record->entraineur ? 'Entraîneur enregistré : '.$record->entraineur.'.' : 'Entraîneur retiré.')->send();
+                }),
+            Action::make('logo')
+                ->label('Logo')
+                ->icon(Heroicon::OutlinedPhoto)
+                ->visible(fn (Equipe $record): bool => Effectif::peutGerer(auth()->user(), $record) && Effectif::peutModifier($record, auth()->user()))
+                ->fillForm(fn (Equipe $record): array => ['logo' => $record->logo])
+                ->schema([ChampImage::carre('logo', 'equipes/logos')->label('Logo de l’équipe')])
+                ->action(function (Equipe $record, array $data): void {
+                    $record->update(['logo' => $data['logo'] ?? null]);
+                    Notification::make()->success()->title($record->logo ? 'Logo enregistré.' : 'Logo retiré.')->send();
                 }),
             Action::make('demanderModification')
                 ->label('Demande exceptionnelle')

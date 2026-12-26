@@ -122,8 +122,9 @@ test('un entraîneur garde sa fiche d\'une équipe du même président à l\'aut
     $entraineur = Entraineur::query()->findOrFail($fiche($premiere));
     $site = 'http://toumodi.'.config('app.domaine');
     $this->get($site.'/entraineurs/'.$entraineur->slug)->assertOk()->assertSee('Yao Kouassi')->assertSee('2 équipes')->assertSee('(Coupe de Bouaké)');
-    $this->get($site.'/presidents/'.$president->id)->assertOk()->assertSee('Moussa Traoré')->assertSee('Président d’équipe')->assertDontSee($president->email);
-    $this->get($site.'/presidents/'.User::factory()->create()->id)->assertNotFound();
+    $this->get($site.'/presidents/'.$president->ulid)->assertOk()->assertSee('Moussa Traoré')->assertSee('Président d’équipe')->assertDontSee($president->email);
+    $this->get($site.'/presidents/'.User::factory()->create()->ulid)->assertNotFound();
+    $this->get($site.'/presidents/'.$president->id)->assertNotFound();
 
     // Sans entraîneur, l'équipe quitte sa fiche.
     dansOrganisation($this->toumodi, fn () => $premiere->fresh()->update(['entraineur' => null]));

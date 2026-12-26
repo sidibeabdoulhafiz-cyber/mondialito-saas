@@ -4,6 +4,7 @@ namespace App\Filament\Organisateur\Resources\Annonces;
 
 use App\Enums\Fonction;
 use App\Filament\Organisateur\Resources\Annonces\Pages\ManageAnnonces;
+use App\Filament\Support\ChampImage;
 use App\Models\Annonce;
 use App\Models\Tournoi;
 use BackedEnum;
@@ -19,6 +20,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Table;
@@ -67,6 +69,7 @@ class AnnonceResource extends Resource
             TextInput::make('titre')->required()->maxLength(120),
             TextInput::make('annonceur')->maxLength(120)->placeholder('Nom du partenaire'),
             Textarea::make('texte')->maxLength(300)->rows(2)->columnSpanFull(),
+            ChampImage::paysage('image', 'annonces')->label('Image')->columnSpanFull(),
             TextInput::make('lien')->url()->maxLength(500)->placeholder('https://…'),
             TextInput::make('libelle_bouton')->label('Texte du bouton')->maxLength(40)->placeholder('Découvrir'),
             CheckboxList::make('emplacements')->options(Annonce::EMPLACEMENTS)->required()->columns(['default' => 1, 'sm' => 3])->columnSpanFull(),
@@ -84,6 +87,7 @@ class AnnonceResource extends Resource
         return $table
             ->defaultSort('ordre')
             ->columns([
+                ImageColumn::make('image')->label('')->disk('public')->imageHeight(40)->imageWidth(64)->visibleFrom('md'),
                 TextColumn::make('titre')->weight('bold')->searchable()->wrap()->description(fn (Annonce $record): ?string => $record->annonceur),
                 TextColumn::make('emplacements')->badge()->formatStateUsing(fn (string $state): string => Annonce::EMPLACEMENTS[$state] ?? $state)->visibleFrom('md'),
                 TextColumn::make('periode')->label('Période')->visibleFrom('md')

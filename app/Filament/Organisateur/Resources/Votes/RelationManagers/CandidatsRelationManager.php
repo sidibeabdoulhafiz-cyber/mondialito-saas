@@ -2,6 +2,7 @@
 
 namespace App\Filament\Organisateur\Resources\Votes\RelationManagers;
 
+use App\Filament\Support\ChampImage;
 use App\Models\VoteCandidat;
 use App\Models\VoteParticipation;
 use Filament\Actions\CreateAction;
@@ -10,6 +11,7 @@ use Filament\Actions\EditAction;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
@@ -34,6 +36,7 @@ class CandidatsRelationManager extends RelationManager
         return $schema->components([
             TextInput::make('nom')->required()->maxLength(120),
             TextInput::make('precision')->label('Précision')->maxLength(120)->placeholder('Équipe, poste…'),
+            ChampImage::carre('photo', 'votes')->label('Photo'),
         ]);
     }
 
@@ -45,6 +48,7 @@ class CandidatsRelationManager extends RelationManager
         return $table
             ->reorderable('ordre')->defaultSort('ordre')
             ->columns([
+                ImageColumn::make('photo')->label('')->disk('public')->circular()->imageSize(40),
                 TextColumn::make('nom')->weight('bold')->description(fn (VoteCandidat $record): ?string => $record->precision),
                 TextColumn::make('voix')->label('Voix')->state(fn (VoteCandidat $record): int => $totaux[$record->id] ?? 0)->alignCenter(),
                 TextColumn::make('part')->label('Part')->state(fn (VoteCandidat $record): string => round(100 * ($totaux[$record->id] ?? 0) / $somme).' %')->alignCenter(),

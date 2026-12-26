@@ -35,6 +35,9 @@ use Livewire\Livewire;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 beforeEach(function () {
+    // Prix propres à ces tests : ceux de la console peuvent changer.
+    Forfait::query()->where('slug', 'pro')->update(['prix' => 25000, 'periode' => 'tournoi']);
+    Forfait::query()->where('slug', 'pro-max')->update(['prix' => 75000]);
     Mail::fake();
     config(['facturation.active' => true]);
     $this->travelTo('2027-02-01 08:00:00');

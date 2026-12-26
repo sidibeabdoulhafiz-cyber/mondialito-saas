@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\ADesImages;
+use App\Models\Concerns\AIdentifiantPublic;
 use App\Models\Concerns\AppartientAOrganisation;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -11,10 +13,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * Encart d'un partenaire ou d'un événement (repris de Mondialito Sports), affiché à des emplacements du site public.
  */
-#[Fillable(['tournoi_id', 'titre', 'texte', 'lien', 'libelle_bouton', 'annonceur', 'emplacements', 'debut_at', 'fin_at', 'ordre', 'est_active'])]
+#[Fillable(['tournoi_id', 'titre', 'texte', 'image', 'lien', 'libelle_bouton', 'annonceur', 'emplacements', 'debut_at', 'fin_at', 'ordre', 'est_active'])]
 class Annonce extends Model
 {
-    use AppartientAOrganisation;
+    use ADesImages, AIdentifiantPublic, AppartientAOrganisation;
+
+    private const COLONNES_IMAGES = ['image'];
 
     public const EMPLACEMENTS = [
         'accueil' => 'Page d’accueil',

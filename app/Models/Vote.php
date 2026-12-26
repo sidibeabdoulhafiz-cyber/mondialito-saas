@@ -2,22 +2,26 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\ADesImages;
 use App\Models\Concerns\AppartientAOrganisation;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
  * Campagne de vote (repris de Mondialito Sports) : meilleur joueur, plus beau but… Gratuit : une voix par
  * compte. Payant : voix achetées en ligne.
  */
-#[Fillable(['tournoi_id', 'titre', 'slug', 'description', 'prix_voix', 'max_voix_par_achat', 'debut_at', 'fin_at', 'est_publie', 'resultats_publics'])]
+#[Fillable(['tournoi_id', 'titre', 'slug', 'description', 'image', 'prix_voix', 'max_voix_par_achat', 'debut_at', 'fin_at', 'est_publie', 'resultats_publics'])]
 class Vote extends Model
 {
-    use AppartientAOrganisation;
+    use ADesImages, AppartientAOrganisation;
+
+    private const COLONNES_IMAGES = ['image'];
 
     /** @var array<string, mixed> */
     protected $attributes = ['prix_voix' => 0, 'max_voix_par_achat' => 50, 'est_publie' => false, 'resultats_publics' => true];
@@ -32,6 +36,10 @@ class Vote extends Model
 
     protected static function booted(): void
     {
+        // Les candidats partent avec leur vote, dans la base : leurs photos aussi.
+        static::deleting(fn (self $vote) => $vote->load('candidats'));
+        static::deleted(fn (self $vote) => Storage::disk('public')->delete($vote->candidats->pluck('photo')->filter()->all()));
+
         static::creating(function (Vote $vote): void {
             $vote->slug ??= static::nouveauSlug($vote->titre);
         });

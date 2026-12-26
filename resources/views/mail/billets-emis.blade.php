@@ -17,4 +17,6 @@ Voir ou imprimer mes billets
 </x-mail::button>
 
 {{ $commande->organisation->nom }}
+
+@include('mail.partials.mention', ['de' => $commande->organisation])
 </x-mail::message>

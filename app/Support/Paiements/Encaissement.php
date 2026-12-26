@@ -68,7 +68,11 @@ final class Encaissement
         $compte->forceFill(['moyen' => $donnees['moyen'] ?? null ?: null, 'wave_lien' => $lien ?: null]);
 
         if ($compte->moyen !== null && ! $compte->estPret()) {
-            throw ValidationException::withMessages(['data.moyen' => $compte->moyen === 'saspay' ? 'Ajoutez d’abord votre clé secrète SasPay.' : 'Ajoutez d’abord votre lien Wave.']);
+            throw ValidationException::withMessages(['data.moyen' => match ($compte->moyen) {
+                'saspay' => 'Ajoutez d’abord votre clé secrète SasPay.',
+                'wave' => 'Ajoutez d’abord votre lien Wave.',
+                default => 'Ce moyen n’est pas ouvert.',
+            }]);
         }
 
         $compte->save();

@@ -34,7 +34,7 @@
 </head>
 <body>
     <div class="barre">
-        <a href="{{ \App\Filament\Equipe\Pages\MesBillets::getUrl(panel: 'equipe', tenant: $organisation) }}">Retour à mes billets</a>
+        <a href="{{ $retour ?? \App\Filament\Equipe\Pages\MesBillets::getUrl(panel: 'equipe', tenant: $organisation) }}">Retour à mes billets</a>
         @if ($billets->isNotEmpty())
             <p>{{ $billets->count() }} billet{{ $billets->count() > 1 ? 's' : '' }}, un par page</p>
             <button type="button" id="imprimer">Imprimer ou enregistrer en PDF</button>
@@ -60,6 +60,7 @@
                     <div><dt>N° du billet</dt><dd>{{ $billet->numero }}</dd></div>
                 </dl>
             </div>
+            @if ($mention = \App\Support\Filigrane::pour($organisation))<p><small>{{ $mention }}</small></p>@endif
         </article>
     @empty
         <p class="vide">Aucun billet valide dans cette commande.</p>

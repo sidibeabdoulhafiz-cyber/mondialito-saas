@@ -5,7 +5,7 @@
 
 @section('contenu')
     <article>
-        <h1>{{ $club->nom }}</h1>
+        <h1>@include('organisation.partials.logo-equipe', ['equipe' => collect($saisons)->pluck('equipe')->first(fn ($equipe) => filled($equipe->logo))]){{ $club->nom }}</h1>
         <p>
             {{ $totaux['tournois'] }} tournoi{{ $totaux['tournois'] > 1 ? 's' : '' }} ·
             {{ $totaux['joues'] }} match{{ $totaux['joues'] > 1 ? 's' : '' }} :
@@ -26,7 +26,7 @@
                         <td>
                             {{ $ligne['tournoi']->nom }}@if ($ligne['organisation'] && ! $ligne['organisation']->is($organisation)) ({{ $ligne['organisation']->nom }})@endif
                             @if ($ligne['resultat'])<br><strong>{{ $ligne['resultat'] }}</strong>@endif
-                            @if ($ligne['equipe']->president_id)<br><small>Président : <a href="/presidents/{{ $ligne['equipe']->president_id }}">{{ $ligne['equipe']->president?->name }}</a></small>@endif
+                            @if ($ligne['equipe']->president)<br><small>Président : <a href="/presidents/{{ $ligne['equipe']->president->ulid }}">{{ $ligne['equipe']->president->name }}</a></small>@endif
                             @if ($ligne['equipe']->ficheEntraineur)<br><small>Entraîneur : <a href="/entraineurs/{{ $ligne['equipe']->ficheEntraineur->slug }}">{{ $ligne['equipe']->ficheEntraineur->nom }}</a></small>@endif
                         </td>
                         <td>{{ $ligne['joues'] }}</td>

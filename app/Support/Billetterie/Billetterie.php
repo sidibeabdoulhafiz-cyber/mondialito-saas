@@ -6,13 +6,17 @@ use App\Enums\Fonction;
 use App\Enums\StatutPaiement;
 use App\Mail\BilletsEmis;
 use App\Models\Billet;
+use App\Models\CodeVente;
 use App\Models\CommandeBillet;
 use App\Models\EmailJournal;
 use App\Models\JournalAction;
 use App\Models\OffreBillet;
 use App\Models\User;
 use App\Support\Organisations\Staff;
+use App\Support\Paiements\Acheteur;
 use App\Support\Paiements\Paiements;
+use App\Support\Sms\Sms;
+use App\Support\Ventes\Affiliation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -33,8 +37,10 @@ final class Billetterie
      *
      * @throws ValidationException
      */
-    public static function commander(OffreBillet $offre, User $client, int $quantite, array $titulaires): CommandeBillet
+    public static function commander(OffreBillet $offre, User|Acheteur $client, int $quantite, array $titulaires, ?string $code = null, ?string $affilie = null): CommandeBillet
     {
+        $client = Acheteur::de($client);
+
         if (! $offre->organisation->aLaFonction(Fonction::Billetterie)) {
             throw ValidationException::withMessages(['quantite' => 'La billetterie n’est pas ouverte dans cette organisation.']);
         }
@@ -49,7 +55,7 @@ final class Billetterie
             throw ValidationException::withMessages(['titulaires' => 'Indiquez le nom complet de la personne pour chaque billet.']);
         }
 
-        $commande = DB::transaction(function () use ($offre, $client, $quantite, $noms): CommandeBillet {
+        $commande = DB::transaction(function () use ($offre, $client, $quantite, $noms, $code, $affilie): CommandeBillet {
             $offre = OffreBillet::query()->whereKey($offre->id)->lockForUpdate()->firstOrFail();   // deux acheteurs, une dernière place
 
             if ($motif = $offre->motifFermee()) {
@@ -62,12 +68,17 @@ final class Billetterie
                 throw ValidationException::withMessages(['quantite' => 'Il ne reste que '.$restantes.' place'.($restantes > 1 ? 's' : '').'.']);
             }
 
-            if ($offre->commandes()->reservantes()->where('statut', 'en_attente')->where('user_id', $client->id)->count() >= self::MAX_EN_ATTENTE) {
-                throw ValidationException::withMessages(['quantite' => 'Vous avez déjà '.self::MAX_EN_ATTENTE.' commandes en attente pour ces billets : payez-en une ou annulez-la dans « Mes billets ».']);
+            if ($offre->commandes()->reservantes()->where('statut', 'en_attente')->where($client->condition())->count() >= self::MAX_EN_ATTENTE) {
+                throw ValidationException::withMessages(['quantite' => 'Vous avez déjà '.self::MAX_EN_ATTENTE.' commandes en attente pour ces billets : payez-en une ou annulez-la '.($client->compte ? 'dans « Mes billets ».' : 'avec le lien reçu par e-mail.')]);
             }
 
+            $total = $offre->prix * $quantite;
+            $codeVente = filled($code) && $total > 0 ? self::code($offre, (string) $code) : null;
+            $reduction = $codeVente?->reduction($total) ?? 0;
+
             $commande = new CommandeBillet;
-            $commande->forceFill(['offre_billet_id' => $offre->id, 'user_id' => $client->id, 'quantite' => $quantite, 'montant' => $offre->prix * $quantite, 'titulaires' => $noms])->save();
+            $commande->forceFill(['offre_billet_id' => $offre->id, 'quantite' => $quantite, 'montant' => $total - $reduction, 'reduction' => $reduction, 'titulaires' => $noms,
+                'code_vente_id' => $codeVente?->id, 'affilie_id' => Affiliation::affilie($affilie, $client)?->id, ...$client->colonnes()])->save();
 
             return $commande;
         });
@@ -75,6 +86,20 @@ final class Billetterie
         $commande->montant === 0 ? self::emettre($commande) : Paiements::demander($commande, 'billets', $commande->montant, $client);
 
         return $commande->refresh();
+    }
+
+    /**
+     * @throws ValidationException
+     */
+    private static function code(OffreBillet $offre, string $saisi): CodeVente
+    {
+        $code = CodeVente::query()->where('code', CodeVente::normaliser($saisi))->lockForUpdate()->first();
+
+        if ($motif = $code ? $code->motifRefus($offre) : 'Ce code n’existe pas.') {
+            throw ValidationException::withMessages(['code' => $motif]);
+        }
+
+        return $code;
     }
 
     /**
@@ -101,15 +126,21 @@ final class Billetterie
      */
     private static function envoyer(CommandeBillet $commande): void
     {
+        Sms::envoyer('billets', $commande->client_telephone, $commande->organisation->nom.' - Vos billets sont prets'.(($lien = $commande->lienSansCompte()) ? ' : '.$lien : ', voyez votre e-mail.'));
         $mail = new BilletsEmis($commande->load(['user', 'billets', 'offre.tournoi', 'offre.rencontre']));
         $sujet = $mail->envelope()->subject;
+        $email = $commande->emailDuClient();
+
+        if (! $email) {
+            return;
+        }
 
         try {
-            Mail::to($commande->user)->send($mail);
-            EmailJournal::envoye($commande->user->email, $sujet, 'BilletsEmis');
+            Mail::to($email)->send($mail);
+            EmailJournal::envoye($email, $sujet, 'BilletsEmis');
         } catch (Throwable $erreur) {
             report($erreur);
-            EmailJournal::echec($commande->user->email, $sujet, 'BilletsEmis', $erreur);
+            EmailJournal::echec($email, $sujet, 'BilletsEmis', $erreur);
         }
     }
 

@@ -41,4 +41,4 @@ Tant qu'un logo manque, le nom s'affiche à sa place.
 - `Organisation::definirLogo($chemin)` pose le logo et en tire la couleur dominante (`App\Support\Marque::couleurDominante`).
 - Ses espaces (organisateur, équipe) prennent alors cette couleur au lieu de celle du SaaS (middleware `AppliquerLaCharte`), et son logo remplace celui du SaaS.
 - Son espace public reçoit la variable CSS `--couleur-principale` et affiche son logo.
-- Reste à faire : l'écran où l'organisateur envoie son logo.
+- L'organisateur envoie son logo dans le profil de son organisation.

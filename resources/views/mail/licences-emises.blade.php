@@ -12,4 +12,6 @@ Chaque joueur a **son propre QR code** : l’arbitre ou l’organisation le scan
 Les QR codes sont joints à ce message : vous pouvez envoyer le sien à chaque joueur (WhatsApp, e-mail).
 
 {{ $licences->first()->organisation->nom }}
+
+@include('mail.partials.mention', ['de' => $licences->first()->organisation])
 </x-mail::message>

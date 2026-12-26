@@ -66,6 +66,10 @@ return [
 
     'domaine' => env('APP_DOMAINE', 'localhost'),
 
+    // Secondes pendant lesquelles l'accueil et les pages d'un tournoi sont gardées telles quelles (0 : jamais). Les scores
+    // arrivent en direct par un autre chemin.
+    'memoire_pages_publiques' => (int) env('MEMOIRE_PAGES_PUBLIQUES', 5),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

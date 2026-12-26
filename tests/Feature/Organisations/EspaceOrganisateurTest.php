@@ -74,7 +74,7 @@ test('un organisateur crée son organisation et en devient propriétaire', funct
 
     expect($organisation->forfait?->slug)->toBe('gratuit');
 
-    expect($organisation->statut)->toBe(StatutOrganisation::EnAttente)
+    expect($organisation->statut)->toBe(StatutOrganisation::Active)
         ->and($organisation->roleDe($user))->toBe(RoleOrganisation::Proprietaire);
 });
 

@@ -8,6 +8,7 @@ use App\Filament\Equipe\Resources\Equipes\Pages\CreateEquipe;
 use App\Filament\Equipe\Resources\Equipes\Pages\ListEquipes;
 use App\Filament\Equipe\Resources\Equipes\Pages\ViewEquipe;
 use App\Filament\Equipe\Resources\Equipes\RelationManagers\JoueursRelationManager;
+use App\Filament\Support\ChampImage;
 use App\Models\Equipe;
 use App\Models\Paiement;
 use App\Models\Rencontre;
@@ -19,6 +20,7 @@ use Filament\Facades\Filament;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Text;
@@ -95,6 +97,7 @@ class EquipeResource extends Resource
                         'required' => 'Indiquez un numéro pour que l’organisation puisse vous joindre.',
                         'regex' => 'Numéro de téléphone invalide.',
                     ]),
+                ChampImage::carre('logo', 'equipes/logos')->label('Logo (facultatif)'),
                 Checkbox::make('reglement')
                     ->label('J’ai lu et j’accepte le règlement du tournoi, et je confirme être le responsable de l’équipe.')
                     ->accepted()
@@ -107,6 +110,7 @@ class EquipeResource extends Resource
     {
         return $schema
             ->components([
+                ImageEntry::make('logo')->hiddenLabel()->disk('public')->circular()->imageSize(72)->visible(fn (Equipe $record): bool => filled($record->logo)),
                 TextEntry::make('tournoi.nom')->label('Tournoi'),
                 TextEntry::make('statut')->label('Inscription')->badge(),
                 TextEntry::make('rang')->label('Rang dans la liste d’attente')->visible(fn (Equipe $record): bool => $record->statut === StatutEquipe::ListeAttente)

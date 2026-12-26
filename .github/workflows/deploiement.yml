@@ -1,0 +1,87 @@
+name: Mise en ligne
+
+# Pré-production : à chaque fusion dans main, après la réussite des tests. Production et démonstration : à la main.
+# Rien ne part tant que l'environnement GitHub (Settings > Environments) n'a pas :
+#   variables : DEPLOIEMENT_HOTE, DEPLOIEMENT_UTILISATEUR, DEPLOIEMENT_RACINE, SITE_ADRESSE, SITE_PAGE (facultatif)
+#   secrets   : DEPLOIEMENT_CLE_SSH, DEPLOIEMENT_HOTES_CONNUS (résultat de ssh-keyscan)
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      environnement:
+        description: Où mettre en ligne
+        type: choice
+        options: [preproduction, demonstration, production]
+        default: preproduction
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploiement-${{ inputs.environnement || 'preproduction' }}
+  cancel-in-progress: false
+
+jobs:
+  mettre-en-ligne:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environnement || 'preproduction' }}
+    env:
+      VERSION: ${{ github.event.workflow_run.head_sha || github.sha }}
+      ENVIRONNEMENT: ${{ inputs.environnement || 'preproduction' }}
+      HOTE: ${{ vars.DEPLOIEMENT_HOTE }}
+      UTILISATEUR: ${{ vars.DEPLOIEMENT_UTILISATEUR }}
+      RACINE: ${{ vars.DEPLOIEMENT_RACINE }}
+      ADRESSE: ${{ vars.SITE_ADRESSE }}
+      PAGE: ${{ vars.SITE_PAGE }}
+    steps:
+      - name: Serveur réglé ?
+        id: serveur
+        run: |
+          if [[ -z $HOTE || -z $UTILISATEUR || -z $RACINE || -z $ADRESSE ]]; then
+            echo "::notice::Aucun serveur réglé pour « $ENVIRONNEMENT » : rien n'est mis en ligne."
+          else
+            echo "pret=oui" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.serveur.outputs.pret == 'oui'
+        with:
+          ref: ${{ env.VERSION }}
+
+      - uses: shivammathur/setup-php@v2
+        if: steps.serveur.outputs.pret == 'oui'
+        with:
+          php-version: '8.4'
+          extensions: mbstring, intl, pdo_sqlite, zip
+          coverage: none
+
+      - uses: actions/setup-node@v4
+        if: steps.serveur.outputs.pret == 'oui'
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Construire
+        if: steps.serveur.outputs.pret == 'oui'
+        run: |
+          # Les données fictives utilisent les outils de développement : absents en production.
+          sans_dev=""; [[ $ENVIRONNEMENT == production ]] && sans_dev="--no-dev"
+          composer install $sans_dev --optimize-autoloader --no-interaction --prefer-dist --no-progress
+          npm ci && npm run build
+          tar -czf /tmp/$VERSION.tar.gz --exclude=./.git --exclude=./node_modules --exclude=./tests --exclude=./.env .
+
+      - name: Envoyer et mettre en ligne
+        if: steps.serveur.outputs.pret == 'oui'
+        env:
+          CLE: ${{ secrets.DEPLOIEMENT_CLE_SSH }}
+          HOTES: ${{ secrets.DEPLOIEMENT_HOTES_CONNUS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          (umask 077; printf '%s\n' "$CLE" > ~/.ssh/deploiement; printf '%s\n' "$HOTES" > ~/.ssh/known_hosts)
+          acces="$UTILISATEUR@$HOTE"
+          scp -i ~/.ssh/deploiement "/tmp/$VERSION.tar.gz" deploiement/mettre-en-ligne.sh "$acces:/tmp/"
+          ssh -i ~/.ssh/deploiement "$acces" "$(printf '%q ' bash /tmp/mettre-en-ligne.sh "$RACINE" "/tmp/$VERSION.tar.gz" "$VERSION" "$ADRESSE" ${PAGE:+"$PAGE"})"

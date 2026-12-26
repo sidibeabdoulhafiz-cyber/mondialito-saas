@@ -5,6 +5,7 @@
 
 @section('contenu')
     <article>
+        @include('organisation.partials.image', ['url' => $vote->urlImage()])
         <h1>{{ $vote->titre }}</h1>
         <p>
             {{ $vote->libelleEtat() }}
@@ -17,18 +18,35 @@
         @endif
 
         @if ($vote->estOuvert())
-            <p><a href="{{ $lienVoter }}"><strong>Voter</strong></a> ({{ $vote->estGratuit() ? 'une voix par compte' : $vote->regleAffichee() }}, compte créé en une minute)</p>
+            @if (! $vote->estGratuit() && $paiementOuvert)
+                <h2>Voter sans créer de compte</h2>
+                <p>{{ $vote->regleAffichee() }}</p>
+                <form method="post" action="/votes/{{ $vote->slug }}">
+                    @csrf
+                    @error('vote')<p role="alert"><strong>{{ $message }}</strong></p>@enderror
+                    <p><label>Votre candidat<br><select name="candidat" required>
+                        <option value="">Choisissez</option>
+                        @foreach ($candidats as $candidat)<option value="{{ $candidat->id }}" @selected((int) old('candidat') === $candidat->id)>{{ $candidat->nom }}</option>@endforeach
+                    </select></label></p>
+                    <p><label>Nombre de voix<br><input type="number" name="voix" value="{{ old('voix', 1) }}" min="1" max="{{ $vote->max_voix_par_achat }}" required></label> @error('voix')<br><small role="alert">{{ $message }}</small>@enderror</p>
+                    @include('organisation.partials.coordonnees')
+                    <p><button type="submit">Continuer vers le paiement</button></p>
+                </form>
+                <p><a href="{{ $lienVoter }}">J’ai un compte : voter avec</a></p>
+            @else
+                <p><a href="{{ $lienVoter }}"><strong>Voter</strong></a> ({{ $vote->estGratuit() ? 'une voix par compte' : $vote->regleAffichee() }}, compte créé en une minute)</p>
+            @endif
         @endif
 
         <h2>{{ $resultats !== null ? 'Résultats' : 'Candidats' }}</h2>
         <ol>
             @if ($resultats !== null)
                 @foreach ($resultats as $ligne)
-                    <li>{{ $ligne['candidat']->nom }}@if ($ligne['candidat']->precision) ({{ $ligne['candidat']->precision }})@endif : {{ $ligne['voix'] }} voix, {{ $ligne['part'] }} %</li>
+                    <li>@include('organisation.partials.portrait', ['candidat' => $ligne['candidat']]){{ $ligne['candidat']->nom }}@if ($ligne['candidat']->precision) ({{ $ligne['candidat']->precision }})@endif : {{ $ligne['voix'] }} voix, {{ $ligne['part'] }} %</li>
                 @endforeach
             @else
                 @foreach ($candidats as $candidat)
-                    <li>{{ $candidat->nom }}@if ($candidat->precision) ({{ $candidat->precision }})@endif</li>
+                    <li>@include('organisation.partials.portrait'){{ $candidat->nom }}@if ($candidat->precision) ({{ $candidat->precision }})@endif</li>
                 @endforeach
             @endif
         </ol>

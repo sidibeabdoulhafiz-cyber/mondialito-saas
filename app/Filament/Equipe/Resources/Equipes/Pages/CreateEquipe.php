@@ -12,6 +12,7 @@ use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Inscription d'une équipe par son président. Le tournoi peut venir de l'adresse (?tournoi=ULID).
@@ -41,6 +42,7 @@ class CreateEquipe extends CreateRecord
         try {
             return $tournoi->inscrireUneEquipe(Filament::auth()->user(), $data);
         } catch (RegleTournoiEnfreinte $exception) {
+            Storage::disk('public')->delete(array_filter([$data['logo'] ?? null]));   // inscription refusée : son logo ne reste pas
             Notification::make()->danger()->title($exception->getMessage())->send();
 
             $this->halt();

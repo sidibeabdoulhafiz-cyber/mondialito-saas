@@ -8,6 +8,7 @@ use App\Exceptions\RegleTournoiEnfreinte;
 use App\Filament\Organisateur\Resources\Equipes\Pages\EditEquipe;
 use App\Filament\Organisateur\Resources\Equipes\Pages\ListEquipes;
 use App\Filament\Organisateur\Resources\Equipes\RelationManagers\JoueursRelationManager;
+use App\Filament\Support\ChampImage;
 use App\Models\Equipe;
 use App\Models\Paiement;
 use App\Support\Equipes\Effectif;
@@ -25,12 +26,17 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\Response;
+use ZipArchive;
 
 /**
  * Les équipes inscrites aux tournois de l'organisation : l'organisation valide, refuse ou disqualifie.
@@ -65,6 +71,7 @@ class EquipeResource extends Resource
         return $schema
             ->components([
                 TextInput::make('nom')->label('Nom de l’équipe')->required()->minLength(2)->maxLength(60),
+                ChampImage::carre('logo', 'equipes/logos')->label('Logo (facultatif)')->helperText('Il apparaît sur le site, les affiches et les visuels à partager.'),
                 TextInput::make('ville')->label('Ville ou quartier')->maxLength(80),
                 TextInput::make('entraineur')->label('Entraîneur')->helperText('Seul son nom est publié.')->maxLength(120),
                 TextInput::make('telephone')->label('Téléphone du président')->tel()->required()
@@ -81,6 +88,7 @@ class EquipeResource extends Resource
                 ->orderByRaw('case statut when ? then 0 when ? then 1 when ? then 2 else 3 end', [StatutEquipe::EnAttente->value, StatutEquipe::ListeAttente->value, StatutEquipe::Inscrite->value])
                 ->orderBy('nom'))
             ->columns([
+                ImageColumn::make('logo')->label('')->disk('public')->circular()->imageSize(36)->visibleFrom('md'),
                 TextColumn::make('nom')->label('Équipe')->searchable()->weight('bold')
                     ->description(fn (Equipe $record): ?string => $record->ville),
                 TextColumn::make('tournoi.nom')->label('Tournoi')->toggleable(),
@@ -116,6 +124,9 @@ class EquipeResource extends Resource
                         ->visible(fn (Equipe $record): bool => static::peutDecider() && $record->estDeverrouillee())
                         ->requiresConfirmation()
                         ->action(fn (Equipe $record) => Effectif::retirerDeverrouillage($record)),
+                    Action::make('telechargerLogo')->label('Télécharger le logo')->icon(Heroicon::OutlinedArrowDownTray)
+                        ->visible(fn (Equipe $record): bool => filled($record->logo))
+                        ->action(fn (Equipe $record): ?Response => static::telechargerLogos(collect([$record]))),
                     Action::make('refuser')->label('Refuser l’inscription')->icon(Heroicon::OutlinedXCircle)->color('danger')
                         ->visible(fn (Equipe $record): bool => static::peutPasserA($record, StatutEquipe::Refusee))
                         ->schema([
@@ -145,6 +156,8 @@ class EquipeResource extends Resource
                 ]),
             ])
             ->toolbarActions([
+                BulkAction::make('telechargerLesLogos')->label('Télécharger les logos')->icon(Heroicon::OutlinedArrowDownTray)
+                    ->action(fn (Collection $records): ?Response => static::telechargerLogos($records))->deselectRecordsAfterCompletion(),
                 BulkAction::make('inscrireLaSelection')->label('Inscrire la sélection')->icon(Heroicon::OutlinedCheckBadge)
                     ->requiresConfirmation()
                     ->authorize(fn (): bool => auth()->user()->can('decider', Equipe::class))
@@ -263,6 +276,36 @@ class EquipeResource extends Resource
         return [
             JoueursRelationManager::class,
         ];
+    }
+
+    /**
+     * Logos des équipes choisies : un fichier .zip, ou le logo seul s'il n'y en a qu'un (repris de Mondialito Sports).
+     *
+     * @param  Collection<int, Equipe>  $equipes
+     */
+    public static function telechargerLogos(Collection $equipes): ?Response
+    {
+        $disque = Storage::disk('public');
+        $avecLogo = $equipes->filter(fn (Equipe $equipe): bool => filled($equipe->logo) && $disque->exists($equipe->logo))->values();
+        $nom = fn (Equipe $equipe): string => 'logo-'.Str::slug($equipe->nom).'-'.$equipe->id.'.'.pathinfo((string) $equipe->logo, PATHINFO_EXTENSION);
+
+        if ($avecLogo->isEmpty()) {
+            Notification::make()->warning()->title('Aucune des équipes choisies n’a de logo.')->send();
+
+            return null;
+        }
+
+        if ($avecLogo->count() === 1) {
+            return $disque->download($avecLogo[0]->logo, $nom($avecLogo[0]));
+        }
+
+        $chemin = (string) tempnam(sys_get_temp_dir(), 'logos');
+        $zip = new ZipArchive;
+        $zip->open($chemin, ZipArchive::OVERWRITE);
+        $avecLogo->each(fn (Equipe $equipe) => $zip->addFromString($nom($equipe), (string) $disque->get($equipe->logo)));
+        $zip->close();
+
+        return response()->download($chemin, 'logos-equipes-'.now()->format('Y-m-d').'.zip')->deleteFileAfterSend();
     }
 
     public static function getPages(): array

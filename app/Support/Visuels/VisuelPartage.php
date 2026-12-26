@@ -6,6 +6,7 @@ use App\Enums\StatutRencontre;
 use App\Models\Actualite;
 use App\Models\Organisation;
 use App\Models\Rencontre;
+use App\Support\Filigrane;
 use App\Support\Gd;
 use App\Support\Marque;
 use GdImage;
@@ -38,8 +39,8 @@ final class VisuelPartage
 
         $rencontre->loadMissing(['equipeDomicile', 'equipeExterieur', 'tournoi', 'poule', 'organisation']);
         $empreinte = md5(implode('|', [self::VERSION, $rencontre->updated_at, $rencontre->score(), $rencontre->buts()->count().'-'.$rencontre->buts()->max('updated_at'), $rencontre->statut->value, $rencontre->date_heure, $rencontre->terrain,
-            $rencontre->equipeDomicile?->nom, $rencontre->equipeExterieur?->nom, $rencontre->tournoi?->nom,
-            $rencontre->organisation?->couleur, $rencontre->organisation?->logo, $rencontre->organisation?->nom]));
+            $rencontre->equipeDomicile?->nom, $rencontre->equipeExterieur?->nom, $rencontre->equipeDomicile?->logo, $rencontre->equipeExterieur?->logo, $rencontre->tournoi?->nom,
+            Filigrane::pour($rencontre->organisation), $rencontre->organisation?->couleur, $rencontre->organisation?->logo, $rencontre->organisation?->nom]));
 
         $dossier = Storage::disk('local')->path('visuels');
         $base = 'match-'.$rencontre->ulid.'-'.$format;
@@ -71,8 +72,8 @@ final class VisuelPartage
 
         $actualite->loadMissing('organisation');
         $organisation = $actualite->organisation;
-        $empreinte = md5(implode('|', [self::VERSION, $actualite->titre, $actualite->categorie, $actualite->published_at, $actualite->updated_at,
-            $organisation?->couleur, $organisation?->logo, $organisation?->nom]));
+        $empreinte = md5(implode('|', [self::VERSION, $actualite->titre, $actualite->categorie, $actualite->image, $actualite->published_at, $actualite->updated_at,
+            Filigrane::pour($organisation), $organisation?->couleur, $organisation?->logo, $organisation?->nom]));
         $dossier = Storage::disk('local')->path('visuels');
         $base = 'actualite-'.$actualite->id.'-'.$format;
         $chemin = $dossier.'/'.$base.'-'.substr($empreinte, 0, 12).'.jpg';
@@ -184,6 +185,7 @@ final class VisuelPartage
         imagefilledrectangle($im, 0, $h - 66, $l, $h - 63, Gd::c($im, $couleur));
         Gd::texte($im, Str::limit($rencontre->terrain ?: ($organisation?->nom ?? ''), 60), 22, 500, Gd::BLANC, 48, $h - 24, 'g', 0.9);
         Gd::texte($im, self::domaine($organisation), 22, 800, Gd::BLANC, $l - 48, $h - 24, 'd');
+        Filigrane::surImage($im, $organisation, 16, Gd::BLANC, (int) ($l / 2), $h - 80, 'c');
 
         return $im;
     }
@@ -240,6 +242,7 @@ final class VisuelPartage
         $quand = $rencontre->date_heure ? ucfirst($rencontre->date_heure->translatedFormat('l j F')).' · '.$rencontre->date_heure->format('H\hi') : 'Date à venir';
         Gd::texte($im, $quand, Gd::ajuster($quand, $l - 120, 46, 26, 800), 800, $sombre, (int) ($l / 2), $h - 88, 'c');
         Gd::texte($im, Str::limit(($rencontre->terrain ? $rencontre->terrain.'  ·  ' : '').self::domaine($organisation), 70), 26, 700, $sombre, (int) ($l / 2), $h - 38, 'c', 0.85);
+        Filigrane::surImage($im, $organisation, 20, Gd::BLANC, (int) ($l / 2), $h - 172, 'c');
 
         return $im;
     }
@@ -276,12 +279,18 @@ final class VisuelPartage
         $im = Gd::toile($l, $h);
         Gd::fondCouleur($im, $couleur);
 
+        // Photo de l'article à droite (repris de Mondialito Sports)
+        if ($photo = Gd::charger($actualite->image)) {
+            Gd::couvrir($im, $photo, 740, 0, $l - 740, $h);
+        }
+
         self::logo($im, $organisation, 56, 40, 64);
         Gd::pastille($im, mb_strtoupper($actualite->categorie ?: 'Actualité'), 20, 800, Gd::BLANC, $sombre, 56, 150);
-        self::titre($im, $actualite->titre, 56, 262, 1000, [58, 52, 46, 40, 36], 4);
+        self::titre($im, $actualite->titre, 56, 262, $photo ? 640 : 1000, [58, 52, 46, 40, 36], 4);
         imagefilledrectangle($im, 56, $h - 92, 136, $h - 86, Gd::c($im, Gd::BLANC));
         Gd::texte($im, ($actualite->published_at ?? $actualite->created_at)?->translatedFormat('j F Y') ?? '', 24, 700, Gd::BLANC, 56, $h - 46, 'g', 0.85);
         Gd::texte($im, self::domaine($organisation), 22, 800, Gd::BLANC, $l - 48, $h - 46, 'd');
+        Filigrane::surImage($im, $organisation, 16, Gd::BLANC, $l - 48, $h - 16, 'd');
 
         return $im;
     }
@@ -295,12 +304,19 @@ final class VisuelPartage
         Gd::fondCouleur($im, $couleur);
         $haut = 420;
 
+        if ($photo = Gd::charger($actualite->image)) {
+            $haut = 600;
+            Gd::couvrir($im, $photo, 0, 0, $l, $haut);
+            Gd::voile($im, 0, 0, $l, 220, $sombre, 0.7, 0.0);
+        }
+
         self::logo($im, $organisation, 60, 50, 80);
         Gd::pastille($im, mb_strtoupper($actualite->categorie ?: 'Actualité'), 24, 800, Gd::BLANC, $sombre, 60, $haut + 40);
         $fin = self::titre($im, $actualite->titre, 60, $haut + 190, $l - 120, [72, 64, 56, 50, 44], 5);
         Gd::texte($im, ($actualite->published_at ?? $actualite->created_at)?->translatedFormat('j F Y') ?? '', 28, 700, Gd::BLANC, 60, min($h - 130, $fin + 90), 'g', 0.85);
         imagefilledrectangle($im, 0, $h - 70, $l, $h, Gd::c($im, Gd::BLANC));
         Gd::texte($im, 'Lire l’article sur '.self::domaine($organisation), 26, 800, $sombre, (int) ($l / 2), $h - 25, 'c');
+        Filigrane::surImage($im, $organisation, 18, Gd::BLANC, $l - 60, $h - 88, 'd');
 
         return $im;
     }

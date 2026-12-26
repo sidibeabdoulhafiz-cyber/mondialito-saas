@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\StatutTournoi;
+use App\Models\Concerns\ADesImages;
 use App\Models\Concerns\AppartientAOrganisation;
 use App\Support\Paiements\Paiements;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -15,10 +16,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * Offre de billets (reprise de Mondialito Sports) : entrée d'un match ou de tout un tournoi.
  */
-#[Fillable(['tournoi_id', 'rencontre_id', 'libelle', 'description', 'prix', 'quota', 'max_par_commande', 'vente_fin_at', 'est_active', 'visible_autres_tournois'])]
+#[Fillable(['tournoi_id', 'rencontre_id', 'libelle', 'description', 'image', 'prix', 'quota', 'max_par_commande', 'vente_fin_at', 'est_active', 'visible_autres_tournois'])]
 class OffreBillet extends Model
 {
-    use AppartientAOrganisation, HasUlids;
+    use ADesImages, AppartientAOrganisation, HasUlids;
+
+    private const COLONNES_IMAGES = ['image'];
 
     protected $table = 'offres_billets';
 

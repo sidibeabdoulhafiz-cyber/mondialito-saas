@@ -16,6 +16,7 @@
 
 @section('contenu')
     <article>
+        @if ($actualite->urlImage())<img class="image-tete" src="{{ $actualite->urlImage() }}" alt="" width="1600" height="900" fetchpriority="high" decoding="async">@endif
         <h1>{{ $actualite->titre }}</h1>
         <p>
             {{ $actualite->published_at?->translatedFormat('j F Y') }}
@@ -28,7 +29,7 @@
 
         {!! $actualite->contenuHtml() !!}
 
-        <p><a href="https://wa.me/?text={{ rawurlencode($actualite->titre.' : '.url()->current()) }}" target="_blank" rel="noopener">Partager sur WhatsApp</a>@if ($organisation->aLaFonction(\App\Enums\Fonction::PartageWhatsapp)) · <a href="/visuels/actualite/{{ $actualite->slug }}/affiche.jpg?telecharger=1">Télécharger l’affiche</a>@endif</p>
+        <p><a href="https://wa.me/?text={{ rawurlencode(\App\Support\Filigrane::message($actualite->titre.' : '.url()->current(), $organisation)) }}" target="_blank" rel="noopener">Partager sur WhatsApp</a>@if ($organisation->aLaFonction(\App\Enums\Fonction::PartageWhatsapp)) · <a href="/visuels/actualite/{{ $actualite->slug }}/affiche.jpg?telecharger=1">Télécharger l’affiche</a>@endif</p>
     </article>
 
     @if ($autres->isNotEmpty())

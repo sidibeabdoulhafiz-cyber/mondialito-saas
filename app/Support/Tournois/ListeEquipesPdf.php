@@ -7,6 +7,7 @@ use App\Enums\StatutLicence;
 use App\Models\Equipe;
 use App\Models\Licence;
 use App\Models\Tournoi;
+use App\Support\Filigrane;
 use App\Support\Gd;
 use App\Support\PdfImages;
 use GdImage;
@@ -153,6 +154,7 @@ final class ListeEquipesPdf
         imageline($im, self::M, self::H - 80, self::L - self::M, self::H - 80, Gd::c($im, self::TRAIT));
         Gd::texte($im, $organisation.' · liste générée le '.now()->translatedFormat('j F Y à H\hi'), 15, 500, self::GRIS, self::M, self::H - 48);
         Gd::texte($im, 'Page '.$numero.' / '.$total, 15, 600, self::GRIS, self::L - self::M, self::H - 48, 'd');
+        Filigrane::surImage($im, $tournoi->organisation, 15, self::GRIS, (int) (self::L / 2), self::H - 22, 'c');
 
         return $im;
     }

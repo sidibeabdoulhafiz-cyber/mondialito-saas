@@ -23,6 +23,7 @@
         .match > :first-child { text-align: right; }
         .match strong { font-size: 1.5em; white-space: nowrap; }
         .match small { grid-column: 1 / -1; text-align: center; font-size: .6em; font-weight: 400; color: #c8d0d9; }
+        .logo-equipe { width: 1.6em; height: 1.6em; object-fit: contain; vertical-align: middle; }
         table { width: 100%; border-collapse: collapse; }
         th, td { padding: .25em .4em; text-align: center; border-bottom: 1px solid #ffffff2e; }
         th:nth-child(2), td:nth-child(2) { text-align: left; }
@@ -40,9 +41,9 @@
                 <h2>{{ $titre }}</h2>
                 @foreach ($matchs as $rencontre)
                     <div class="match">
-                        <span>{{ $rencontre->equipeDomicile?->nom }}</span>
+                        <span>@include('organisation.partials.logo-equipe', ['equipe' => $rencontre->equipeDomicile]){{ $rencontre->equipeDomicile?->nom }}</span>
                         <strong data-score="{{ $rencontre->ulid }}">{{ $rencontre->score() ?? 'contre' }}</strong>
-                        <span>{{ $rencontre->equipeExterieur?->nom }}</span>
+                        <span>@include('organisation.partials.logo-equipe', ['equipe' => $rencontre->equipeExterieur]){{ $rencontre->equipeExterieur?->nom }}</span>
                         <small>{{ $rencontre->libellePhase() }} · <span data-etat="{{ $rencontre->ulid }}" data-en-direct="{{ $rencontre->statut === \App\Enums\StatutRencontre::EnCours ? 1 : 0 }}">{{ $rencontre->texteForfait() ?? $rencontre->statut->getLabel() }}</span>@if ($rencontre->date_heure && ! $rencontre->statut->aCommence()) · {{ $rencontre->date_heure->translatedFormat('l j F à H\hi') }}@endif{{ $rencontre->terrain ? ' · '.$rencontre->terrain : '' }}</small>
                     </div>
                 @endforeach
@@ -55,7 +56,7 @@
                     <thead><tr><th scope="col"><abbr title="Rang">#</abbr></th><th scope="col">Équipe</th><th scope="col"><abbr title="Points">Pts</abbr></th><th scope="col"><abbr title="Matchs joués">J</abbr></th><th scope="col"><abbr title="Différence de buts">Diff.</abbr></th></tr></thead>
                     <tbody>
                         @foreach ($lignes as $ligne)
-                            <tr><td>{{ $ligne['rang'] }}</td><td>{{ $ligne['equipe']->nom }}</td><td>{{ $ligne['points'] }}</td><td>{{ $ligne['joues'] }}</td><td>{{ sprintf('%+d', $ligne['difference_buts']) }}</td></tr>
+                            <tr><td>{{ $ligne['rang'] }}</td><td>@include('organisation.partials.logo-equipe', ['equipe' => $ligne['equipe']]){{ $ligne['equipe']->nom }}</td><td>{{ $ligne['points'] }}</td><td>{{ $ligne['joues'] }}</td><td>{{ sprintf('%+d', $ligne['difference_buts']) }}</td></tr>
                         @endforeach
                     </tbody>
                 </table>
@@ -86,7 +87,7 @@
             <section data-ecran><h2>Les matchs seront bientôt affichés ici.</h2></section>
         @endif
     </main>
-    <footer>{{ $organisation->slug }}.{{ config('app.domaine') }}@if ($organisation->afficheLaMentionPlateforme()) · Propulsé par {{ \App\Support\Marque::nom() }}@endif</footer>
+    <footer>{{ $organisation->slug }}.{{ config('app.domaine') }}@if ($mention = \App\Support\Filigrane::pour($organisation)) · {{ $mention }}@endif</footer>
     <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
         const ecrans = [...document.querySelectorAll('[data-ecran]')];
         // La position survit au rechargement de la page (fin d'un match, secours sans direct).

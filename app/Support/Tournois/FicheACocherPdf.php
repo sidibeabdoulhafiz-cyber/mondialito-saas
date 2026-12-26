@@ -6,6 +6,7 @@ use App\Models\Equipe;
 use App\Models\FicheCochee;
 use App\Models\Joueur;
 use App\Models\Rencontre;
+use App\Support\Filigrane;
 use App\Support\Gd;
 use App\Support\PdfImages;
 use App\Support\QrPng;
@@ -172,6 +173,9 @@ final class FicheACocherPdf
             Gd::rectArrondi($im, $x + 2, $bas + 48, $l - 4, 78, 8, Gd::c($im, [255, 255, 255]));
             Gd::texte($im, $r, Gd::ajuster($r, $l - 30, 15, 11, 700), 700, self::GRIS, $x + 14, $bas + 72);
         }
+
+        // Entre les repères du bas, loin des cases lues sur la photo.
+        Filigrane::surImage($im, $f->tournoi?->organisation, 13, self::GRIS, (int) (self::W / 2), $bas + 150, 'c');
 
         return $im;
     }
