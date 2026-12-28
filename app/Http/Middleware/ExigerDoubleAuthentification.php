@@ -13,7 +13,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Double authentification obligatoire (cahier des charges, « Rôles » et « Sécurité ») pour les super administrateurs
- * dans la console plateforme, et pour les propriétaires et administrateurs dans l'espace de leur organisation.
+ * dans la console plateforme, et pour les propriétaires et administrateurs dans l'espace de leur organisation, dès qu'un
+ * tournoi est sorti du brouillon : avant, l'organisateur découvre son espace sans installer d'application.
  * Le reste du staff peut l'activer dans son profil. Une fois activée, le code est demandé à chaque connexion.
  */
 class ExigerDoubleAuthentification
@@ -46,7 +47,8 @@ class ExigerDoubleAuthentification
         // Pages de l'espace : l'organisation vient de Filament ; documents PDF et pièces jointes : de l'adresse.
         $organisation = Filament::getTenant() ?? $request->route('organisation');
 
-        return $organisation instanceof Organisation && ($organisation->roleDe($user)?->peutAdministrer() ?? false);
+        return $organisation instanceof Organisation && ($organisation->roleDe($user)?->peutAdministrer() ?? false)
+            && $organisation->aOuvertUnTournoi();
     }
 
     /**

@@ -50,6 +50,7 @@
                 @if ($inscriptionsOuvertes)<a class="bouton accent" href="{{ $lienInscription }}">{{ $places > 0 ? 'Inscrire une équipe' : 'Rejoindre la liste d’attente' }}</a>@endif
                 @if ($statistiques)<a class="bouton clair" href="/tournois/{{ $tournoi->slug }}/statistiques">Statistiques du tournoi</a>@endif
                 <a class="bouton clair" href="/tournois/{{ $tournoi->slug }}/comment-se-joue">Comment se joue le tournoi</a>
+                <a class="bouton clair" href="{{ $tournoi->lienWhatsapp() }}" target="_blank" rel="noopener">Partager sur WhatsApp</a>
             </div>
             @if ($inscriptionsOuvertes)<p>{{ $places > 0 ? 'Inscriptions ouvertes : '.$places.' place(s) restante(s).' : 'Tournoi complet : une nouvelle équipe entre en liste d’attente.' }}</p>@endif
         </div>

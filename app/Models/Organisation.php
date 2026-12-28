@@ -6,6 +6,7 @@ use App\Enums\Fonction;
 use App\Enums\NiveauOrganisation;
 use App\Enums\RoleOrganisation;
 use App\Enums\StatutOrganisation;
+use App\Enums\StatutTournoi;
 use App\Support\Marque;
 use Database\Factories\OrganisationFactory;
 use Filament\Models\Contracts\HasName;
@@ -192,6 +193,14 @@ class Organisation extends Model implements HasName
             ->first();
 
         return $membre?->role;
+    }
+
+    /**
+     * Un tournoi est-il sorti du brouillon ? L'espace contient alors des inscriptions : la double authentification est due.
+     */
+    public function aOuvertUnTournoi(): bool
+    {
+        return Tournoi::query()->withoutGlobalScopes()->where('organisation_id', $this->getKey())->where('statut', '!=', StatutTournoi::Brouillon)->exists();
     }
 
     public function estVerifiee(): bool

@@ -52,9 +52,9 @@ Public
 Suit les tournois, achète des billets, vote, reçoit les alertes
 Inscrire une équipe, acheter une licence
 Règles clés.
-Tout nouveau compte est spectateur. La demande « Je suis président d'équipe » est validée par l'administrateur de l'organisation concernée.
+Tout nouveau compte est spectateur. Il devient président d'équipe en inscrivant sa première équipe, que l'administrateur valide (une seule validation, décidé en décembre 2026). Un compte refusé passe par une demande.
 Un président ne supprime jamais un joueur : il demande son retrait avec un motif ; l'administrateur accepte ou refuse.
-L'accès au back-office d'une organisation exige la double authentification pour propriétaire et administrateurs.
+L'accès au back-office d'une organisation exige la double authentification pour propriétaire et administrateurs, dès l'ouverture de son premier tournoi.
 Chaque action sensible (résultat modifié, paiement validé, joueur retiré, rôle changé) est inscrite dans un journal consultable par l'organisation.
 Architecture multi-organisateurs
 Une seule application et une seule base servent toutes les organisations ; chaque donnée porte son organisation et chaque requête est filtrée par elle, automatiquement.
@@ -81,8 +81,8 @@ Création (formulaire, affiche ou fiche texte), formats : poules + phase finale,
 Brouillon invisible du public ; nombre d'équipes, de qualifiés et système de repêchage fixés avant l'ouverture
 Existant
 Inscriptions d'équipes
-Demande du président, frais d'inscription, validation, liste d'attente
-Réservé aux présidents validés ; une équipe par président et par tournoi ; place confirmée au paiement validé
+Inscription par le président, frais d'inscription, validation, liste d'attente
+Ouverte à tout compte non refusé ; une équipe par président et par tournoi ; place confirmée au paiement validé
 Existant
 Effectifs et licences
 Joueurs (photo recadrée, poste, numéro, âge), licences offertes puis payantes, carte de licence QR

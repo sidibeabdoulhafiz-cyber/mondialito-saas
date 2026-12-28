@@ -30,7 +30,7 @@ class Bienvenue extends Widget
         return [
             'titre' => $organisation->nom,
             'liens' => array_filter([
-                'Créer un tournoi' => TournoiResource::canCreate() ? TournoiResource::getUrl('create') : null,
+                'Créer un tournoi' => TournoiResource::canCreate() ? TournoiResource::getUrl('index', ['action' => 'assistant']) : null,
                 'Voir ma page publique' => $organisation->statut === StatutOrganisation::Active ? route('organisation.accueil', ['organisation' => $organisation->slug]) : null,
             ]),
         ];

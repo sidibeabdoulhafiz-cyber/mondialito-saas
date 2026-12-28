@@ -93,7 +93,7 @@ abstract class JoueursDeLEquipe extends RelationManager
     public function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->orderByDesc('est_actif')->orderBy('nom')->orderBy('prenom'))
+            ->modifyQueryUsing(fn (Builder $query) => $query->where('inconnu', false)->orderByDesc('est_actif')->orderBy('nom')->orderBy('prenom'))
             ->description(fn (): Htmlable => $this->resume())
             ->columns([
                 ImageColumn::make('photo')->label('')->disk('public')->circular()->imageSize(40),

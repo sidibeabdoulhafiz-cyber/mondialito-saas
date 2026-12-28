@@ -46,12 +46,14 @@ final class FeuilleDeMatch
     }
 
     /**
+     * Un numéro négatif est celui de l'équipe, quand le buteur n'est pas connu ou pas enregistré.
+     *
      * @throws RegleTournoiEnfreinte
      */
     public static function ajouterBut(Rencontre $rencontre, int $joueurId, ?int $minute, TypeBut $type = TypeBut::Normal, ?string $uuid = null): But
     {
         self::verifierSaisie($rencontre, $minute);
-        $joueur = self::joueurDuMatch($rencontre, $joueurId);
+        $joueur = $joueurId < 0 ? self::buteurInconnu($rencontre, -$joueurId) : self::joueurDuMatch($rencontre, $joueurId);
 
         return DB::transaction(function () use ($rencontre, $joueur, $minute, $type, $uuid): But {
             if ($uuid && ($deja = But::withoutGlobalScope('valide')->where('uuid', $uuid)->first())) {
@@ -62,7 +64,7 @@ final class FeuilleDeMatch
             $but->save();
 
             EvenementRencontre::noter($rencontre, 'but', ['equipe_id' => $joueur->equipe_id, 'joueur_id' => $joueur->id, 'minute' => $minute,
-                'details' => $joueur->nomComplet().($type === TypeBut::Normal ? '' : ' ('.mb_strtolower($type->getLabel()).')')]);
+                'details' => ($joueur->inconnu ? 'Buteur inconnu ('.$joueur->equipe->nom.')' : $joueur->nomComplet()).($type === TypeBut::Normal ? '' : ' ('.mb_strtolower($type->getLabel()).')')]);
             self::recalculerScore($rencontre);
 
             return $but;
@@ -211,7 +213,7 @@ final class FeuilleDeMatch
             ])->save();
 
             EvenementRencontre::noter($rencontre, 'correction', ['equipe_id' => $saisie->equipe_id, 'joueur_id' => $saisie->joueur_id,
-                'minute' => $saisie->minute, 'details' => ($saisie instanceof But ? 'But' : $saisie->type->getLabel()).' de '.$saisie->joueur->nomComplet().' annulé',
+                'minute' => $saisie->minute, 'details' => ($saisie instanceof But ? 'But' : $saisie->type->getLabel()).' de '.($saisie->joueur->inconnu ? 'Buteur inconnu' : $saisie->joueur->nomComplet()).' annulé',
                 'motif' => $motif ?? 'Erreur de saisie']);
 
             if ($saisie instanceof But) {
@@ -320,6 +322,33 @@ final class FeuilleDeMatch
         }
 
         return $options;
+    }
+
+    /**
+     * Pour un but : les joueurs, puis « Buteur inconnu » dans chaque équipe. Un effectif vide ne bloque pas la saisie.
+     *
+     * @return array<string, array<int, string>>
+     */
+    public static function buteursPossibles(Rencontre $rencontre): array
+    {
+        $options = self::joueursDuMatch($rencontre);
+
+        foreach ([$rencontre->equipeDomicile, $rencontre->equipeExterieur] as $equipe) {
+            $options[$equipe->nom][-$equipe->id] = 'Buteur inconnu ('.$equipe->nom.')';
+        }
+
+        return $options;
+    }
+
+    private static function buteurInconnu(Rencontre $rencontre, int $equipeId): Joueur
+    {
+        $equipe = collect([$rencontre->equipeDomicile, $rencontre->equipeExterieur])->firstWhere('id', $equipeId);
+
+        if (! $equipe) {
+            throw new RegleTournoiEnfreinte('Cette équipe ne joue pas ce match.');
+        }
+
+        return EditionsPassees::joueurInconnu($equipe);
     }
 
     /**

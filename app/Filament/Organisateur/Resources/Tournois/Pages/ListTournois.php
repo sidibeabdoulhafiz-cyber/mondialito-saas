@@ -29,7 +29,7 @@ class ListTournois extends ListRecords
     {
         return [
             $this->assistantAction(),
-            CreateAction::make()->label('Créer un tournoi')->color('gray'),
+            CreateAction::make()->label('Formulaire complet')->color('gray'),
         ];
     }
 
@@ -39,7 +39,7 @@ class ListTournois extends ListRecords
      */
     private function assistantAction(): Action
     {
-        return Action::make('assistant')->label('Assistant de création')->icon(Heroicon::OutlinedSparkles)
+        return Action::make('assistant')->label('Créer un tournoi')->modalHeading('Assistant de création')->icon(Heroicon::OutlinedSparkles)
             ->visible(fn (): bool => TournoiResource::canCreate())
             ->steps([
                 Step::make('Modèle')->schema([

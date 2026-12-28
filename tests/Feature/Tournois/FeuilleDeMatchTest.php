@@ -61,6 +61,18 @@ test('le score suit les buts, un contre son camp compte pour l\'adversaire', fun
         ->and(dansOrganisation($this->organisation, fn () => $this->match->evenements()->where('type', 'but')->count()))->toBe(3);
 });
 
+test('un but se note même si l\'effectif est vide : le buteur est inconnu', function () {
+    dansOrganisation($this->organisation, fn () => Joueur::query()->delete());
+    entrerDansLEspace($this->admin, $this->organisation);
+
+    Livewire::test(FeuilleDuMatch::class, ['record' => $this->match->ulid])
+        ->callAction('but', ['joueur' => -$this->match->equipe_exterieur_id, 'type' => TypeBut::Normal->value])
+        ->assertHasNoActionErrors()->assertSee('Buteur inconnu');
+
+    expect($this->match->fresh()->score())->toBe('0 – 1')
+        ->and(dansOrganisation($this->organisation, fn () => FeuilleDeMatch::meilleursButeurs($this->tournoi)))->toBeEmpty();
+});
+
 test('la même saisie reçue deux fois ne compte qu\'une fois', function () {
     dansOrganisation($this->organisation, function (): void {
         FeuilleDeMatch::ajouterBut($this->match, $this->domicile[0]->id, 12, uuid: 'b0b0b0b0-0000-4000-8000-000000000001');
