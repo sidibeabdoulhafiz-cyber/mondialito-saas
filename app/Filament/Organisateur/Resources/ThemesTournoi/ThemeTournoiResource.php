@@ -35,6 +35,8 @@ class ThemeTournoiResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = Rubrique::PagePublique;
 
+    protected static ?string $navigationParentItem = 'Carrousel du site';
+
     protected static ?string $navigationLabel = 'Thèmes des éditions';
 
     protected static ?string $modelLabel = 'thème';

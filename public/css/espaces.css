@@ -22,6 +22,10 @@
 .fi-sidebar-item-btn:hover, .fi-sidebar-item-btn:focus-visible { background: var(--ciel) !important; }
 .fi-sidebar-item.fi-active > .fi-sidebar-item-btn { background: var(--vif) !important; }
 .fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-sidebar-item-label, .fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-icon { color: #fff !important; font-weight: 700; }
+/* Entrées qui en contiennent d'autres (navigationParentItem) : une flèche le dit, tournée quand elles sont ouvertes. */
+.fi-sidebar-item-btn:is([href$="/tournois"], [href$="/matchs"], [href$="/equipes"], [href$="/billetterie"], [href$="/partenaires"], [href$="/affiches"], [href$="/carrousel"], [href$="/journal"], [href$="/acces-et-visibilite"])::after { content: ""; flex: none; width: 7px; height: 7px; margin-inline-start: auto; border: solid currentColor; border-width: 0 2px 2px 0; color: var(--gris); transform: rotate(-45deg); }
+.fi-sidebar-item:is(.fi-active, .fi-sidebar-item-has-active-child-items) > .fi-sidebar-item-btn::after { transform: rotate(45deg); }
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn::after { color: #fff; }
 .fi-tenant-menu-trigger { min-height: 48px; border-radius: 4px; background: var(--ciel) !important; }
 .fi-tenant-menu-trigger, .fi-tenant-menu-trigger * { color: var(--nuit) !important; }
 .fi-tenant-menu-trigger .fi-avatar { border-radius: 4px; color: #fff !important; }

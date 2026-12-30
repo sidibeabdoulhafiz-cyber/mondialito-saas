@@ -39,6 +39,8 @@ class CodeVenteResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = Rubrique::Ventes;
 
+    protected static ?string $navigationParentItem = 'Billetterie';
+
     protected static ?string $navigationLabel = 'Codes de réduction';
 
     protected static ?string $modelLabel = 'code de réduction';

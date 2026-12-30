@@ -4,6 +4,7 @@ namespace App\Support\Comptes;
 
 use App\Enums\RoleOrganisation;
 use App\Models\User;
+use App\Support\Organisations\Roles;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -84,6 +85,7 @@ final class SuppressionCompte
             }
 
             DB::table('membres')->where('user_id', $id)->delete();
+            app(Roles::class)->oublier();
             DB::table('demandes_presidence')->where('user_id', $id)->delete();
             // Les ventes restent dans la comptabilité de l'organisation, sans le nom des personnes.
             foreach (DB::table('commandes_billets')->where('user_id', $id)->get(['id', 'quantite']) as $commande) {

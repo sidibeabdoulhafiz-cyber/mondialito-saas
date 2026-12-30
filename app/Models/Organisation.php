@@ -7,6 +7,7 @@ use App\Enums\NiveauOrganisation;
 use App\Enums\RoleOrganisation;
 use App\Enums\StatutOrganisation;
 use App\Support\Marque;
+use App\Support\Organisations\Roles;
 use Database\Factories\OrganisationFactory;
 use Filament\Models\Contracts\HasName;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -185,13 +186,7 @@ class Organisation extends Model implements HasName
 
     public function roleDe(User $user): ?RoleOrganisation
     {
-        /** @var Membre|null $membre */
-        $membre = Membre::query()
-            ->where('organisation_id', $this->getKey())
-            ->where('user_id', $user->getKey())
-            ->first();
-
-        return $membre?->role;
+        return app(Roles::class)->de((int) $user->getKey(), (int) $this->getKey());
     }
 
     public function estVerifiee(): bool

@@ -41,6 +41,8 @@ class DistinctionResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = Rubrique::Tournois;
 
+    protected static ?string $navigationParentItem = 'Tournois';
+
     protected static ?int $navigationSort = 13;
 
     protected static ?string $navigationLabel = 'Palmarès';

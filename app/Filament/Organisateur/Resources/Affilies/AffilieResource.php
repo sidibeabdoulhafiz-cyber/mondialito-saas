@@ -39,6 +39,8 @@ class AffilieResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = Rubrique::Ventes;
 
+    protected static ?string $navigationParentItem = 'Billetterie';
+
     protected static ?string $navigationLabel = 'Affiliés';
 
     protected static ?string $modelLabel = 'affilié';
