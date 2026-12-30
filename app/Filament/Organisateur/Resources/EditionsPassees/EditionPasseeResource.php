@@ -45,6 +45,8 @@ class EditionPasseeResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = Rubrique::Tournois;
 
+    protected static ?string $navigationParentItem = 'Tournois';
+
     protected static ?string $modelLabel = 'édition passée';
 
     protected static ?string $pluralModelLabel = 'éditions passées';

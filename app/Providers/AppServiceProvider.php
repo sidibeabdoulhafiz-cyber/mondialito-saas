@@ -7,6 +7,7 @@ use App\Models\Organisation;
 use App\Models\User;
 use App\Support\Exploitation\Demo;
 use App\Support\OrganisationCourante;
+use App\Support\Organisations\Roles;
 use App\Support\Push\EnvoiPush;
 use App\Support\Push\EnvoiWebPush;
 use App\Support\Sms\EnvoiSms;
@@ -27,6 +28,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(OrganisationCourante::class);
+        $this->app->scoped(Roles::class);
         $this->app->bind(EnvoiPush::class, EnvoiWebPush::class);
         // À remplacer selon config('sms.fournisseur') quand un prestataire sera choisi.
         $this->app->bind(EnvoiSms::class, EnvoiSmsTest::class);

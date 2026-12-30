@@ -36,6 +36,8 @@ class CircuitResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = Rubrique::Tournois;
 
+    protected static ?string $navigationParentItem = 'Tournois';
+
     protected static ?string $modelLabel = 'circuit';
 
     protected static ?int $navigationSort = 57;

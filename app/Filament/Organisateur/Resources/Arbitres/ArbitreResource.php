@@ -32,6 +32,8 @@ class ArbitreResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = Rubrique::Tournois;
 
+    protected static ?string $navigationParentItem = 'Matchs';
+
     protected static ?int $navigationSort = 14;
 
     protected static ?string $modelLabel = 'arbitre';
