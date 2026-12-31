@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\RoleOrganisation;
+use App\Support\Organisations\Roles;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 
@@ -14,6 +15,12 @@ class Membre extends Pivot
     protected $table = 'membres';
 
     public $incrementing = true;
+
+    protected static function booted(): void
+    {
+        static::saved(fn () => app(Roles::class)->oublier());
+        static::deleted(fn () => app(Roles::class)->oublier());
+    }
 
     /**
      * @return array<string, string>

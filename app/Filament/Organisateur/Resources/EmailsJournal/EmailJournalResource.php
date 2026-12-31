@@ -29,6 +29,8 @@ class EmailJournalResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = Rubrique::Reglages;
 
+    protected static ?string $navigationParentItem = 'Journal des actions';
+
     protected static ?string $navigationLabel = 'Journal des e-mails';
 
     protected static ?string $modelLabel = 'e-mail';
