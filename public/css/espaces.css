@@ -159,3 +159,8 @@
     .fi-ta-cell > .fi-ta-cell-label + .fi-ta-cell-content .fi-ta-col > * { min-width: 0 !important; padding: 0; justify-content: flex-start; text-align: left; }
     .fi-ta-row .fi-ta-actions { margin-top: .5rem; }
 }
+
+/* ── La plateforme aide une organisation : rappel toujours visible en haut de son espace ── */
+.ms-assistance { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem 1rem; padding: .5rem 1rem; background: #fde68a; color: #111827; }
+.ms-assistance button { min-height: 44px; padding: .4rem 1rem; border-radius: 6px; background: #111827; color: #fff; font-weight: 700; }
+.ms-assistance button:focus-visible { outline: 2px solid #111827; outline-offset: 2px; }

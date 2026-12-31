@@ -49,7 +49,7 @@ final class SuppressionCompte
             throw ValidationException::withMessages(['compte' => 'Vous ne pouvez pas supprimer votre propre compte.']);
         }
 
-        if ($compte->estSuperAdmin() && User::query()->where('est_super_admin', true)->whereNull('supprime_at')->count() <= 1) {
+        if ($compte->estSuperAdmin() && User::query()->superAdminsActifs()->whereKeyNot($compte->getKey())->doesntExist()) {
             throw ValidationException::withMessages(['compte' => 'Il faut garder au moins un super administrateur.']);
         }
 

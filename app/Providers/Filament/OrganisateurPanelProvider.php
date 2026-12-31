@@ -12,6 +12,7 @@ use App\Http\Middleware\ExigerDoubleAuthentification;
 use App\Models\Organisation;
 use App\Support\Comptes\DoubleAuthentification;
 use App\Support\Marque;
+use App\Support\Organisations\Assistance;
 use Filament\Facades\Filament;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -20,6 +21,8 @@ use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
+use Filament\View\PanelsRenderHook;
+use Illuminate\Contracts\View\View;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -48,6 +51,8 @@ class OrganisateurPanelProvider extends PanelProvider
             ->tenant(Organisation::class, slugAttribute: 'slug')
             ->tenantRegistration(CreerOrganisation::class)
             ->tenantProfile(ProfilOrganisation::class)
+            ->renderHook(PanelsRenderHook::BODY_START, fn (): ?View => ($aidee = Assistance::organisation(Filament::auth()->user()))
+                ? view('filament.assistance', ['organisation' => $aidee, 'jusqua' => Assistance::jusqua()]) : null)
             ->tenantMiddleware([
                 DefinirOrganisationCouranteFilament::class,
                 AppliquerLaCharte::class,

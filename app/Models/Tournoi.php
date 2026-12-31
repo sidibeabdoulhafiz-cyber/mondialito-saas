@@ -297,6 +297,10 @@ class Tournoi extends Model
             throw new RegleTournoiEnfreinte('Les inscriptions ne sont pas ouvertes pour ce tournoi.');
         }
 
+        if (! $this->organisation->aLaFonction(Fonction::InscriptionEquipes)) {
+            throw new RegleTournoiEnfreinte('Cette organisation ne prend pas d’inscriptions en ligne pour le moment.');
+        }
+
         if (! DemandePresidence::peutInscrire($president, $this->organisation)) {
             throw new RegleTournoiEnfreinte($this->organisation->roleDe($president) === null
                 ? 'L’organisation a refusé votre demande : faites-en une nouvelle depuis votre espace.'

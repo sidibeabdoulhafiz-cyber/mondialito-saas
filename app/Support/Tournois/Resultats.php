@@ -2,6 +2,7 @@
 
 namespace App\Support\Tournois;
 
+use App\Enums\Fonction;
 use App\Enums\RoleOrganisation;
 use App\Enums\StatutRencontre;
 use App\Enums\StatutTournoi;
@@ -34,6 +35,7 @@ class Resultats
      */
     public static function programmer(Rencontre $rencontre, mixed $dateHeure, ?string $terrain, int|false|null $arbitreId = false): void
     {
+        $rencontre->tournoi->organisation->exigerLaFonction(Fonction::Programmation);
         self::verifierTournoiOuvert($rencontre);
         self::verifierPhaseModifiable($rencontre, horaireSeulement: true);
 
@@ -333,6 +335,7 @@ class Resultats
      */
     private static function verifierTournoiEnCours(Rencontre $rencontre): void
     {
+        $rencontre->tournoi->organisation->exigerLaFonction(Fonction::FeuilleDeMatch);
         self::verifierTournoiOuvert($rencontre);
 
         if ($rencontre->tournoi->statut !== StatutTournoi::EnCours) {

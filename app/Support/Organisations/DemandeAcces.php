@@ -131,14 +131,16 @@ final class DemandeAcces
     }
 
     /**
+     * Sans bouton, le message ne mène nulle part : l'espace d'une organisation suspendue ne s'ouvre plus.
+     *
      * @param  list<string>  $lignes
      */
-    public static function prevenirLOrganisateur(Organisation $organisation, string $sujet, array $lignes): void
+    public static function prevenirLOrganisateur(Organisation $organisation, string $sujet, array $lignes, ?string $bouton = 'Ouvrir mon espace'): void
     {
         $proprietaire = Moderation::proprietaire($organisation);
 
         if ($proprietaire) {
-            rescue(fn () => Mail::to($proprietaire->email)->send(new MessagePlateforme($sujet, $lignes, Filament::getPanel('organisateur')->getUrl($organisation), 'Ouvrir mon espace')));
+            rescue(fn () => Mail::to($proprietaire->email)->send(new MessagePlateforme($sujet, $lignes, Filament::getPanel('organisateur')->getUrl($organisation), $bouton)));
         }
     }
 
@@ -147,7 +149,7 @@ final class DemandeAcces
      */
     public static function prevenirLaPlateforme(string $sujet, array $lignes, string $chemin = '/plateforme/organisations'): void
     {
-        foreach (User::query()->where('est_super_admin', true)->whereNull('supprime_at')->pluck('email') as $email) {
+        foreach (User::query()->superAdminsActifs()->pluck('email') as $email) {
             rescue(fn () => Mail::to($email)->send(new MessagePlateforme($sujet, array_values(array_filter($lignes)), url($chemin), 'Ouvrir la console')));
         }
     }
