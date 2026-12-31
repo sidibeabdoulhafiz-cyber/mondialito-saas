@@ -4,7 +4,7 @@ namespace App\Filament\Organisateur\Pages;
 
 use App\Enums\RoleOrganisation;
 use App\Filament\Support\Rubrique;
-use App\Models\Avantage;
+use App\Filament\Support\UtiliserUnCode;
 use App\Models\Contrat;
 use App\Models\DemandeSupport;
 use App\Models\Facture;
@@ -12,7 +12,6 @@ use App\Models\Forfait;
 use App\Models\Organisation;
 use App\Models\Paiement;
 use App\Models\RegleCommission;
-use App\Support\Facturation\Avantages;
 use App\Support\Facturation\Facturation;
 use App\Support\Facturation\SignatureDuContrat;
 use App\Support\Organisations\DemandeAcces;
@@ -33,7 +32,6 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use UnitEnum;
 
@@ -72,26 +70,10 @@ class Abonnement extends Page implements HasTable
                     'Commission sur vos ventes en ligne : '.RegleCommission::pourcent($commission).'.',
                     Facturation::prochaineFacture($organisation),
                 ]))),
-            ...$this->sectionAvantages(),
             $this->sectionForfaits(),
             ...$this->sectionContrat(),
             Section::make('Factures')->schema([EmbeddedTable::make()]),
         ]);
-    }
-
-    /**
-     * Codes promo et récompenses de parrainage reçus.
-     *
-     * @return list<Section>
-     */
-    private function sectionAvantages(): array
-    {
-        $avantages = Avantage::query()->latest('id')->limit(20)->get();
-
-        return $avantages->isEmpty() ? [] : [
-            Section::make('Vos avantages')->schema($avantages->map(fn (Avantage $avantage): Text => Text::make($avantage->libelle.' : '.$avantage->type->decrire($avantage->valeur)
-                .($avantage->utilise_at ? ' (utilisé)' : ''))->color($avantage->utilise_at ? 'gray' : 'success'))->all()),
-        ];
     }
 
     private function sectionForfaits(): Section
@@ -122,29 +104,8 @@ class Abonnement extends Page implements HasTable
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('code')->label('J’ai un code')->icon(Heroicon::OutlinedTicket)->color('gray')
-                ->schema([TextInput::make('code')->label('Code promo')->required()->maxLength(30)])
-                ->modalSubmitActionLabel('Utiliser')
-                ->action(function (array $data): void {
-                    $cle = 'code-promo:'.Filament::auth()->id();
-
-                    if (RateLimiter::tooManyAttempts($cle, 10)) {
-                        Notification::make()->danger()->title('Trop d’essais : réessayez dans une heure.')->send();
-
-                        return;
-                    }
-
-                    RateLimiter::hit($cle, 3600);
-
-                    try {
-                        $avantage = Avantages::utiliserUnCode($this->organisation(), Filament::auth()->user(), $data['code']);
-                        Notification::make()->success()->title($avantage->type->decrire($avantage->valeur).'.')->send();
-                    } catch (ValidationException $exception) {
-                        Notification::make()->danger()->title(collect($exception->errors())->flatten()->first())->send();
-                    }
-
-                    $this->redirect(static::getUrl());
-                }),
+            Action::make('avantages')->label('Avantages et parrainage')->icon(Heroicon::OutlinedGift)->color('gray')->url(AvantagesEtParrainage::getUrl()),
+            UtiliserUnCode::action(),
         ];
     }
 

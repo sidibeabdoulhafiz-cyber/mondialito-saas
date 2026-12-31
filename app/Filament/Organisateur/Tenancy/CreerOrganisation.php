@@ -4,11 +4,14 @@ namespace App\Filament\Organisateur\Tenancy;
 
 use App\Enums\RoleOrganisation;
 use App\Enums\StatutOrganisation;
+use App\Filament\Support\UtiliserUnCode;
+use App\Models\CodePromo;
 use App\Models\Forfait;
 use App\Models\Organisation;
 use App\Support\Facturation\Avantages;
 use App\Support\Organisations\DemandeAcces;
 use App\Support\Organisations\Parrainage;
+use Closure;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Pages\Tenancy\RegisterTenant;
@@ -16,6 +19,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -74,6 +78,21 @@ class CreerOrganisation extends RegisterTenant
                     ->minLength(20)
                     ->maxLength(1000)
                     ->rows(4),
+                TextInput::make('code')
+                    ->label('Code de parrainage ou code promo (facultatif)')
+                    ->default(fn (): ?string => Parrainage::parrain(request()->cookie(Parrainage::COOKIE))?->code_parrainage)
+                    ->maxLength(30)
+                    ->rule(fn (): Closure => function (string $attribut, mixed $valeur, Closure $refuser): void {
+                        if (Parrainage::parrain(Str::lower(trim((string) $valeur)))) {
+                            return;
+                        }
+
+                        if (! UtiliserUnCode::peutEssayer()) {
+                            $refuser('Trop d’essais : laissez ce champ vide, vous pourrez utiliser votre code plus tard.');
+                        } elseif (! CodePromo::query()->where('code', CodePromo::normaliser((string) $valeur))->first()?->estValable()) {
+                            $refuser('Ce code n’existe pas ou n’est plus valable.');
+                        }
+                    }),
             ]);
     }
 
@@ -83,6 +102,7 @@ class CreerOrganisation extends RegisterTenant
     protected function handleRegistration(array $data): Model
     {
         $immediate = DemandeAcces::ouvertureImmediate(auth()->user());
+        $code = trim((string) Arr::pull($data, 'code'));
         $organisation = DB::transaction(function () use ($data, $immediate): Organisation {
             $organisation = Organisation::create([
                 ...$data,
@@ -97,7 +117,14 @@ class CreerOrganisation extends RegisterTenant
             return $organisation;
         });
 
-        Parrainage::rattacher($organisation, auth()->user(), request()->cookie(Parrainage::COOKIE));
+        $parrain = Parrainage::parrain(Str::lower($code));
+        Parrainage::rattacher($organisation, auth()->user(), $parrain ? $parrain->code_parrainage : request()->cookie(Parrainage::COOKIE));
+
+        if ($code !== '' && ! $parrain) {
+            // Un code épuisé entre-temps n'empêche pas de créer l'organisation.
+            rescue(fn () => Avantages::utiliserUnCode($organisation, auth()->user(), $code), report: false);
+        }
+
         DemandeAcces::annoncer($organisation);
 
         if ($immediate) {

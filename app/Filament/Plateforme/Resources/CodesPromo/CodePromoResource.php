@@ -68,6 +68,8 @@ class CodePromoResource extends Resource
             DatePicker::make('debut')->label('Du'),
             DatePicker::make('fin')->label('Au')->afterOrEqual('debut'),
             Toggle::make('est_actif')->label('Actif')->default(true),
+            Toggle::make('est_public')->label('Annoncer à tous les organisateurs')->helperText('Dans leurs avantages et sur l’accueil public.'),
+            TextInput::make('titre')->label('Titre de l’annonce')->maxLength(120)->placeholder('Offre de rentrée')->columnSpanFull(),
         ]);
     }
 
@@ -80,6 +82,7 @@ class CodePromoResource extends Resource
                 TextColumn::make('valeur')->label('Avantage')->wrap()->formatStateUsing(fn (CodePromo $record): string => $record->type->decrire($record->valeur)),
                 TextColumn::make('utilisations')->label('Utilisé')->formatStateUsing(fn (CodePromo $record): string => $record->utilisations.($record->max_utilisations ? ' / '.$record->max_utilisations : '')),
                 ToggleColumn::make('est_actif')->label('Actif'),
+                ToggleColumn::make('est_public')->label('Annoncé'),
             ])
             ->recordActions([EditAction::make()->iconButton()])
             ->emptyStateHeading('Aucun code');
