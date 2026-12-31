@@ -64,7 +64,7 @@ test('l\'affiche de match se fait seule depuis une photo, puis se refait quand l
         ->assertNotified('Votre affiche est prête.');
 
     $affiche = Affiche::query()->with('modele')->sole();
-    expect($affiche->photos)->toHaveCount(1)->and($affiche->modele->nom)->toBe('Géométrique');
+    expect($affiche->photos)->toHaveCount(1)->and($affiche->modele->nom)->toBe('Officiel');
     Storage::disk('local')->assertExists($affiche->photos[0]);
 
     $premiere = Studio::image($affiche, 'portrait');
@@ -88,7 +88,7 @@ test('sans accord de la personne photographiée, pas d\'affiche', function () {
 
 test('programme, poules et classement se dessinent avec chaque modèle', function (string $type) {
     dansOrganisation($this->organisation, function () use ($type): void {
-        foreach (ModeleAffiche::query()->pluck('id') as $modele) {
+        foreach (ModeleAffiche::ouverts($this->organisation, TypeAffiche::from($type))->pluck('id') as $modele) {
             $affiche = Studio::creer($this->organisation, $this->admin, ['type' => $type, 'tournoi_id' => $this->tournoi->id, 'modele_affiche_id' => $modele]);
             expect($affiche->modele_affiche_id)->toBe($modele)->and(getimagesize(Studio::image($affiche, 'carre')))->toMatchArray([0 => 1080, 1 => 1080]);
         }

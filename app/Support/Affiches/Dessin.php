@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Cache;
  */
 abstract class Dessin
 {
-    public const VERSION = 1;
+    public const VERSION = 2;
 
     public const L = 1080;
 
@@ -39,6 +39,11 @@ abstract class Dessin
 
     protected float $bas;
 
+    /** Bords gauche et droit des lignes. */
+    protected float $g = self::MARGE;
+
+    protected float $d = self::L - self::MARGE;
+
     /**
      * @param  Collection<int, Partenaire>  $partenaires
      * @param  array{0: int, 1: int}  $format
@@ -50,7 +55,7 @@ abstract class Dessin
         $this->im = Gd::toile($format[0] * $loupe, $format[1] * $loupe);
         $this->h = $format[1] * self::L / $format[0];
         $this->modele = $affiche->modele ?? new ModeleAffiche;
-        $this->palette = Palette::de($affiche->organisation, $this->modele->est_clair);
+        $this->palette = Palette::de($affiche->organisation, $this->estClaire());
         // Une story garde le haut et le bas libres : le téléphone y pose ses boutons.
         $story = $this->h > 1700;
         $this->haut = $story ? 200 : 84;
@@ -63,42 +68,67 @@ abstract class Dessin
      */
     public static function pour(Affiche $affiche, Collection $partenaires, array $format): GdImage
     {
-        $classe = $affiche->type->estUneListe() ? DessinDeListe::class : DessinDeMatch::class;
+        $liste = $affiche->type->estUneListe();
+        $classe = match ($affiche->modele?->composition) {
+            'grand-titre' => GrandTitre::class,
+            'diagonale' => Diagonale::class,
+            'billet' => Billet::class,
+            'stade' => Stade::class,
+            default => $liste ? DessinDeListe::class : DessinDeMatch::class,
+        };
 
         return (new $classe($affiche, $partenaires, $format))->image();
     }
 
     /**
-     * Vignette d'un modèle, aux couleurs de l'organisation, en adresse « data: ».
+     * Modèle montré avec des équipes d'exemple, aux couleurs de l'organisation, en JPEG. Null sans GD.
+     *
+     * @param  array{0: int, 1: int}  $format
      */
-    public static function apercu(ModeleAffiche $modele, ?Organisation $organisation = null): ?string
+    public static function exemple(ModeleAffiche $modele, TypeAffiche $type, ?Organisation $organisation = null, array $format = [540, 675]): ?string
     {
         if (! Gd::disponible()) {
             return null;
         }
 
-        $organisation ??= new Organisation(['nom' => 'Votre tournoi']);
-        $cle = 'apercu-modele:'.md5((string) json_encode([self::VERSION, $modele->id, $modele->updated_at, $organisation->logo, $organisation->couleur]));
+        $organisation ??= new Organisation(['nom' => 'Votre tournoi', 'slug' => 'votre-tournoi']);
+        $cle = 'exemple-affiche:'.md5((string) json_encode([self::VERSION, $modele->id, $modele->updated_at, $type, $format, $organisation->only(['logo', 'couleur', 'slug', 'nom']), Filigrane::pour($organisation), now()->toDateString()]));
 
-        return Cache::remember($cle, now()->addDay(), function () use ($modele, $organisation): string {
-            $affiche = new Affiche;
-            $affiche->forceFill(['type' => TypeAffiche::Programme]);
-            $affiche->setRelation('organisation', $organisation)->setRelation('modele', $modele);
-            $dessin = new DessinDeListe($affiche, collect(), [216, 270]);
-            $dessin->fond();
-            $dessin->logo(self::L / 2, 150, 230, 'c');
-            $dessin->texte('TITRE', 130, 800, $dessin->palette->accent, self::L / 2, 620, 'c');
+        // En base64 : le cache de la base de données ne garde que du texte.
+        return base64_decode(Cache::remember($cle, now()->addDay(), function () use ($modele, $type, $organisation, $format): string {
+            $exemple = new Exemple($type, $organisation, $modele);
 
-            foreach ([740, 890, 1040] as $y) {
-                $dessin->rect(150, $y, 780, 100, $dessin->palette->barre, 16);
-                $dessin->rect(150, $y, 110, 100, $dessin->palette->accent, 16);
-            }
+            return base64_encode(Gd::jpeg(self::pour($exemple->affiche, $exemple->partenaires(), $format), 84));
+        }));
+    }
 
-            return 'data:image/jpeg;base64,'.base64_encode(Gd::jpeg($dessin->im, 82));
-        });
+    /**
+     * Vignette d'un modèle pour la console, en adresse « data: ».
+     */
+    public static function apercu(ModeleAffiche $modele): ?string
+    {
+        $image = self::exemple($modele, TypeAffiche::tryFrom((string) ($modele->types[0] ?? '')) ?? TypeAffiche::Match, null, [240, 300]);
+
+        return $image ? 'data:image/jpeg;base64,'.base64_encode($image) : null;
     }
 
     abstract protected function corps(): void;
+
+    /**
+     * Fond clair, textes foncés.
+     */
+    protected function estClaire(): bool
+    {
+        return $this->modele->est_clair;
+    }
+
+    /**
+     * Fond de la mise en page, quand le modèle n'en impose pas un autre.
+     */
+    protected function fondPropre(): void
+    {
+        $this->geometrie();
+    }
 
     private function image(): GdImage
     {
@@ -186,12 +216,12 @@ abstract class Dessin
     /**
      * Fond plein et motif ton sur ton ; l'accent ne touche que les coins.
      */
-    private function fond(): void
+    protected function fond(): void
     {
         $p = $this->palette;
 
         for ($y = 0; $y < $this->h; $y += 2) {
-            $this->rect(0, $y, self::L, 2, Gd::melange($p->fond, $this->modele->est_clair ? [232, 234, 240] : $p->sombre, 0.55 * $y / $this->h));
+            $this->rect(0, $y, self::L, 2, Gd::melange($p->fond, $this->estClaire() ? [232, 234, 240] : $p->sombre, 0.55 * $y / $this->h));
         }
 
         match ($this->modele->decor) {
@@ -199,7 +229,8 @@ abstract class Dessin
             'arcs' => $this->arcs(),
             'vagues' => $this->vagues(),
             'image' => $this->imageDuGraphiste(),
-            default => $this->geometrie(),
+            'geometrie' => $this->geometrie(),
+            default => $this->fondPropre(),
         };
     }
 
@@ -366,7 +397,7 @@ abstract class Dessin
                 $cy = $y + $rang * $hRang;
 
                 if ($cartes) {
-                    $this->rect($cx + 10, $cy + 10, $case - 20, $hRang - 20, Gd::BLANC, 22);
+                    $this->fondDeCarte($cx + 10, $cy + 10, $case - 20, $hRang - 20);
                 }
 
                 $marge = $cartes ? 32 : 10;
@@ -385,6 +416,14 @@ abstract class Dessin
                 }
             }
         }
+    }
+
+    /**
+     * Carte blanche d'un partenaire : son logo garde ses couleurs.
+     */
+    protected function fondDeCarte(float $x, float $y, float $l, float $h): void
+    {
+        $this->rect($x, $y, $l, $h, Gd::BLANC, 22);
     }
 
     /**

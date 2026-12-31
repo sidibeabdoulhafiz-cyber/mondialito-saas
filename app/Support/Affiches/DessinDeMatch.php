@@ -5,17 +5,18 @@ namespace App\Support\Affiches;
 use App\Enums\TypeAffiche;
 use App\Support\Gd;
 use GdImage;
-use Illuminate\Support\Facades\Storage;
 
 /**
- * Affiches avec un joueur en vedette : match, résultat, tournoi, remerciement. Une photo : le joueur à droite, les textes
+ * Affiches avec un joueur en vedette : match, résultat, lancement, champion, remerciement. Une photo : le joueur à droite, les textes
  * à gauche. Deux photos : face à face. Sans photo : les logos au centre.
  */
 final class DessinDeMatch extends Dessin
 {
+    use Vedette;
+
     protected function corps(): void
     {
-        $photos = array_values(array_filter(array_map(fn (string $chemin): ?GdImage => Gd::charger(Storage::disk('local')->path($chemin)), $this->affiche->photos ?? [])));
+        $photos = $this->photos();
 
         match (count($photos)) {
             0 => null,
@@ -79,50 +80,6 @@ final class DessinDeMatch extends Dessin
         $this->fondre($droite, 480, 600, $this->h * 0.78, 130, 0);
         $this->bas(0.58, 1.0);
         Gd::voile($this->im, 0, 0, imagesx($this->im), $this->u(240), $this->palette->fond, 0.75, 0);
-    }
-
-    /**
-     * Pose une photo dont un côté disparaît peu à peu dans le fond.
-     */
-    private function fondre(GdImage $photo, float $x, float $l, float $h, float $fonduGauche, float $fonduDroite): void
-    {
-        $couche = Gd::toile($this->u($l), $this->u($h));
-        $ratio = max(imagesx($couche) / imagesx($photo), imagesy($couche) / imagesy($photo));
-        $cl = (int) (imagesx($couche) / $ratio);
-        $ch = (int) (imagesy($couche) / $ratio);
-        $cadrage = ['gauche' => 0.0, 'droite' => 1.0][$this->affiche->cadrage] ?? 0.5;
-        imagecopyresampled($couche, $photo, 0, 0, (int) ((imagesx($photo) - $cl) * $cadrage), (int) ((imagesy($photo) - $ch) * 0.1), imagesx($couche), imagesy($couche), $cl, $ch);
-        // Teinte commune posée sur la photo seule : aucun bord ne se voit.
-        imagefilledrectangle($couche, 0, 0, imagesx($couche), imagesy($couche), Gd::c($couche, $this->palette->fond, 0.12));
-        $pas = 3;
-
-        for ($i = 0; $i < imagesx($couche); $i += $pas) {
-            $part = min(1, $fonduGauche > 0 ? $i / $this->u($fonduGauche) : 1, $fonduDroite > 0 ? (imagesx($couche) - $i) / $this->u($fonduDroite) : 1);
-            // Départ et arrivée en douceur.
-            $part = $part * $part * (3 - 2 * $part);
-            imagecopymerge($this->im, $couche, $this->u($x) + $i, 0, $i, 0, min($pas, imagesx($couche) - $i), imagesy($couche), (int) round($part * 100));
-        }
-    }
-
-    /**
-     * Bas fondu dans la couleur : le bord de la photo ne se voit pas et le pied reste lisible.
-     */
-    private function bas(float $part, float $force = 0.94): void
-    {
-        $rgb = $this->modele->est_clair ? $this->palette->fond : $this->palette->sombre;
-        $debut = $this->h * (1 - $part);
-        $milieu = $this->h * (1 - $part * 0.45);
-        Gd::voile($this->im, 0, $this->u($debut), imagesx($this->im), $this->u($milieu - $debut), $rgb, 0, $force);
-        Gd::voile($this->im, 0, $this->u($milieu), imagesx($this->im), $this->u($this->h - $milieu) + 2, $rgb, $force, $force);
-    }
-
-    private function lumiere(float $x, float $y, float $rayon): void
-    {
-        $lueur = Gd::melange($this->palette->fond, Gd::BLANC, 0.5);
-
-        for ($r = $rayon; $r > 0; $r -= 8) {
-            imagefilledellipse($this->im, $this->u($x), $this->u($y), $this->u($r * 2), $this->u($r * 2), Gd::c($this->im, $lueur, 0.016));
-        }
     }
 
     /**
@@ -203,13 +160,21 @@ final class DessinDeMatch extends Dessin
                 $blocs[] = $this->etiquette(mb_strtoupper($rencontre->libellePhase()), $k, $x, $colonne);
             }
 
-            $blocs[] = $this->ecussons($k, $largeur, $colonne, $photos);
+            if ($this->camps()) {
+                $blocs[] = $this->ecussons($k, $largeur, $colonne, $photos);
+            }
 
-            if ($colonne) {
+            if ($colonne && $this->camps()) {
                 $ligne(mb_strtoupper($rencontre->equipeDomicile?->nom ?? 'À déterminer'), 34, 800, $p->encre, 0, 3);
                 $ligne('contre', 22, 500, $p->encre, 7);
                 $ligne(mb_strtoupper($rencontre->equipeExterieur?->nom ?? 'À déterminer'), 34, 800, $p->encre, 24, 3);
             }
+        }
+
+        if ($champion = $this->champion()) {
+            $d = ($colonne ? 190 : 280) * $k;
+            $blocs[] = [$d + 30 * $k, fn (float $y) => $this->logoEquipe($champion, $colonne ? $x + $d / 2 : $x, $y + $d / 2, $d)];
+            $ligne($this->nomEnVedette(), $colonne ? 40 : 52, 800, $p->encre, 12, 3);
         }
 
         [$quand, $heure, $ou] = $this->quandEtOu();
@@ -217,7 +182,7 @@ final class DessinDeMatch extends Dessin
         $colonne ? $ligne($heure, 32, 800, $p->accent, 4) : null;
         $ligne($ou, 26, 700, $p->encre, $photos === 2 ? 2 : 12);
         $ligne($photos === 2 ? $this->affiche->tournoi->nom : null, 24, 500, $p->encre, 10, 1);
-        $ligne($this->affiche->message, 26, 500, $p->encre, 14, 3);
+        $ligne($this->message(), 26, 500, $p->encre, 14, 3);
 
         if ($this->affiche->places) {
             $lignes = Gd::lignes($this->affiche->places, $this->u(23 * $k), 800, $this->u($largeur - 44), 2);
@@ -258,12 +223,12 @@ final class DessinDeMatch extends Dessin
     {
         $rencontre = $this->affiche->rencontre;
         $score = $this->affiche->type === TypeAffiche::Resultat ? $rencontre->score_domicile.' – '.$rencontre->score_exterieur : null;
-        $d = ($colonne ? 138 : ($photos === 2 ? 130 : 250)) * $k;
+        $d = ($colonne ? 138 : ($photos === 2 ? 130 : ($score ? 236 : 250))) * $k;
         $noms = $colonne ? 0 : 92 * $k;
         $tirs = $score !== null && $rencontre->tab_domicile !== null ? 'Tirs au but : '.$rencontre->tab_domicile.' – '.$rencontre->tab_exterieur : null;
 
         return [$d + $noms + 26 * $k + ($tirs && $colonne ? 34 * $k : 0), function (float $y) use ($rencontre, $score, $d, $k, $colonne, $tirs, $photos): void {
-            $ecart = $colonne ? ($score ? 450 - $d : $d + 44 * $k) : ($photos === 2 ? 560 : 500);
+            $ecart = $colonne ? ($score ? 450 - $d : $d + 44 * $k) : ($photos === 2 ? 560 : ($score ? 550 : 500));
             $gauche = $colonne ? self::MARGE + $d / 2 : self::L / 2 - $ecart / 2;
             $milieu = $gauche + $ecart / 2;
             $cy = $y + $d / 2;
@@ -272,7 +237,7 @@ final class DessinDeMatch extends Dessin
 
             if ($score !== null) {
                 $taille = ($colonne ? 62 : 92) * $k;
-                $this->ligne($score, $taille, 24, 800, $this->palette->encre, $milieu, $cy + $taille * 0.46, $ecart - $d - 16, 'c');
+                $this->ligne($score, $taille, 24, 800, $this->palette->encre, $milieu, $cy + $taille * 0.46, $ecart - $d - ($colonne ? 16 : 50), 'c');
             } elseif ($colonne) {
                 $this->rect($milieu - 1.5, $y + 8, 3, $d - 16, $this->palette->encre, 0, 0.7);
             } else {
@@ -291,70 +256,5 @@ final class DessinDeMatch extends Dessin
                 }
             }
         }];
-    }
-
-    /**
-     * Titre découpé en lignes équilibrées.
-     *
-     * @return list<string>
-     */
-    private function titre(): array
-    {
-        $titre = $this->affiche->titre ?? match ($this->affiche->type) {
-            TypeAffiche::Match => 'Jour de match',
-            TypeAffiche::Resultat => 'Score final',
-            TypeAffiche::Tournoi => $this->affiche->tournoi->nom,
-            default => 'Merci',
-        };
-        $mots = preg_split('/\s+/u', mb_strtoupper($titre)) ?: [];
-
-        if (count($mots) === 1) {
-            return $mots;
-        }
-
-        $nombre = mb_strlen($titre) > 34 ? 4 : (mb_strlen($titre) > 18 ? 3 : 2);
-        $cible = mb_strlen($titre) / $nombre;
-        $lignes = [''];
-
-        foreach ($mots as $mot) {
-            $derniere = count($lignes) - 1;
-            $essai = trim($lignes[$derniere].' '.$mot);
-
-            if ($lignes[$derniere] !== '' && mb_strlen($essai) > $cible + 2 && count($lignes) < $nombre) {
-                $lignes[] = $mot;
-            } else {
-                $lignes[$derniere] = $essai;
-            }
-        }
-
-        return $lignes;
-    }
-
-    /**
-     * Seulement ce qui est connu : une date ou un lieu absent n'apparaît pas.
-     *
-     * @return array{0: ?string, 1: ?string, 2: ?string}
-     */
-    private function quandEtOu(): array
-    {
-        $tournoi = $this->affiche->tournoi;
-
-        if ($rencontre = $this->affiche->rencontre) {
-            return [$rencontre->date_heure ? mb_strtoupper($rencontre->date_heure->translatedFormat('l j F')) : null,
-                $rencontre->date_heure && $this->affiche->type === TypeAffiche::Match ? $rencontre->date_heure->format('H\Hi') : null, $rencontre->terrain ?: $tournoi->lieu];
-        }
-
-        if ($this->affiche->type !== TypeAffiche::Tournoi) {
-            return [null, null, null];
-        }
-
-        $debut = $tournoi->date_debut;
-        $fin = $tournoi->date_fin;
-
-        return [$debut ? mb_strtoupper(match (true) {
-            ! $fin || $fin->isSameDay($debut) => $debut->translatedFormat('l j F Y'),
-            $fin->isSameMonth($debut) => 'Du '.$debut->translatedFormat('j').' au '.$fin->translatedFormat('j F Y'),
-            default => 'Du '.$debut->translatedFormat('j F').' au '.$fin->translatedFormat('j F Y'),
-        }) : null, null, $tournoi->lieu];
     }
 }

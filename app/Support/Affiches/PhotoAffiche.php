@@ -18,6 +18,8 @@ final class PhotoAffiche
 
     private const COTE_MAX = 2600;
 
+    private const PIXELS_MAX = 26_000_000;
+
     /**
      * @throws ValidationException
      */
@@ -33,7 +35,7 @@ final class PhotoAffiche
             throw ValidationException::withMessages(['photos' => 'Photo trop petite : '.self::COTE_MIN.' pixels au moins de chaque côté, sinon l’affiche sera floue.']);
         }
 
-        if ($dimensions[0] * $dimensions[1] > 26_000_000) {
+        if ($dimensions[0] * $dimensions[1] > self::PIXELS_MAX) {
             throw ValidationException::withMessages(['photos' => 'Photo trop grande : 26 millions de pixels au plus.']);
         }
 
@@ -62,6 +64,22 @@ final class PhotoAffiche
         Storage::disk('local')->put($chemin, (string) ob_get_clean());
 
         return $chemin;
+    }
+
+    /**
+     * Photo remise à l'endroit, ou null si elle ne s'ouvre pas ou si elle est trop grande.
+     */
+    public static function ouvrir(string $chemin): ?GdImage
+    {
+        $dimensions = is_file($chemin) ? @getimagesize($chemin) : false;
+
+        if (! $dimensions || $dimensions[0] * $dimensions[1] > self::PIXELS_MAX) {
+            return null;
+        }
+
+        $photo = Gd::charger($chemin);
+
+        return $photo ? self::redresser($photo, $chemin, $dimensions[2]) : null;
     }
 
     /**

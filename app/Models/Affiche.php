@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use App\Enums\TypeAffiche;
+use App\Enums\TypeBut;
 use App\Models\Concerns\AppartientAOrganisation;
+use App\Support\Affiches\Exemple;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -17,6 +19,9 @@ class Affiche extends Model
     use AppartientAOrganisation, HasUlids;
 
     protected $guarded = ['*'];
+
+    /** Équipes et matchs d'exemple, pour montrer un modèle avant de choisir. */
+    public ?Exemple $exemple = null;
 
     protected static function booted(): void
     {
@@ -42,6 +47,42 @@ class Affiche extends Model
     public function getRouteKeyName(): string
     {
         return 'ulid';
+    }
+
+    /**
+     * @return BelongsTo<Joueur, $this>
+     */
+    public function joueur(): BelongsTo
+    {
+        return $this->belongsTo(Joueur::class);
+    }
+
+    /**
+     * Équipe d'un homme du match qui n'est pas dans un effectif.
+     *
+     * @return BelongsTo<Equipe, $this>
+     */
+    public function equipe(): BelongsTo
+    {
+        return $this->belongsTo(Equipe::class);
+    }
+
+    public function nomDuJoueur(): ?string
+    {
+        return $this->joueur?->nomComplet() ?? $this->joueur_nom;
+    }
+
+    public function equipeDuJoueur(): ?Equipe
+    {
+        return $this->joueur ? $this->joueur->equipe : $this->equipe;
+    }
+
+    /**
+     * Buts du joueur dans ce match, sans les buts contre son camp.
+     */
+    public function butsDuJoueur(): int
+    {
+        return $this->joueur_id && $this->rencontre_id ? But::query()->where('rencontre_id', $this->rencontre_id)->where('joueur_id', $this->joueur_id)->where('type', '!=', TypeBut::ContreSonCamp)->count() : 0;
     }
 
     /**

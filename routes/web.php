@@ -153,7 +153,8 @@ Route::domain(config('app.domaine'))->middleware('throttle:120,1')->prefix('/web
 Route::domain(config('app.domaine'))->middleware(['throttle:60,1', ExigerDoubleAuthentification::class])->get('/organisateur/{organisation:slug}/paiements/{reference}/recu', RecuWaveController::class)->name('paiements.recu');
 
 // Affiches du studio et visuels livrés : pour les responsables de l'organisation.
-Route::domain(config('app.domaine'))->middleware(['throttle:120,1', ExigerDoubleAuthentification::class])->controller(AfficheController::class)->prefix('/organisateur/{organisation:slug}')->group(function (): void {
+Route::domain(config('app.domaine'))->middleware(['throttle:300,1', ExigerDoubleAuthentification::class])->controller(AfficheController::class)->prefix('/organisateur/{organisation:slug}')->group(function (): void {
+    Route::get('/affiches/apercu/{modele}/{type}', 'apercu')->whereNumber('modele')->name('affiche.apercu');
     Route::get('/affiches/{affiche}/{format}', 'affiche')->whereIn('format', ['portrait', 'story', 'carre', 'impression'])->name('affiche');
     Route::get('/conceptions/{conception}/fichier', 'conception')->whereNumber('conception')->name('conception');
 });

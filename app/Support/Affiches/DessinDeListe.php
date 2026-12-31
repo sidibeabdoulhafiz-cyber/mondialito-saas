@@ -7,24 +7,34 @@ use App\Models\Equipe;
 use App\Models\Poule;
 use App\Models\Rencontre;
 use App\Support\Gd;
-use App\Support\Tournois\Classement;
 
 /**
- * Affiches en liste, centrées et dans les marges : programme des matchs, poules, classements, tableau final, partenaires.
+ * Affiches en liste, centrées et dans les marges : résultats d'un tour, programme des matchs, poules, classements, tableau final, partenaires.
+ Chaque mise en page garde ces
+ * calculs et change le dessin de l'en-tête, des bandes et des lignes.
  */
-final class DessinDeListe extends Dessin
+class DessinDeListe extends Dessin
 {
     protected function corps(): void
     {
-        $bas = $this->pied();
-        $haut = $this->entete() + 30;
+        [$haut, $bas] = $this->cadre($this->pied());
 
         match ($this->affiche->type) {
-            TypeAffiche::Programme => $this->programme($haut, $bas),
+            TypeAffiche::Programme, TypeAffiche::Tour => $this->programme($haut, $bas),
             TypeAffiche::Tableau => $this->tableau($haut, $bas),
             TypeAffiche::Partenaires => $this->partenaires($haut, $bas),
             default => $this->poules($haut, $bas),
         };
+    }
+
+    /**
+     * Dessine l'en-tête et ce qui entoure les lignes. Renvoie le haut et le bas laissés aux lignes.
+     *
+     * @return array{0: float, 1: float}
+     */
+    protected function cadre(float $bas): array
+    {
+        return [$this->entete() + 30, $bas];
     }
 
     private function entete(): float
@@ -49,12 +59,13 @@ final class DessinDeListe extends Dessin
     /**
      * @return array{0: string, 1: ?string}
      */
-    private function titres(): array
+    protected function titres(): array
     {
         $poule = $this->affiche->poule?->nom;
         $jour = $this->affiche->jour ? ucfirst($this->affiche->jour->translatedFormat('l j F Y')) : null;
         [$titre, $sousTitre] = match ($this->affiche->type) {
             TypeAffiche::Programme => ['Programme', $jour],
+            TypeAffiche::Tour => [Contenu::tour($this->affiche)['nom'] ?? 'Résultats', 'Tous les résultats'],
             TypeAffiche::Poules => [$poule ?? 'Les poules', null],
             TypeAffiche::Classement => ['Classement', $poule],
             TypeAffiche::Tableau => ['Phase finale', null],
@@ -69,7 +80,7 @@ final class DessinDeListe extends Dessin
      */
     private function programme(float $haut, float $bas): void
     {
-        $rencontres = Contenu::programme($this->affiche);
+        $rencontres = $this->affiche->type === TypeAffiche::Tour ? (Contenu::tour($this->affiche)['matchs'] ?? collect()) : Contenu::programme($this->affiche);
         $tient = max(1, (int) floor(($bas - $haut) / 80));
         $restent = $rencontres->count() - $tient;
 
@@ -77,11 +88,11 @@ final class DessinDeListe extends Dessin
             $bas -= 44;
             $tient = max(1, (int) floor(($bas - $haut) / 80));
             $restent = $rencontres->count() - $tient;
-            $this->texte('Et '.$restent.' autre'.($restent > 1 ? 's' : '').' match'.($restent > 1 ? 's' : '').' : programme complet sur notre site', 20, 700, $this->palette->encre, self::L / 2, $bas + 34, 'c');
+            $this->texte('Et '.$restent.' autre'.($restent > 1 ? 's' : '').' match'.($restent > 1 ? 's' : '').' : '.($this->affiche->type === TypeAffiche::Tour ? 'tous les scores' : 'programme complet').' sur notre site', 20, 700, $this->palette->encre, self::L / 2, $bas + 34, 'c');
         }
 
         $rencontres = $rencontres->take($tient)->values();
-        $pas = min(128, ($bas - $haut) / max(1, $rencontres->count()));
+        $pas = min($this->hauteurDeBande(), ($bas - $haut) / max(1, $rencontres->count()));
         $y = $haut + ($bas - $haut - $pas * $rencontres->count()) / 2;
 
         foreach ($rencontres as $rencontre) {
@@ -90,18 +101,60 @@ final class DessinDeListe extends Dessin
         }
     }
 
-    private function bandeMatch(Rencontre $rencontre, float $y, float $pas): void
+    /**
+     * Hauteur d'une bande de match quand la place ne manque pas.
+     */
+    protected function hauteurDeBande(): float
+    {
+        return 146;
+    }
+
+    /**
+     * Ce qui se dit au-dessus d'un match : l'heure et le terrain, ou la poule et les tirs au but une fois le tour joué.
+     */
+    protected function precision(Rencontre $rencontre): string
+    {
+        return mb_strtoupper(collect($this->affiche->type === TypeAffiche::Tour
+            ? [$rencontre->estDePoule() || $rencontre->est_petite_finale ? $rencontre->libellePhase() : null, $rencontre->texteForfait(), $rencontre->tab_domicile !== null ? 'Tirs au but '.$rencontre->tab_domicile.' – '.$rencontre->tab_exterieur : null]
+            : [$rencontre->date_heure?->format('H\Hi'), $rencontre->terrain])->filter()->implode(' · '));
+    }
+
+    /**
+     * Les deux camps d'une bande : équipe, nom, buts et si elle a perdu.
+     *
+     * @return list<array{0: ?Equipe, 1: string, 2: ?string, 3: bool}>
+     */
+    protected function duel(Rencontre $rencontre): array
+    {
+        $joue = $rencontre->score() !== null;
+        $perdant = $rencontre->perdantId();
+
+        return [
+            [$rencontre->equipeDomicile, mb_strtoupper($rencontre->equipeDomicile?->nom ?? 'À déterminer'), $joue ? (string) $rencontre->score_domicile : null, $perdant !== null && $perdant === (int) $rencontre->equipe_domicile_id],
+            [$rencontre->equipeExterieur, mb_strtoupper($rencontre->equipeExterieur?->nom ?? 'À déterminer'), $joue ? (string) $rencontre->score_exterieur : null, $perdant !== null && $perdant === (int) $rencontre->equipe_exterieur_id],
+        ];
+    }
+
+    /**
+     * Même taille pour les deux noms d'une bande : la plus grande qui tient des deux côtés.
+     */
+    protected function tailleDesNoms(Rencontre $rencontre, float $max, float $largeur): float
+    {
+        return min(array_map(fn (array $camp): float => Gd::ajuster($camp[1], $this->u($largeur), $this->u($max), $this->u(min($max, 15)), 800) * self::L / imagesx($this->im), $this->duel($rencontre)));
+    }
+
+    protected function bandeMatch(Rencontre $rencontre, float $y, float $pas): void
     {
         $p = $this->palette;
-        [$g, $d, $cx] = [self::MARGE, self::L - self::MARGE, self::L / 2];
+        [$g, $d, $cx] = [$this->g, $this->d, self::L / 2];
         $onglet = $pas * 0.29;
         $barre = $pas * 0.52;
         $haut = $y + $onglet;
-        $quand = collect([$rencontre->date_heure?->format('H\Hi'), $rencontre->terrain])->filter()->implode(' · ');
+        $quand = $this->precision($rencontre);
 
         if ($quand !== '') {
             $this->forme([[$cx - 178, $y], [$cx + 178, $y], [$cx + 192, $haut], [$cx - 192, $haut]], $p->accent);
-            $this->ligne(mb_strtoupper($quand), $onglet * 0.62, 11, 800, $p->sur($p->accent), $cx, $y + $onglet * 0.8, 330, 'c');
+            $this->ligne($quand, $onglet * 0.62, 11, 800, $p->sur($p->accent), $cx, $y + $onglet * 0.8, 330, 'c');
         }
 
         $tuile = $barre * 1.28;
@@ -115,7 +168,7 @@ final class DessinDeListe extends Dessin
 
         $score = $rencontre->score() !== null ? $rencontre->score_domicile.' – '.$rencontre->score_exterieur : 'VS';
         $demi = $score === 'VS' ? 42 : 58;
-        $bloc = $this->modele->est_clair ? $p->sombre : $p->fond;
+        $bloc = $this->estClaire() ? $p->sombre : $p->fond;
         $this->forme([[$cx - $demi + 5, $haut + 4], [$cx + $demi - 5, $haut + 4], [$cx + $demi, $haut + $barre - 4], [$cx - $demi, $haut + $barre - 4]], $bloc);
         $this->ligne($score, min(30, $barre * 0.46), 14, 800, Gd::BLANC, $cx, $cy + min(30, $barre * 0.46) * 0.47, $demi * 2 - 16, 'c');
 
@@ -123,6 +176,46 @@ final class DessinDeListe extends Dessin
         $taille = min(25, $barre * 0.4);
         $this->ligne(mb_strtoupper($rencontre->equipeDomicile?->nom ?? 'À déterminer'), $taille, 14, 800, $p->encreBarre, $cx - $demi - 18, $cy + $taille * 0.47, $place, 'd');
         $this->ligne(mb_strtoupper($rencontre->equipeExterieur?->nom ?? 'À déterminer'), $taille, 14, 800, $p->encreBarre, $cx + $demi + 18, $cy + $taille * 0.47, $place);
+    }
+
+    /**
+     * Fond d'une ligne d'équipe ; $rang commence à 0.
+     */
+    protected function fondDeLigne(float $x, float $y, float $l, float $h, int $rang): void
+    {
+        $this->rect($x, $y, $l, $h, $this->palette->barre, 12);
+    }
+
+    /**
+     * Case derrière l'écusson.
+     */
+    protected function caseLogo(float $x, float $y, float $cote): void
+    {
+        $this->rect($x, $y, $cote, $cote, $this->palette->accent, 12);
+    }
+
+    /**
+     * Case des points, en bout de ligne.
+     */
+    protected function casePoints(float $x, float $y, float $l, float $h): void
+    {
+        $this->rect($x, $y, $l, $h, $this->palette->accent, 14);
+    }
+
+    /**
+     * @return array{0: int, 1: int, 2: int}
+     */
+    protected function encreDeLigne(): array
+    {
+        return $this->palette->encreBarre;
+    }
+
+    /**
+     * @return array{0: int, 1: int, 2: int}
+     */
+    protected function encreDesPoints(): array
+    {
+        return $this->palette->sur($this->palette->accent);
     }
 
     private function poules(float $haut, float $bas): void
@@ -137,17 +230,17 @@ final class DessinDeListe extends Dessin
 
         // Plusieurs poules : deux colonnes égales, séparées par la même gouttière.
         $gouttiere = 36;
-        $largeur = (self::L - 2 * self::MARGE - $gouttiere) / 2;
+        $largeur = ($this->d - $this->g - $gouttiere) / 2;
         $rangs = (int) ceil($poules->count() / 2);
         $equipes = max(1, $poules->max(fn (Poule $poule): int => $poule->equipes->count()));
         $titre = $this->h < 1200 ? 34 : 44;
         $espace = 26;
-        $pas = min(76, (($bas - $haut - ($rangs - 1) * $espace) / $rangs - $titre) / $equipes);
+        $pas = min(96, (($bas - $haut - ($rangs - 1) * $espace) / $rangs - $titre) / $equipes);
         $bloc = $titre + $pas * $equipes;
         $y = $haut + max(0, ($bas - $haut - $rangs * $bloc - ($rangs - 1) * $espace) / 2);
 
         foreach ($poules->values() as $i => $poule) {
-            $x = self::MARGE + ($i % 2) * ($largeur + $gouttiere);
+            $x = $this->g + ($i % 2) * ($largeur + $gouttiere);
             // Une poule seule sur le dernier rang se place au milieu.
             $x = $i === $poules->count() - 1 && $i % 2 === 0 ? self::L / 2 - $largeur / 2 : $x;
             $this->petitePoule($poule, $x, $y + intdiv($i, 2) * ($bloc + $espace), $largeur, $titre, $pas);
@@ -170,13 +263,13 @@ final class DessinDeListe extends Dessin
             $barre = $pas * 0.86;
             $cy = $haut + $barre / 2;
             $taille = min(21, $barre * 0.36);
-            $this->rect($x, $haut, $largeur, $barre, $p->barre, 12);
-            $this->rect($x, $haut, $barre, $barre, $p->accent, 12);
+            $this->fondDeLigne($x, $haut, $largeur, $barre, $i);
+            $this->caseLogo($x, $haut, $barre);
             $this->logoEquipe($ligne['equipe'], $x + $barre / 2, $cy, $barre * 0.76);
-            $this->ligne(mb_strtoupper($ligne['equipe']->nom), $taille, 12, 800, $p->encreBarre, $x + $barre + 14, $cy + $taille * 0.47, $largeur - $barre - ($avecPoints ? 176 : 28));
+            $this->ligne(mb_strtoupper($ligne['equipe']->nom), $taille, 12, 800, $this->encreDeLigne(), $x + $barre + 14, $cy + $taille * 0.47, $largeur - $barre - ($avecPoints ? 176 : 28));
 
             foreach ($colonnes as $cle => [, $droite]) {
-                $this->texte($this->nombre($cle, $ligne[$cle]), $taille, $cle === 'points' ? 800 : 700, $p->encreBarre, $x + $largeur - $droite, $cy + $taille * 0.47, 'c');
+                $this->texte($this->nombre($cle, $ligne[$cle]), $taille, $cle === 'points' ? 800 : 700, $this->encreDeLigne(), $x + $largeur - $droite, $cy + $taille * 0.47, 'c');
             }
         }
     }
@@ -187,18 +280,18 @@ final class DessinDeListe extends Dessin
     private function composition(Poule $poule, float $haut, float $bas): void
     {
         $equipes = $poule->equipes;
-        $largeur = 700;
-        $x = (self::L - $largeur) / 2;
-        $pas = min(136, ($bas - $haut) / max(1, $equipes->count()));
+        $largeur = $this->d - $this->g;
+        $x = $this->g;
+        $pas = min(212, ($bas - $haut) / max(1, $equipes->count()));
         $y = $haut + ($bas - $haut - $pas * $equipes->count()) / 2;
 
-        foreach ($equipes as $equipe) {
-            $barre = $pas * 0.78;
-            $this->rect($x, $y, $largeur, $barre, $this->palette->barre);
-            $this->rect($x, $y, $barre * 1.1, $barre, $this->palette->accent);
-            $this->logoEquipe($equipe, $x + $barre * 0.55, $y + $barre / 2, $barre * 0.8);
-            $taille = min(38, $barre * 0.4);
-            $this->ligne(mb_strtoupper($equipe->nom), $taille, 18, 800, $this->palette->encreBarre, $x + $barre * 1.1 + 28, $y + $barre / 2 + $taille * 0.47, $largeur - $barre * 1.1 - 56);
+        foreach ($equipes->values() as $rang => $equipe) {
+            $barre = $pas * 0.84;
+            $this->fondDeLigne($x, $y, $largeur, $barre, $rang);
+            $this->caseLogo($x, $y, $barre);
+            $this->logoEquipe($equipe, $x + $barre * 0.5, $y + $barre / 2, $barre * 0.8);
+            $taille = min(54, $barre * 0.34);
+            $this->ligne(mb_strtoupper($equipe->nom), $taille, 18, 800, $this->encreDeLigne(), $x + $barre * 1.1 + 28, $y + $barre / 2 + $taille * 0.47, $largeur - $barre * 1.1 - 56);
             $y += $pas;
         }
     }
@@ -210,8 +303,8 @@ final class DessinDeListe extends Dessin
     {
         $p = $this->palette;
         $lignes = $this->lignes($poule);
-        $colonnes = ['joues' => ['J', 560], 'victoires' => ['G', 636], 'nuls' => ['N', 712], 'defaites' => ['P', 788], 'difference_buts' => ['Diff', 864], 'points' => ['Pts', 943]];
-        $pas = min(122, ($bas - $haut - 40) / max(1, count($lignes)));
+        $colonnes = ['joues' => ['J', $this->d - 430], 'victoires' => ['G', $this->d - 354], 'nuls' => ['N', $this->d - 278], 'defaites' => ['P', $this->d - 202], 'difference_buts' => ['Diff', $this->d - 126], 'points' => ['Pts', $this->d - 47]];
+        $pas = min(146, ($bas - $haut - 40) / max(1, count($lignes)));
         $y = $haut + max(0, ($bas - $haut - 40 - $pas * count($lignes)) / 2);
 
         foreach ($colonnes as [$libelle, $x]) {
@@ -220,18 +313,18 @@ final class DessinDeListe extends Dessin
 
         $y += 40;
 
-        foreach ($lignes as $ligne) {
+        foreach ($lignes as $rang => $ligne) {
             $barre = $pas * 0.74;
             $cy = $y + $barre / 2;
-            $this->rect(self::MARGE, $y, 900, $barre, $p->barre, 14);
-            $this->rect(self::MARGE, $y, $barre, $barre, $p->accent, 14);
-            $this->logoEquipe($ligne['equipe'], self::MARGE + $barre / 2, $cy, $barre * 0.78);
-            $this->rect(896, $y, 94, $barre, $p->accent, 14);
-            $taille = min(27, $barre * 0.36);
-            $this->ligne(mb_strtoupper($ligne['equipe']->nom), $taille, 14, 800, $p->encreBarre, self::MARGE + $barre + 22, $cy + $taille * 0.47, 510 - self::MARGE - $barre);
+            $this->fondDeLigne($this->g, $y, $this->d - $this->g, $barre, $rang);
+            $this->caseLogo($this->g, $y, $barre);
+            $this->logoEquipe($ligne['equipe'], $this->g + $barre / 2, $cy, $barre * 0.78);
+            $this->casePoints($this->d - 94, $y, 94, $barre);
+            $taille = min(30, $barre * 0.36);
+            $this->ligne(mb_strtoupper($ligne['equipe']->nom), $taille, 14, 800, $this->encreDeLigne(), $this->g + $barre + 22, $cy + $taille * 0.47, $this->d - 480 - $this->g - $barre);
 
             foreach ($colonnes as $cle => [, $x]) {
-                $this->texte($this->nombre($cle, $ligne[$cle]), $cle === 'points' ? $taille * 1.15 : $taille, $cle === 'points' ? 800 : 700, $cle === 'points' ? $p->sur($p->accent) : $p->encreBarre, $x, $cy + $taille * 0.5, 'c');
+                $this->texte($this->nombre($cle, $ligne[$cle]), $cle === 'points' ? $taille * 1.15 : $taille, $cle === 'points' ? 800 : 700, $cle === 'points' ? $this->encreDesPoints() : $this->encreDeLigne(), $x, $cy + $taille * 0.5, 'c');
             }
 
             $y += $pas;
@@ -248,7 +341,7 @@ final class DessinDeListe extends Dessin
      */
     private function lignes(Poule $poule): array
     {
-        return $this->affiche->type === TypeAffiche::Classement ? Classement::dePoule($poule) : $poule->equipes->map(fn (Equipe $equipe): array => ['equipe' => $equipe])->values()->all();
+        return $this->affiche->type === TypeAffiche::Classement ? Contenu::classement($this->affiche, $poule) : $poule->equipes->map(fn (Equipe $equipe): array => ['equipe' => $equipe])->values()->all();
     }
 
     /**
@@ -256,10 +349,10 @@ final class DessinDeListe extends Dessin
      */
     private function tableau(float $haut, float $bas): void
     {
-        $tours = Contenu::tableau($this->affiche->tournoi);
+        $tours = Contenu::tableau($this->affiche);
         $matchs = $tours[0];
         $niveaux = (int) log(count($matchs), 2);
-        $feuille = 368 - $niveaux * 70;
+        $feuille = 458 - $this->g - $niveaux * 70;
         $pas = min(150, ($bas - $haut) / count($matchs));
         $depart = $haut + ($bas - $haut - $pas * count($matchs)) / 2;
         $p = $this->palette;
@@ -278,11 +371,11 @@ final class DessinDeListe extends Dessin
                 }
             }
 
-            $bord = self::MARGE + $feuille;
+            $bord = $this->g + $feuille;
 
             for ($niveau = 0; $niveau < $niveaux; $niveau++) {
                 $suivantes = [];
-                $x = self::MARGE + $feuille + 12 + $niveau * 70;
+                $x = $this->g + $feuille + 12 + $niveau * 70;
                 $rang = $tours[$niveau] ?? [];
                 $debut = $cote * intdiv(count($matchs) >> $niveau, 2);
 
@@ -329,8 +422,8 @@ final class DessinDeListe extends Dessin
         $h = min(74, $pas * 0.74);
 
         foreach ($places as [$cy, $equipe]) {
-            $gauche = min($miroir(self::MARGE), $miroir(self::MARGE + $feuille));
-            $this->rect($gauche, $cy - $h / 2, $feuille, $h, $p->barre, 12);
+            $gauche = min($miroir($this->g), $miroir($this->g + $feuille));
+            $this->fondDeLigne($gauche, $cy - $h / 2, $feuille, $h, 0);
             $d = min($h * 0.76, $feuille * 0.28);
             $this->logoEquipe($equipe, $gauche + 8 + $d / 2, $cy, $d);
             $place = $feuille - $d - 24;
@@ -338,7 +431,7 @@ final class DessinDeListe extends Dessin
             $lignes = Gd::lignes(mb_strtoupper($equipe?->nom ?? 'À déterminer'), $this->u($taille), 800, $this->u($place), 2);
 
             foreach ($lignes as $i => $texte) {
-                $this->ligne($texte, $taille, 9, 800, $p->encreBarre, $gauche + $d + 16, $cy + $taille * 0.47 + ($i - (count($lignes) - 1) / 2) * $taille * 1.4, $place);
+                $this->ligne($texte, $taille, 9, 800, $this->encreDeLigne(), $gauche + $d + 16, $cy + $taille * 0.47 + ($i - (count($lignes) - 1) / 2) * $taille * 1.4, $place);
             }
         }
     }
@@ -374,6 +467,6 @@ final class DessinDeListe extends Dessin
         $parRang = $nombre <= 4 ? min(2, $nombre) : ($nombre <= 12 ? 3 : 4);
         $rangs = (int) ceil($nombre / $parRang);
         $hRang = min(250, ($bas - $haut) / $rangs);
-        $this->logosPartenaires(self::MARGE - 10, $haut + ($bas - $haut - $rangs * $hRang) / 2, 920, $hRang, $parRang, cartes: true);
+        $this->logosPartenaires($this->g - 10, $haut + ($bas - $haut - $rangs * $hRang) / 2, $this->d - $this->g + 20, $hRang, $parRang, cartes: true);
     }
 }
