@@ -31,7 +31,7 @@ final class Demarrage
             ['titre' => 'Faire valider votre accès', 'aide' => 'La plateforme examine votre demande avant d’ouvrir vos pages au public.', 'facultatif' => false,
                 'fait' => $organisation->valide_at !== null || $organisation->statut->estVisibleDuPublic(), 'lien' => AccesEtVisibilite::getUrl()],
             ['titre' => 'Créer votre premier tournoi', 'aide' => 'L’assistant de création propose des modèles prêts à l’emploi.', 'facultatif' => false,
-                'fait' => Tournoi::query()->exists(), 'lien' => TournoiResource::getUrl('index')],
+                'fait' => Tournoi::query()->exists(), 'lien' => TournoiResource::getUrl('index', ['action' => 'assistant'])],
             ['titre' => 'Ouvrir les inscriptions', 'aide' => 'Le tournoi devient visible et les présidents inscrivent leurs équipes.', 'facultatif' => false,
                 'fait' => Tournoi::query()->where('statut', '!=', StatutTournoi::Brouillon)->exists(), 'lien' => TournoiResource::getUrl('index')],
             ['titre' => 'Ajouter votre staff', 'aide' => 'Gestionnaires de match et contrôleurs.', 'facultatif' => true,

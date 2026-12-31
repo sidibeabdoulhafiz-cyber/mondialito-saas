@@ -5,7 +5,6 @@ namespace App\Models;
 use App\Enums\ChoixRepechage;
 use App\Enums\Fonction;
 use App\Enums\FormatTournoi;
-use App\Enums\RoleOrganisation;
 use App\Enums\StatutEquipe;
 use App\Enums\StatutTournoi;
 use App\Enums\SystemeCroisement;
@@ -13,7 +12,9 @@ use App\Exceptions\RegleTournoiEnfreinte;
 use App\Models\Concerns\ADesImages;
 use App\Models\Concerns\AppartientAOrganisation;
 use App\Support\Equipes\ListeAttente;
+use App\Support\Equipes\SuiviInscriptions;
 use App\Support\Facturation\Avantages;
+use App\Support\Filigrane;
 use App\Support\Marque;
 use App\Support\Paiements\Paiements;
 use App\Support\Push\AlertesPush;
@@ -284,7 +285,7 @@ class Tournoi extends Model
 
     /**
      * Inscription d'une équipe par son président ; l'organisation la valide ensuite. Tournoi complet : elle entre en
-     * liste d'attente.
+     * liste d'attente. Un compte sans rôle devient président d'équipe avec cette inscription : une seule validation.
      *
      * @param  array{nom: string, ville?: ?string, telephone: string}  $donnees
      *
@@ -296,8 +297,10 @@ class Tournoi extends Model
             throw new RegleTournoiEnfreinte('Les inscriptions ne sont pas ouvertes pour ce tournoi.');
         }
 
-        if ($this->organisation->roleDe($president) !== RoleOrganisation::PresidentEquipe) {
-            throw new RegleTournoiEnfreinte('Seul un président d’équipe accepté par l’organisation peut inscrire une équipe.');
+        if (! DemandePresidence::peutInscrire($president, $this->organisation)) {
+            throw new RegleTournoiEnfreinte($this->organisation->roleDe($president) === null
+                ? 'L’organisation a refusé votre demande : faites-en une nouvelle depuis votre espace.'
+                : 'Vous faites partie de l’équipe d’organisation : inscrivez vos équipes depuis l’espace organisateur.');
         }
 
         if ($this->equipes()->where('president_id', $president->getKey())->exists()) {
@@ -314,16 +317,30 @@ class Tournoi extends Model
         $equipe->president()->associate($president);
 
         try {
-            DB::transaction(function () use ($equipe): void {
+            DB::transaction(function () use ($equipe, $president): void {
                 static::query()->whereKey($this->id)->lockForUpdate()->first();   // deux présidents, une dernière place
                 $equipe->statut = $this->placesRestantes() > 0 ? StatutEquipe::EnAttente : StatutEquipe::ListeAttente;
                 $equipe->save();
+                DemandePresidence::reconnaitre($president, $this->organisation);
             });
         } catch (UniqueConstraintViolationException) {
             throw new RegleTournoiEnfreinte('Une équipe porte déjà ce nom dans ce tournoi, ou votre inscription a déjà été envoyée.');
         }
 
+        SuiviInscriptions::nouvelleEquipe($equipe);
+
         return $equipe;
+    }
+
+    /**
+     * Message WhatsApp prêt à envoyer : le nom du tournoi, l'appel aux équipes si les inscriptions sont ouvertes, le lien.
+     */
+    public function lienWhatsapp(): string
+    {
+        $texte = $this->nom.($this->statut === StatutTournoi::Ouvert ? ' : les inscriptions sont ouvertes, inscrivez votre équipe !' : '')
+            ."\n".route('organisation.tournoi', ['organisation' => $this->organisation->slug, 'tournoi' => $this->slug]);
+
+        return 'https://wa.me/?text='.rawurlencode(Filigrane::message($texte, $this->organisation));
     }
 
     public function formatDuTableau(): FormatDuTableau

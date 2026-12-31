@@ -2,8 +2,11 @@
 
 use App\Enums\RoleOrganisation;
 use App\Enums\StatutOrganisation;
+use App\Enums\StatutTournoi;
+use App\Filament\Organisateur\Resources\Tournois\Pages\EditTournoi;
 use App\Filament\Plateforme\Resources\Comptes\Pages\ManageComptes;
 use App\Models\Organisation;
+use App\Models\Tournoi;
 use App\Models\User;
 use App\Support\Comptes\SuppressionCompte;
 use Filament\Auth\Pages\Login;
@@ -15,6 +18,7 @@ use PragmaRX\Google2FAQRCode\Google2FA;
 beforeEach(function () {
     $this->organisation = Organisation::factory()->create(['statut' => StatutOrganisation::Active, 'slug' => 'toumodi']);
     $this->espace = 'http://localhost/organisateur/toumodi';
+    $this->tournoi = dansOrganisation($this->organisation, fn () => Tournoi::factory()->create(['statut' => StatutTournoi::Ouvert]));
 });
 
 test('propriétaire et administrateur activent la double authentification avant d\'entrer', function (RoleOrganisation $role) {
@@ -27,6 +31,22 @@ test('propriétaire et administrateur activent la double authentification avant 
     $membre->saveAppAuthenticationSecret('JBSWY3DPEHPK3PXP');
     $this->get($this->espace)->assertOk();
 })->with([RoleOrganisation::Proprietaire, RoleOrganisation::Administrateur]);
+
+test('avant le premier tournoi ouvert, l\'organisateur découvre son espace sans code ; l\'ouverture le demande', function () {
+    dansOrganisation($this->organisation, fn () => $this->tournoi->forceFill(['statut' => StatutTournoi::Brouillon])->saveQuietly());
+    $membre = User::factory()->create();
+    $this->organisation->ajouterMembre($membre, RoleOrganisation::Proprietaire);
+    $this->actingAs($membre)->get($this->espace)->assertOk();
+
+    entrerDansLEspace($membre, $this->organisation);
+    Livewire::test(EditTournoi::class, ['record' => $this->tournoi->ulid])->callAction('ouvrir')
+        ->assertRedirectContains('/multi-factor-authentication/set-up');
+    expect($this->tournoi->fresh()->statut)->toBe(StatutTournoi::Brouillon);
+
+    $membre->saveAppAuthenticationSecret('JBSWY3DPEHPK3PXP');
+    Livewire::test(EditTournoi::class, ['record' => $this->tournoi->ulid])->callAction('ouvrir')->assertNoRedirect();
+    expect($this->tournoi->fresh()->statut)->toBe(StatutTournoi::Ouvert);
+});
 
 test('elle reste facultative pour un gestionnaire de match', function () {
     $gestionnaire = User::factory()->create();

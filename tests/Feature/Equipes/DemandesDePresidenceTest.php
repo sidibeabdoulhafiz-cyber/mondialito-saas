@@ -6,9 +6,11 @@ use App\Enums\StatutOrganisation;
 use App\Exceptions\RegleTournoiEnfreinte;
 use App\Filament\Equipe\Pages\MonEspace;
 use App\Filament\Organisateur\Resources\DemandesPresidence\Pages\ListDemandesPresidence;
+use App\Mail\MessagePlateforme;
 use App\Models\DemandePresidence;
 use App\Models\Organisation;
 use App\Models\User;
+use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -24,23 +26,28 @@ test('tout compte ouvre l\'espace équipe d\'une organisation active, pas d\'une
     $this->actingAs($this->visiteur)
         ->get("http://localhost/espace/{$this->organisation->slug}")
         ->assertOk()
-        ->assertSee('Réservé aux présidents d’équipe');
+        ->assertSee('Inscrivez votre équipe');
 
     $this->actingAs($this->visiteur)
         ->get("http://localhost/espace/{$enAttente->slug}")
         ->assertNotFound();
 });
 
-test('un visiteur demande à devenir président d\'équipe', function () {
+test('un compte refusé fait une nouvelle demande, et l\'écran montre aussitôt qu\'elle est envoyée', function () {
+    Mail::fake();
+    dansOrganisation($this->organisation, fn () => DemandePresidence::factory()->create(['user_id' => $this->visiteur->id, 'statut' => StatutDemandePresidence::Refusee]));
     entrerDansLEspaceEquipe($this->visiteur, $this->organisation);
 
     Livewire::test(MonEspace::class)
         ->fillForm(['telephone' => '07 01 02 03 04', 'equipe' => 'Lions de Kokumbo'])
         ->call('demander')
         ->assertHasNoFormErrors()
-        ->assertNotified('Demande envoyée : l’organisation va l’examiner.');
+        ->assertNotified('Demande envoyée : l’organisation va l’examiner.')
+        ->assertSee('Votre demande est en cours d’examen')
+        ->assertDontSee('Envoyer ma demande');
 
-    $demande = DemandePresidence::sole();
+    Mail::assertSent(MessagePlateforme::class, fn (MessagePlateforme $mail): bool => str_starts_with($mail->sujet, 'Demande de présidence'));
+    $demande = DemandePresidence::query()->latest('id')->first();
 
     expect($demande->user_id)->toBe($this->visiteur->id)
         ->and($demande->organisation_id)->toBe($this->organisation->id)
@@ -74,7 +81,8 @@ test('une demande n\'est déposée qu\'une fois, et jamais par le staff', functi
     'membre du staff' => [true, 'Vous faites déjà partie de l’équipe d’organisation'],
 ]);
 
-test('l\'organisation accepte une demande : le compte devient président d\'équipe', function () {
+test('l\'organisation accepte une demande : le compte devient président d\'équipe et reçoit la réponse', function () {
+    Mail::fake();
     $demande = dansOrganisation($this->organisation, fn () => DemandePresidence::factory()->create(['user_id' => $this->visiteur->id]));
 
     entrerDansLEspace($this->admin, $this->organisation);
@@ -86,6 +94,7 @@ test('l\'organisation accepte une demande : le compte devient président d\'équ
     expect($demande->fresh()->statut)->toBe(StatutDemandePresidence::Acceptee)
         ->and($demande->fresh()->traitee_par)->toBe($this->admin->id)
         ->and($this->organisation->roleDe($this->visiteur))->toBe(RoleOrganisation::PresidentEquipe);
+    Mail::assertSent(MessagePlateforme::class, fn (MessagePlateforme $mail): bool => $mail->hasTo($this->visiteur->email) && $mail->sujet === 'Demande acceptée : inscrivez votre équipe');
 });
 
 test('l\'organisation refuse une demande avec une réponse, montrée au demandeur', function () {

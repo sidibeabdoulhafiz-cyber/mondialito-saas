@@ -14,12 +14,14 @@ use App\Filament\Organisateur\Resources\Tournois\Schemas\TournoiForm;
 use App\Filament\Support\Rubrique;
 use App\Filament\Support\TitresEnFrancais;
 use App\Models\Tournoi;
+use App\Support\Comptes\DoubleAuthentification;
 use App\Support\Tournois\RappelTirage;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -28,6 +30,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Livewire\Component;
 use UnitEnum;
 
 class TournoiResource extends Resource
@@ -142,7 +145,17 @@ class TournoiResource extends Resource
                 && auth()->user()->can('changerStatut', $record))
             ->requiresConfirmation($avertissement !== null)
             ->modalDescription($avertissement)
-            ->action(function (Tournoi $record) use ($statut): void {
+            ->action(function (Tournoi $record, Component $livewire) use ($statut): void {
+                // Le tournoi devient public : le code de connexion protège d'abord le compte.
+                if (! in_array($statut, [StatutTournoi::Brouillon, StatutTournoi::Annule], true) && DoubleAuthentification::estDue(auth()->user())) {
+                    redirect()->setIntendedUrl(static::getUrl('edit', ['record' => $record]));
+                    Notification::make()->warning()->title('Une étape avant l’ouverture : protégez votre compte avec un code.')
+                        ->body('Vous reviendrez ensuite au tournoi pour l’ouvrir.')->seconds(10)->send();
+                    $livewire->redirect(Filament::getCurrentPanel()->getSetUpRequiredMultiFactorAuthenticationUrl());
+
+                    return;
+                }
+
                 try {
                     $record->changerStatut($statut);
                 } catch (RegleTournoiEnfreinte $exception) {

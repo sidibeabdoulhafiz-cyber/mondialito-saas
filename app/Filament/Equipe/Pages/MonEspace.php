@@ -2,8 +2,8 @@
 
 namespace App\Filament\Equipe\Pages;
 
-use App\Enums\RoleOrganisation;
 use App\Enums\StatutDemandePresidence;
+use App\Enums\StatutEquipe;
 use App\Enums\StatutTournoi;
 use App\Exceptions\RegleTournoiEnfreinte;
 use App\Filament\Equipe\Resources\Equipes\EquipeResource;
@@ -25,14 +25,15 @@ use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\EmbeddedSchema;
 use Filament\Schemas\Components\Form;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 
 /**
  * Accueil de l'espace d'un président dans une organisation.
  *
- * Sans présidence : la demande à l'organisation, puis son suivi. Président accepté : les tournois
- * ouverts aux inscriptions et l'état de ses équipes.
+ * Ses équipes d'abord (prochain match, direct, dernier résultat), puis les tournois ouverts aux inscriptions. Un compte
+ * sans rôle y inscrit directement sa première équipe ; s'il a été refusé, il passe par une demande à l'organisation.
  *
  * @property-read Schema $form
  */
@@ -59,6 +60,14 @@ class MonEspace extends Page
     public function mount(): void
     {
         $this->form->fill();
+        $tournoi = EquipeResource::canCreate()
+            ? EquipeResource::tournoisOuverts()->firstWhere('ulid', request()->query('tournoi'))
+            : null;
+
+        // Bouton « Inscrire une équipe » de la page publique : le formulaire s'ouvre tout de suite.
+        if ($tournoi) {
+            $this->redirect(EquipeResource::getUrl('create', ['tournoi' => $tournoi->ulid]));
+        }
     }
 
     public function form(Schema $schema): Schema
@@ -88,12 +97,24 @@ class MonEspace extends Page
 
     public function content(Schema $schema): Schema
     {
-        if ($this->estPresident()) {
+        if (EquipeResource::canCreate()) {
+            $equipes = $this->mesEquipes();
+
             return $schema->components([
-                Callout::make('Vous êtes président d’équipe chez '.$this->organisation()->nom)
-                    ->description('Inscrivez vos équipes aux tournois ouverts. L’organisation valide chaque inscription.')
-                    ->success(),
-                ...$this->tournoisOuverts(),
+                ...($equipes === [] ? [
+                    Callout::make('Inscrivez votre équipe')
+                        ->description('Choisissez un tournoi ci-dessous. '.$this->organisation()->nom.' valide ensuite votre inscription et vous recevez la réponse par e-mail.')
+                        ->info(),
+                ] : $equipes),
+                ...$this->tournoisOuverts($equipes === []),
+            ]);
+        }
+
+        if ($this->organisation()->roleDe(Filament::auth()->user()) !== null) {
+            return $schema->components([
+                Callout::make('Vous faites partie de l’équipe d’organisation')
+                    ->description('Gérez les équipes de '.$this->organisation()->nom.' depuis l’espace organisateur.')
+                    ->info(),
             ]);
         }
 
@@ -108,15 +129,12 @@ class MonEspace extends Page
         }
 
         return $schema->components([
-            Callout::make('Réservé aux présidents d’équipe')
-                ->description('Seul le président d’une équipe peut l’inscrire. Faites la demande : '.$this->organisation()->nom.' la valide, puis vous pourrez inscrire votre équipe.')
-                ->warning(),
             ...($demande?->statut === StatutDemandePresidence::Refusee ? [
                 Callout::make('Votre demande précédente a été refusée')
-                    ->description($demande->reponse ?: 'Vous pouvez en faire une nouvelle.')
+                    ->description($demande->reponse ?: 'Expliquez votre situation à l’organisation : une nouvelle demande vous permettra d’inscrire votre équipe.')
                     ->danger(),
             ] : []),
-            Section::make('Devenir président d’équipe')
+            Section::make('Faire une nouvelle demande')
                 ->schema([$this->formulaireDeDemande()]),
         ]);
     }
@@ -135,6 +153,7 @@ class MonEspace extends Page
 
         Notification::make()->success()->title('Demande envoyée : l’organisation va l’examiner.')->send();
         $this->form->fill();
+        unset($this->cachedSchemas['content']);
     }
 
     private function formulaireDeDemande(): Component
@@ -150,30 +169,39 @@ class MonEspace extends Page
     }
 
     /**
+     * Les équipes des tournois en préparation ou en cours : l'état de l'inscription et les matchs du moment.
+     *
      * @return list<Component>
      */
-    private function tournoisOuverts(): array
+    private function mesEquipes(): array
     {
-        $tournois = Tournoi::query()
-            ->where('statut', StatutTournoi::Ouvert)
-            ->orderBy('date_debut')
-            ->get();
+        return EquipeResource::getEloquentQuery()
+            ->whereHas('tournoi', fn ($query) => $query->whereIn('statut', [StatutTournoi::Ouvert, StatutTournoi::EnCours]))
+            ->with('poule')->latest('id')->get()
+            ->map(fn (Equipe $equipe): Component => Section::make($equipe->nom)
+                ->description(collect([$equipe->tournoi->nom, $equipe->poule?->nom, $equipe->statut->getLabel()])->filter()->implode(' · '))
+                ->schema(array_map(fn (string $ligne): Text => Text::make($ligne), EquipeResource::matchsDuMoment($equipe)))
+                ->footerActions([
+                    Action::make('voirEquipe'.$equipe->ulid)->label($equipe->statut === StatutEquipe::Inscrite ? 'Mon équipe et mes joueurs' : 'Voir mon inscription')
+                        ->url(EquipeResource::getUrl('view', ['record' => $equipe])),
+                ]))->all();
+    }
+
+    /**
+     * @return list<Component>
+     */
+    private function tournoisOuverts(bool $direSilNyEnAPas): array
+    {
+        $tournois = EquipeResource::tournoisOuverts();
 
         if ($tournois->isEmpty()) {
-            return [
+            return ! $direSilNyEnAPas ? [] : [
                 Section::make('Tournois ouverts')
                     ->description('Aucun tournoi n’a ses inscriptions ouvertes pour le moment.'),
             ];
         }
 
-        $mesEquipes = Equipe::query()
-            ->where('president_id', Filament::auth()->id())
-            ->whereIn('tournoi_id', $tournois->modelKeys())
-            ->get()
-            ->keyBy('tournoi_id');
-
-        return $tournois->map(function (Tournoi $tournoi) use ($mesEquipes): Component {
-            $equipe = $mesEquipes->get($tournoi->getKey());
+        return $tournois->map(function (Tournoi $tournoi): Component {
             $places = $tournoi->placesRestantes();
             $frais = (int) $tournoi->montant_inscription > 0
                 ? number_format((int) $tournoi->montant_inscription, 0, ',', ' ').' F'
@@ -182,17 +210,14 @@ class MonEspace extends Page
             $description = collect([
                 $tournoi->date_debut ? 'À partir du '.$tournoi->date_debut->translatedFormat('j F Y') : null,
                 'Frais d’inscription : '.$frais,
-                $equipe ? 'Votre équipe : '.$equipe->nom.' ('.mb_strtolower($equipe->statut->getLabel()).')' : ($places > 0 ? 'Places restantes : '.$places : 'Complet'),
+                $places > 0 ? 'Places restantes : '.$places : 'Complet',
             ])->filter()->implode(' · ');
 
             return Section::make($tournoi->nom)
                 ->description($description)
                 ->footerActions([
-                    $equipe
-                        ? Action::make('voir'.$tournoi->ulid)->label('Voir mon équipe')->link()
-                            ->url(EquipeResource::getUrl('view', ['record' => $equipe]))
-                        : Action::make('inscrire'.$tournoi->ulid)->label($places > 0 ? 'Inscrire une équipe' : 'Rejoindre la liste d’attente')
-                            ->url(EquipeResource::getUrl('create', ['tournoi' => $tournoi->ulid])),
+                    Action::make('inscrire'.$tournoi->ulid)->label($places > 0 ? 'Inscrire une équipe' : 'Rejoindre la liste d’attente')
+                        ->url(EquipeResource::getUrl('create', ['tournoi' => $tournoi->ulid])),
                 ]);
         })->all();
     }
@@ -201,11 +226,6 @@ class MonEspace extends Page
     {
         /** @var Organisation */
         return Filament::getTenant();
-    }
-
-    private function estPresident(): bool
-    {
-        return $this->organisation()->roleDe(Filament::auth()->user()) === RoleOrganisation::PresidentEquipe;
     }
 
     private function derniereDemande(): ?DemandePresidence

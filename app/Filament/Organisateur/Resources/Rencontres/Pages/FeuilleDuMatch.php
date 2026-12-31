@@ -124,7 +124,9 @@ class FeuilleDuMatch extends Page
                     ? 'Le score actuel ('.$this->record->score().') a été saisi à la main : dès ce premier but, le score suivra les buts de la feuille.'
                     : null)
                 ->schema([
-                    $this->choixDuJoueur(),
+                    $this->choixDuJoueur()
+                        ->options(fn (): array => FeuilleDeMatch::buteursPossibles($this->record))
+                        ->helperText('Joueur absent de la liste ? Choisissez « Buteur inconnu » dans son équipe.'),
                     ToggleButtons::make('type')->label('Type')->options(TypeBut::class)->default(TypeBut::Normal->value)->inline()->required(),
                     $this->champMinute(),
                     Hidden::make('uuid')->default(fn (): string => (string) Str::uuid()),
@@ -346,7 +348,7 @@ class FeuilleDuMatch extends Page
         };
 
         [$libelle, $texte, $couleur, $cle] = match (true) {
-            $saisie instanceof But => [$saisie->type === TypeBut::Normal ? 'But' : $saisie->type->getLabel(), $saisie->joueur->nomComplet(), null, 'but'.$saisie->id],
+            $saisie instanceof But => [$saisie->type === TypeBut::Normal ? 'But' : $saisie->type->getLabel(), $saisie->joueur->inconnu ? 'Buteur inconnu' : $saisie->joueur->nomComplet(), null, 'but'.$saisie->id],
             $saisie instanceof Carton => [$saisie->type->getLabel(), $saisie->joueur->nomComplet().($saisie->raison ? ' · '.$saisie->raison : ''), $saisie->type->getColor(), 'carton'.$saisie->id],
             default => [$saisie->libelle(), (string) $saisie->details, 'gray', 'evenement'.$saisie->id],
         };
@@ -383,7 +385,7 @@ class FeuilleDuMatch extends Page
     {
         return Select::make('joueur')->label('Joueur')->required()->searchable()
             ->options(fn (): array => FeuilleDeMatch::joueursDuMatch($this->record))
-            ->helperText('Joueurs actifs des deux effectifs.');
+            ->helperText('Joueurs actifs des deux effectifs. Liste vide : ajoutez d’abord les joueurs dans « Équipes ».');
     }
 
     private function champMinute(): TextInput

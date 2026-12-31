@@ -3,6 +3,7 @@
 namespace App\Support\Comptes;
 
 use App\Models\User;
+use App\Support\Exploitation\Demo;
 use App\Support\Marque;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Illuminate\Support\Facades\Log;
@@ -16,6 +17,14 @@ final class DoubleAuthentification
     public static function application(): AppAuthentication
     {
         return AppAuthentication::make()->recoverable()->brandName(Marque::nom());
+    }
+
+    /**
+     * Le compte doit-il encore l'activer avant d'ouvrir un tournoi ? Jamais sur le site de démonstration.
+     */
+    public static function estDue(User $compte): bool
+    {
+        return blank($compte->getAppAuthenticationSecret()) && ! Demo::estActive();
     }
 
     /**

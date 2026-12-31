@@ -76,8 +76,8 @@ final class Guide
                 'intro' => 'Tout se fait dans l’espace équipe, depuis votre téléphone.',
                 'etapes' => [
                     ['Créez votre compte', 'Votre nom, votre e-mail et un mot de passe. Touchez ensuite le lien reçu par e-mail (regardez aussi les « indésirables »).'],
-                    ['Demandez à devenir président', 'Dans « Mon espace ». '.$organisation->nom.' examine votre demande.'],
                     ['Inscrivez votre équipe', 'Quand les inscriptions sont ouvertes : son nom, son logo, et les frais s’il y en a.'],
+                    ['Attendez la réponse', $organisation->nom.' valide l’inscription et vous recevez un e-mail.'],
                     ['Tournoi complet ?', 'Votre équipe entre en liste d’attente et prend la première place libérée.'],
                 ],
                 'astuce' => 'Un logo net et carré rend votre équipe plus belle sur les affiches.',

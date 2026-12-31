@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Enums\RoleOrganisation;
+use App\Models\DemandePresidence;
 use App\Models\Equipe;
 use App\Models\Organisation;
 use App\Models\User;
@@ -10,7 +11,8 @@ use App\Support\OrganisationCourante;
 
 /**
  * Le staff de l'organisation voit toutes les équipes ; propriétaire et administrateurs décident des inscriptions.
- * Un président voit et retire ses propres inscriptions, et en envoie de nouvelles.
+ * Un président voit et retire ses propres inscriptions, et en envoie de nouvelles. Un compte sans rôle inscrit sa première
+ * équipe sans demande préalable, sauf si l'organisation l'a refusé.
  */
 class EquipePolicy
 {
@@ -20,7 +22,7 @@ class EquipePolicy
     {
         $role = $this->role($user, $this->organisationCourante->get());
 
-        return $role !== null && ($role->estStaff() || $role === RoleOrganisation::PresidentEquipe);
+        return ($role?->estStaff() ?? false) || $this->create($user);
     }
 
     public function view(User $user, Equipe $equipe): bool
@@ -31,7 +33,9 @@ class EquipePolicy
 
     public function create(User $user): bool
     {
-        return $this->role($user, $this->organisationCourante->get()) === RoleOrganisation::PresidentEquipe;
+        $organisation = $this->organisationCourante->get();
+
+        return $organisation !== null && DemandePresidence::peutInscrire($user, $organisation);
     }
 
     public function update(User $user, Equipe $equipe): bool

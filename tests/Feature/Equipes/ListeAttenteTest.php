@@ -55,7 +55,7 @@ test('la place libérée va à la première équipe, prévenue par e-mail', func
     expect($premiere->fresh()->statut)->toBe(StatutEquipe::EnAttente)->and($seconde->fresh()->statut)->toBe(StatutEquipe::ListeAttente);
     Mail::assertSent(PlaceLiberee::class, 1);
     Mail::assertSent(PlaceLiberee::class, fn (PlaceLiberee $mail): bool => $mail->hasTo($this->president->email) && str_contains($mail->render(), 'Première'));
-    expect(($this->dans)(fn () => EmailJournal::query()->count()))->toBe(1);
+    expect(($this->dans)(fn () => EmailJournal::query()->where('modele', 'PlaceLiberee')->count()))->toBe(1);
 })->with([
     'équipe refusée' => [fn ($test) => $test->placees[0]->fresh()->changerStatut(StatutEquipe::Refusee)],
     'inscription retirée' => [fn ($test) => $test->placees[0]->fresh()->annuler()],
@@ -75,5 +75,5 @@ test('l’organisation ne dépasse pas le maximum, et rien n’avance une fois l
     ($this->dans)(fn () => $this->tournoi->forceFill(['statut' => StatutTournoi::EnCours])->saveQuietly());
     ($this->dans)(fn () => $this->placees[0]->fresh()->changerStatut(StatutEquipe::Refusee));
     expect($equipe->fresh()->statut)->toBe(StatutEquipe::ListeAttente);
-    Mail::assertNothingSent();
+    Mail::assertNotSent(PlaceLiberee::class);
 });

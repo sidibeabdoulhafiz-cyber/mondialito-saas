@@ -6,6 +6,7 @@ use App\Enums\RoleOrganisation;
 use App\Enums\StatutDemandePresidence;
 use App\Exceptions\RegleTournoiEnfreinte;
 use App\Models\Concerns\AppartientAOrganisation;
+use App\Support\Equipes\SuiviInscriptions;
 use App\Support\OrganisationCourante;
 use Database\Factories\DemandePresidenceFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -81,8 +82,45 @@ class DemandePresidence extends Model
         $demande->user()->associate($user);
         $demande->statut = StatutDemandePresidence::EnAttente;
         $demande->save();
+        SuiviInscriptions::nouvelleDemande($demande);
 
         return $demande;
+    }
+
+    /**
+     * Ce compte peut-il inscrire une équipe ? Un président, ou un compte sans rôle que l'organisation n'a pas refusé.
+     */
+    public static function peutInscrire(User $user, Organisation $organisation): bool
+    {
+        $role = $organisation->roleDe($user);
+
+        return $role === RoleOrganisation::PresidentEquipe || ($role === null && ! static::estRefuse($user, $organisation));
+    }
+
+    /**
+     * Refusé une fois, le compte attend que l'organisation accepte une nouvelle demande.
+     */
+    private static function estRefuse(User $user, Organisation $organisation): bool
+    {
+        $demandes = static::query()->where('organisation_id', $organisation->getKey())->where('user_id', $user->getKey())->oldest('id')->get();
+
+        return $demandes->contains('statut', StatutDemandePresidence::Refusee) && $demandes->last()->statut !== StatutDemandePresidence::Acceptee;
+    }
+
+    /**
+     * La première équipe inscrite donne le rôle de président ; une demande encore en attente n'a plus d'objet.
+     */
+    public static function reconnaitre(User $user, Organisation $organisation): void
+    {
+        if ($organisation->roleDe($user) !== null) {
+            return;
+        }
+
+        $organisation->ajouterMembre($user, RoleOrganisation::PresidentEquipe);
+        static::query()->where('organisation_id', $organisation->getKey())->where('user_id', $user->getKey())
+            ->where('statut', StatutDemandePresidence::EnAttente)
+            ->update(['statut' => StatutDemandePresidence::Acceptee, 'traitee_at' => now()]);
+        JournalAction::noter((int) $organisation->getKey(), 'role', 'Devenu président d’équipe en inscrivant son équipe', $user);
     }
 
     /**
@@ -97,6 +135,7 @@ class DemandePresidence extends Model
             JournalAction::noter((int) $this->organisation_id, 'role', 'Accepté comme président d’équipe', $this->user);
             $this->traiter(StatutDemandePresidence::Acceptee, $par, null);
         });
+        SuiviInscriptions::decisionSurLaDemande($this);
     }
 
     /**
@@ -106,6 +145,7 @@ class DemandePresidence extends Model
     {
         $this->verifierEnAttente();
         $this->traiter(StatutDemandePresidence::Refusee, $par, $reponse);
+        SuiviInscriptions::decisionSurLaDemande($this);
     }
 
     private function verifierEnAttente(): void

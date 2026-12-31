@@ -3,6 +3,7 @@
 namespace App\Filament\Equipe\Resources\Equipes;
 
 use App\Enums\StatutEquipe;
+use App\Enums\StatutRencontre;
 use App\Enums\StatutTournoi;
 use App\Filament\Equipe\Resources\Equipes\Pages\CreateEquipe;
 use App\Filament\Equipe\Resources\Equipes\Pages\ListEquipes;
@@ -189,18 +190,55 @@ class EquipeResource extends Resource
      */
     public static function matchsDe(Equipe $equipe): array
     {
+        return static::requeteDesMatchs($equipe)
+            ->orderByRaw('case when tour is null then 0 else 1 end')->orderBy('journee')->orderBy('tour')->orderBy('numero')
+            ->get()->map(fn (Rencontre $rencontre): string => static::ligneDeMatch($rencontre))->all();
+    }
+
+    /**
+     * Pour l'accueil : le match en direct, le prochain et le dernier résultat.
+     *
+     * @return list<string>
+     */
+    public static function matchsDuMoment(Equipe $equipe): array
+    {
+        $matchs = static::requeteDesMatchs($equipe)->orderBy('date_heure')->get();
+        $lignes = array_filter([
+            'En direct' => $matchs->firstWhere('statut', StatutRencontre::EnCours),
+            'Prochain match' => $matchs->first(fn (Rencontre $rencontre): bool => $rencontre->statut === StatutRencontre::Planifie && $rencontre->date_heure !== null),
+            'Dernier résultat' => $matchs->where('statut', StatutRencontre::Termine)->last(),
+        ]);
+
+        if ($lignes === []) {
+            return [match ($equipe->statut) {
+                StatutEquipe::EnAttente => $equipe->fraisAPayerEnLigne() ? 'Payez les frais d’inscription pour confirmer votre place.' : 'L’organisation examine votre inscription : vous recevrez sa réponse par e-mail.',
+                StatutEquipe::ListeAttente => 'Le tournoi est complet : vous serez prévenu par e-mail dès qu’une place se libère.',
+                StatutEquipe::Inscrite => 'Votre équipe est inscrite. Ajoutez vos joueurs : le calendrier s’affichera ici.',
+                default => 'Ouvrez votre inscription pour voir le détail.',
+            }];
+        }
+
+        return array_map(fn (string $titre, Rencontre $rencontre): string => $titre.' : '.static::ligneDeMatch($rencontre), array_keys($lignes), $lignes);
+    }
+
+    /**
+     * @return Builder<Rencontre>
+     */
+    private static function requeteDesMatchs(Equipe $equipe): Builder
+    {
         return Rencontre::query()
             ->with(['equipeDomicile', 'equipeExterieur'])
             ->where(fn ($query) => $query->where('equipe_domicile_id', $equipe->id)->orWhere('equipe_exterieur_id', $equipe->id))
-            ->publies()
-            ->orderByRaw('case when tour is null then 0 else 1 end')->orderBy('journee')->orderBy('tour')->orderBy('numero')
-            ->get()
-            ->map(fn (Rencontre $rencontre): string => (! $rencontre->estDePoule() ? $rencontre->libellePhase().' · ' : ($rencontre->journee ? 'J'.$rencontre->journee.' · ' : ''))
+            ->publies();
+    }
+
+    private static function ligneDeMatch(Rencontre $rencontre): string
+    {
+        return (! $rencontre->estDePoule() ? $rencontre->libellePhase().' · ' : ($rencontre->journee ? 'J'.$rencontre->journee.' · ' : ''))
                 .$rencontre->equipeDomicile->nom.' '.($rencontre->score() ?? 'contre').' '.$rencontre->equipeExterieur->nom
                 .' · '.($rencontre->texteForfait() ?? ($rencontre->statut->aCommence() || ! $rencontre->date_heure
                     ? $rencontre->statut->getLabel()
-                    : $rencontre->date_heure->translatedFormat('D j M à H\hi').($rencontre->terrain ? ', '.$rencontre->terrain : ''))))
-            ->all();
+                    : $rencontre->date_heure->translatedFormat('D j M à H\hi').($rencontre->terrain ? ', '.$rencontre->terrain : '')));
     }
 
     public static function getRelations(): array

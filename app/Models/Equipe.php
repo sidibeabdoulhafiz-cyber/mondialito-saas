@@ -11,6 +11,7 @@ use App\Models\Concerns\ADesImages;
 use App\Models\Concerns\AppartientAOrganisation;
 use App\Support\Carrieres\Carrieres;
 use App\Support\Equipes\ListeAttente;
+use App\Support\Equipes\SuiviInscriptions;
 use App\Support\Paiements\Paiements;
 use App\Support\Paiements\Payable;
 use Database\Factories\EquipeFactory;
@@ -21,6 +22,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Inscription d'une équipe à un tournoi, envoyée par son président ; validée par l'organisation, ou par le
@@ -211,6 +213,7 @@ class Equipe extends Model implements Payable
 
         $this->save();
         JournalAction::noter((int) $this->organisation_id, 'equipe', $this->nom.' : '.mb_strtolower($nouveau->getLabel()).($motif ? ' ('.$motif.')' : ''));
+        DB::afterCommit(fn () => SuiviInscriptions::decision($this));
     }
 
     public function aDesMatchs(): bool

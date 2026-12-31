@@ -55,6 +55,12 @@ class EditTournoi extends EditRecord
                 ->icon(Heroicon::OutlinedPrinter)
                 ->color('gray')
                 ->url(fn (Tournoi $record): string => route('tournoi.equipes.pdf', ['organisation' => $record->organisation, 'tournoi' => $record->ulid]), shouldOpenInNewTab: true),
+            Action::make('partager')
+                ->label('Partager sur WhatsApp')
+                ->icon(Heroicon::OutlinedShare)
+                ->color('gray')
+                ->visible(fn (Tournoi $record): bool => in_array($record->statut, [StatutTournoi::Ouvert, StatutTournoi::EnCours], true))
+                ->url(fn (Tournoi $record): string => $record->lienWhatsapp(), shouldOpenInNewTab: true),
             TournoiResource::actionRappelTirage(),
             ActionGroup::make(TournoiResource::actionsDeStatut())
                 ->label('Statut')
