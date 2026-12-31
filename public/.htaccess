@@ -23,3 +23,22 @@
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
 </IfModule>
+
+# Textes compressés : pages, styles et scripts arrivent plus vite sur un téléphone.
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/css text/xml application/xml application/rss+xml application/javascript text/javascript application/json application/ld+json application/manifest+json image/svg+xml
+</IfModule>
+
+# Fichiers gardés par le navigateur. Ceux de /build changent de nom à chaque version ; /css porte un numéro de version.
+<IfModule mod_headers.c>
+    <FilesMatch "\.(css|js|woff2?|png|jpe?g|webp|svg|ico)$">
+        Header set Cache-Control "public, max-age=2592000"
+    </FilesMatch>
+    <If "%{REQUEST_URI} =~ m#^/build/assets/#">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </If>
+    # Alertes : le téléphone doit toujours vérifier s'il a la dernière version.
+    <If "%{REQUEST_URI} =~ m#^/[^/]+\.js$#">
+        Header set Cache-Control "no-cache"
+    </If>
+</IfModule>

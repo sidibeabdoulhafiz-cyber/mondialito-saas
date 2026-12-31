@@ -1,6 +1,11 @@
 @extends('organisation.layout')
 
 @section('titre', 'Tournois')
+@section('description', 'Tournois de football de '.$organisation->nom.($organisation->ville ? ', '.$organisation->ville : '').' : inscriptions, matchs, scores et classements.')
+
+@push('meta')
+    {!! \App\Support\DonneesStructurees::balise([\App\Support\DonneesStructurees::organisation($organisation)]) !!}
+@endpush
 
 @section('tete')
     <section class="nuit">

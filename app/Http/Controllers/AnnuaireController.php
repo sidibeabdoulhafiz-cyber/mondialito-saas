@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Enums\StatutOrganisation;
 use App\Enums\StatutTournoi;
+use App\Models\CodePromo;
 use App\Models\Forfait;
+use App\Models\OffrePartenaire;
 use App\Models\Tournoi;
 use App\Support\OrganisationCourante;
 use Illuminate\Contracts\View\View;
@@ -37,6 +39,8 @@ class AnnuaireController extends Controller
             ->paginate(20)->withQueryString());
 
         return view('plateforme.annuaire', ['tournois' => $tournois, 'recherche' => $recherche, 'etat' => $request->string('etat')->toString(),
+            'promotion' => CodePromo::annonces()->first(),
+            'partenaires' => OffrePartenaire::query()->enCours()->where('sur_le_site', true)->limit(24)->get()->unique('partenaire'),
             'forfaits' => Forfait::query()->where('est_visible', true)->orderBy('ordre')->get()]);
     }
 }

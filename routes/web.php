@@ -12,6 +12,7 @@ use App\Http\Controllers\FeuilleDeMatchPdfController;
 use App\Http\Controllers\NotificationSasPayController;
 use App\Http\Controllers\ParrainageController;
 use App\Http\Controllers\PieceIdentiteController;
+use App\Http\Controllers\PlateformeController;
 use App\Http\Controllers\QuitterAssistanceController;
 use App\Http\Controllers\RecuWaveController;
 use App\Http\Controllers\ReferencementController;
@@ -127,7 +128,17 @@ Route::domain(config('app.domaine'))->middleware('throttle:30,1')->get('/espace/
 // Accueil de la plateforme : annuaire des tournois. Seulement sur le domaine principal.
 Route::domain(config('app.domaine'))->middleware('throttle:60,1')->get('/', AnnuaireController::class)->name('annuaire');
 
-Route::domain(config('app.domaine'))->get('/robots.txt', [ReferencementController::class, 'robots'])->name('robots');
+// Présentation aux organisateurs et partenaires de la plateforme.
+Route::domain(config('app.domaine'))->middleware('throttle:60,1')->controller(PlateformeController::class)->group(function (): void {
+    Route::get('/organiser-un-tournoi', 'organiser')->name('organiser');
+    Route::get('/organiser-un-tournoi/{sujet}', 'sujet')->name('organiser.sujet');
+    Route::get('/partenaires', 'partenaires')->name('partenaires');
+});
+
+Route::domain(config('app.domaine'))->controller(ReferencementController::class)->group(function (): void {
+    Route::get('/robots.txt', 'robots')->name('robots');
+    Route::get('/sitemap.xml', 'planDeLaPlateforme')->name('plan');
+});
 
 // Lien de parrainage d'un organisateur.
 Route::domain(config('app.domaine'))->middleware('throttle:30,1')->get('/parrainage/{code}', ParrainageController::class)->where('code', '[a-z0-9]{6,12}')->name('parrainage');

@@ -66,7 +66,7 @@ class AvantagesEtParrainage extends Page
         return Section::make('Promotions en cours')->key('promotions')->description($codes->isEmpty() ? 'Aucune promotion en ce moment.' : null)
             ->columns(['default' => 1, 'lg' => 2])
             ->schema($codes->map(fn (CodePromo $code): Section => Section::make($code->titre ?: $code->type->decrire($code->valeur))->key('promotion-'.$code->id)
-                ->description($code->conditions())
+                ->description(ucfirst($code->type->decrire($code->valeur)).'. '.$code->conditions())
                 ->footerActions([
                     Action::make('utiliser'.$code->id)->label('En profiter')->requiresConfirmation()->modalDescription($code->type->decrire($code->valeur).'. '.$code->conditions())
                         ->action(fn () => UtiliserUnCode::essayer($this, $code->code)),

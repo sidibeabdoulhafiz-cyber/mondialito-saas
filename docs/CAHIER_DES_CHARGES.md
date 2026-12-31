@@ -194,6 +194,8 @@ Rien de cela n'est écrit dans le code : prix, limites, fonctions, mention, type
 
 Affiches automatiques. L'organisateur choisit un modèle du catalogue, un match et une photo dont il a l'accord ; la plateforme place le logo, les couleurs, la date, le lieu, les places et les partenaires. Les marges sont fixes, les couleurs viennent du logo, une information absente n'est jamais inventée. La plateforme enrichit le catalogue depuis la console (nouveau fond du graphiste, types d'affiches et forfaits concernés).
 Codes promo et parrainage. Un code donne une réduction en % ou en F CFA, des mois ou des conceptions offerts ; il peut porter le nom de son apporteur. Un parrain et son filleul reçoivent chacun une récompense, une seule fois.
+
+Partenaires de la plateforme. Dans la console, la plateforme ajoute des partenaires et leurs offres aux organisateurs (détails, code, lien, dates, forfaits concernés). Chaque organisateur les retrouve dans « Avantages et parrainage », avec les promotions annoncées et son code de parrainage.
 Encaissement.
 Modèle A par défaut : chaque organisateur encaisse sur son propre compte SasPay ; ses identifiants sont enregistrés chiffrés dans son organisation. La plateforme ne détient jamais l'argent des organisateurs.
 Modèle B ensuite (paiement fractionné avec commission automatique), dès qu'un prestataire agréé l'accepte ; il doit s'ajouter sans réécriture. Le modèle C (la plateforme encaisse puis reverse) est exclu sans avis juridique favorable.

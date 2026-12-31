@@ -137,7 +137,7 @@ test('les robots sont tenus à l’écart hors production, et des pages privées
     $this->get($this->site.'/robots.txt')->assertOk()->assertSee("Disallow: /\n", false);
     app()->detectEnvironment(fn () => 'production');
     $this->get($this->site.'/robots.txt')->assertSee('Allow: /')->assertSee('Disallow: /licence/')->assertSee('/sitemap.xml');
-    $this->get('http://'.config('app.domaine').'/robots.txt')->assertSee('Disallow: /organisateur')->assertDontSee('Sitemap');
+    $this->get('http://'.config('app.domaine').'/robots.txt')->assertSee('Disallow: /organisateur')->assertSee('Sitemap: ');
 });
 
 test('la billetterie et les votes ont chacun leur page', function () {

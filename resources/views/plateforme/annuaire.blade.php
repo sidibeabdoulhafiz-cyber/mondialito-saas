@@ -1,23 +1,14 @@
-<!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Tournois · {{ \App\Support\Marque::nom() }}</title>
-    <meta name="description" content="Tous les tournois de football : inscriptions ouvertes, scores et résultats.">
-    @if ($favicon = \App\Support\Marque::favicon())<link rel="icon" href="{{ $favicon }}">@endif
-    @include('organisation.partials.base')
-</head>
-<body>
-    <a class="evitement" href="#contenu">Aller au contenu</a>
-    <header class="haut">
-        <div class="cadre">
-            <a class="logo" href="/">@if ($logo = \App\Support\Marque::logo())<img src="{{ $logo }}" alt="{{ \App\Support\Marque::nom() }}" height="44">@else{{ \App\Support\Marque::nom() }}@endif</a>
-            <a class="bouton" href="/organisateur">Organisateur</a>
-            <a class="compte" href="/espace" aria-label="Espace équipe">@include('organisation.partials.icone', ['nom' => 'Compte'])</a>
-        </div>
-    </header>
-    <main id="contenu" tabindex="-1">
+@extends('plateforme.layout', ['canonique' => $tournois->currentPage() > 1 ? $tournois->url($tournois->currentPage()) : url('/')])
+
+@section('titre', 'Tournois de football')
+@section('description', 'Tous les tournois de football : inscriptions ouvertes, scores et résultats.')
+
+@push('meta')
+    @if ($recherche !== '' || $etat)<meta name="robots" content="noindex, follow">@endif
+    {!! \App\Support\DonneesStructurees::balise(\App\Support\DonneesStructurees::plateforme()) !!}
+@endpush
+
+@section('contenu')
         <section class="nuit"><div class="cadre">
             <h1>Trouver un tournoi</h1>
             <p class="repere">Inscriptions, scores et résultats de tous les tournois.</p>
@@ -62,11 +53,14 @@
                 <li><strong>Ouvrez les inscriptions</strong>Les présidents inscrivent leur équipe et leurs joueurs. Vous validez.</li>
                 <li><strong>Jouez, publiez</strong>Vous saisissez le score, votre page publique et le classement suivent.</li>
             </ol>
-            <a class="bouton accent" href="/organisateur/register">Créer mon tournoi</a>
+            <p class="boutons"><a class="bouton accent" href="/organisateur/register">Créer mon tournoi</a><a class="bouton clair" href="/organiser-un-tournoi">Voir comment ça marche</a></p>
         </div></section>
         @if ($forfaits->isNotEmpty())
             <section class="page" aria-labelledby="forfaits">
                 <h2 id="forfaits">Les forfaits</h2>
+                @if ($promotion)
+                    <p class="promotion"><strong>{{ $promotion->titre ?: 'Offre du moment' }}</strong> {{ $promotion->type->decrire($promotion->valeur) }}, avec le code <strong>{{ $promotion->code }}</strong>. {{ $promotion->conditions() }}</p>
+                @endif
                 <ul class="offres">
                     @foreach ($forfaits as $forfait)
                         <li @class(['choisie' => $forfait->mis_en_avant])>
@@ -80,13 +74,14 @@
                 </ul>
             </section>
         @endif
-    </main>
-    <footer class="pied"><div class="cadre">
-        <div><h2>{{ \App\Support\Marque::nom() }}</h2></div>
-        <nav aria-label="Espaces"><ul>
-            <li><a href="/organisateur">Espace organisateur</a></li>
-            <li><a href="/espace">Espace équipe</a></li>
-        </ul></nav>
-    </div></footer>
-</body>
-</html>
+        @if ($partenaires->isNotEmpty())
+            <section class="cadre partenaires" aria-labelledby="partenaires">
+                <div class="titre-section"><h2 id="partenaires">Nos partenaires</h2><p><a href="/partenaires">Voir leurs offres</a></p></div>
+                <ul>
+                    @foreach ($partenaires as $partenaire)
+                        <li>@if ($partenaire->urlImage('logo'))<img src="{{ $partenaire->urlImage('logo') }}" alt="{{ $partenaire->partenaire }}" width="140" height="64" loading="lazy" decoding="async">@else<strong>{{ $partenaire->partenaire }}</strong>@endif</li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
+@endsection

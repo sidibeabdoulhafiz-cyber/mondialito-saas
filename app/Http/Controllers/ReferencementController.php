@@ -6,11 +6,13 @@ use App\Enums\Fonction;
 use App\Models\Actualite;
 use App\Models\Circuit;
 use App\Models\OffreBillet;
+use App\Models\OffrePartenaire;
 use App\Models\Tournoi;
 use App\Models\Vote;
 use App\Support\Actualites;
 use App\Support\Exploitation\Demo;
 use App\Support\OrganisationCourante;
+use App\Support\PagesOrganisateur;
 use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -61,6 +63,28 @@ class ReferencementController extends Controller
             Circuit::query()->publies()->get(['id', 'slug', 'updated_at'])->each(fn (Circuit $circuit) => $pages->push(['/circuits/'.$circuit->slug, $circuit->updated_at]));
         }
 
+        return $this->xml($pages);
+    }
+
+    /**
+     * Pages du domaine principal. Chaque organisation a son propre plan, sur son adresse.
+     */
+    public function planDeLaPlateforme(): Response
+    {
+        $pages = collect([['/'], ['/organiser-un-tournoi'], ...array_map(fn (string $sujet): array => ['/organiser-un-tournoi/'.$sujet], array_keys(PagesOrganisateur::toutes()))]);
+
+        if ($offre = OffrePartenaire::query()->enCours()->where('sur_le_site', true)->get()->sortByDesc('updated_at')->first()) {
+            $pages->push(['/partenaires', $offre->updated_at]);
+        }
+
+        return $this->xml($pages);
+    }
+
+    /**
+     * @param  Collection<int, array{0: string, 1?: mixed, 2?: ?string}>  $pages
+     */
+    private function xml(Collection $pages): Response
+    {
         $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n"
             .'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'."\n"
             .$pages->map(fn (array $page): string => '  <url><loc>'.e(url($page[0])).'</loc>'
@@ -78,7 +102,7 @@ class ReferencementController extends Controller
     {
         $contenu = app()->isProduction() && ! Demo::estActive()
             ? "User-agent: *\nAllow: /\n".implode('', array_map(fn (string $chemin): string => 'Disallow: '.$chemin."\n", self::ROBOTS_INTERDITS))
-                .(request()->routeIs('organisation.robots') ? "\nSitemap: ".url('/sitemap.xml')."\n" : '')
+                ."\nSitemap: ".url('/sitemap.xml')."\n"
             : "User-agent: *\nDisallow: /\n";
 
         return response($contenu, 200, ['Content-Type' => 'text/plain; charset=UTF-8']);

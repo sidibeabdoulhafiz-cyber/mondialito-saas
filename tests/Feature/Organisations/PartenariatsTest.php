@@ -77,7 +77,7 @@ test('une promotion annoncée s’utilise d’un geste, un code privé reste cac
     CodePromo::query()->create(['code' => 'SECRET', 'titre' => 'Offre privée', 'type' => TypeAvantage::Conceptions, 'valeur' => 2, 'est_actif' => true]);
 
     entrerDansLEspace($this->proprietaire, $this->organisation);
-    Livewire::test(AvantagesEtParrainage::class)->assertSee('Offre de rentrée')->assertDontSee('Offre privée')
+    Livewire::test(AvantagesEtParrainage::class)->assertSee('Offre de rentrée')->assertSee('2 conceptions d’affiche offertes')->assertDontSee('Offre privée')
         ->callAction(TestAction::make('utiliser'.$annonce->id)->schemaComponent('promotions.promotion-'.$annonce->id, schema: 'content'));
 
     expect(Avantage::query()->sole()->libelle)->toBe('Code RENTREE');

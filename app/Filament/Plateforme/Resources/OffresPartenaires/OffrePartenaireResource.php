@@ -37,7 +37,7 @@ class OffrePartenaireResource extends Resource
 
     protected static ?string $model = OffrePartenaire::class;
 
-    protected static ?string $slug = 'partenaires';
+    protected static ?string $slug = 'offres-partenaires';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedGift;
 
