@@ -12,6 +12,7 @@ use App\Http\Controllers\FeuilleDeMatchPdfController;
 use App\Http\Controllers\NotificationSasPayController;
 use App\Http\Controllers\ParrainageController;
 use App\Http\Controllers\PieceIdentiteController;
+use App\Http\Controllers\QuitterAssistanceController;
 use App\Http\Controllers\RecuWaveController;
 use App\Http\Controllers\ReferencementController;
 use App\Http\Controllers\SanteController;
@@ -152,6 +153,9 @@ Route::domain(config('app.domaine'))->middleware('throttle:60,1')->withoutMiddle
 // Pièce d'identité d'un organisateur : pour la plateforme seulement, jusqu'à sa décision.
 Route::domain(config('app.domaine'))->middleware('throttle:60,1')->get('/plateforme/identites/{verification}/{face}', PieceIdentiteController::class)
     ->whereNumber('verification')->whereIn('face', ['recto', 'verso'])->name('identite.photo');
+
+// Fin de l'aide apportée à une organisation par un super administrateur.
+Route::domain(config('app.domaine'))->middleware('throttle:30,1')->post('/plateforme/assistance/quitter', QuitterAssistanceController::class)->name('assistance.quitter');
 
 // Facture d'un organisateur : elle reste ouverte quand sa gestion est suspendue, pour qu'il puisse payer.
 Route::domain(config('app.domaine'))->middleware(['throttle:30,1', ExigerDoubleAuthentification::class])->controller(FactureController::class)->group(function (): void {

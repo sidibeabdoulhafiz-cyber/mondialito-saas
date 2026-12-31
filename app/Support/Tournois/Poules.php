@@ -2,6 +2,7 @@
 
 namespace App\Support\Tournois;
 
+use App\Enums\Fonction;
 use App\Enums\StatutEquipe;
 use App\Enums\StatutTournoi;
 use App\Exceptions\RegleTournoiEnfreinte;
@@ -232,6 +233,8 @@ class Poules
      */
     private static function verifierModifiable(Tournoi $tournoi): void
     {
+        $tournoi->organisation->exigerLaFonction(Fonction::TirageEtPoules);
+
         if ($motif = self::motifFige($tournoi)) {
             throw new RegleTournoiEnfreinte($motif);
         }

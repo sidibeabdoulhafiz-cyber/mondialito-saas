@@ -35,7 +35,9 @@ class PageLegaleResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedScale;
 
-    protected static string|UnitEnum|null $navigationGroup = Rubrique::PagePublique;
+    protected static string|UnitEnum|null $navigationGroup = Rubrique::Reglages;
+
+    protected static ?string $navigationParentItem = 'Accès et visibilité';
 
     protected static ?int $navigationSort = 95;
 

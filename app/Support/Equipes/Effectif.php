@@ -2,6 +2,7 @@
 
 namespace App\Support\Equipes;
 
+use App\Enums\Fonction;
 use App\Enums\RoleOrganisation;
 use App\Models\Equipe;
 use App\Models\Joueur;
@@ -383,6 +384,10 @@ class Effectif
     private static function verifierAutorisation(User $par, Equipe $equipe): void
     {
         abort_unless(self::peutGerer($par, $equipe), 403);
+
+        if (! $equipe->organisation->aLaFonction(Fonction::Effectifs)) {
+            throw ValidationException::withMessages(['nom' => $equipe->organisation->messageFonctionFermee(Fonction::Effectifs)]);
+        }
 
         if (! self::peutModifier($equipe, $par)) {
             throw ValidationException::withMessages(['nom' => $equipe->estEnLice() && $equipe->estVerrouillee()

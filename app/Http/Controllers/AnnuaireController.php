@@ -25,7 +25,8 @@ class AnnuaireController extends Controller
         $etat = self::ETATS[$request->string('etat')->toString()] ?? null;
 
         $tournois = $organisationCourante->sansFiltre(fn () => Tournoi::query()->publics()
-            ->whereHas('organisation', fn (Builder $query) => $query->where('statut', StatutOrganisation::Active)->where('dans_annuaire', true))
+            ->whereHas('organisation', fn (Builder $query) => $query->where('statut', StatutOrganisation::Active)->where('dans_annuaire', true)
+                ->where(fn (Builder $query) => $query->whereNull('fonctions_forcees->page-publique')->orWhere('fonctions_forcees->page-publique', true)))
             ->when($etat, fn (Builder $query) => $query->where('statut', $etat))
             ->when($recherche !== '', fn (Builder $query) => $query->where(fn (Builder $query) => $query
                 ->whereLike('nom', '%'.$recherche.'%')->orWhereLike('lieu', '%'.$recherche.'%')

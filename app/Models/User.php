@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\RoleOrganisation;
 use App\Enums\StatutOrganisation;
 use App\Models\Concerns\AIdentifiantPublic;
+use App\Support\Organisations\Assistance;
 use Database\Factories\UserFactory;
 use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthentication;
 use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthenticationRecovery;
@@ -17,6 +18,7 @@ use Filament\Panel;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -47,6 +49,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             'password' => 'hashed',
             'est_super_admin' => 'boolean',
             'supprime_at' => 'datetime',
+            'bloque_at' => 'datetime',
         ];
     }
 
@@ -78,10 +81,25 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return $this->est_super_admin === true;
     }
 
+    public function estBloque(): bool
+    {
+        return $this->bloque_at !== null;
+    }
+
+    /**
+     * Super administrateurs qui peuvent encore se connecter.
+     *
+     * @param  Builder<User>  $query
+     */
+    public function scopeSuperAdminsActifs(Builder $query): void
+    {
+        $query->where('est_super_admin', true)->whereNull('supprime_at')->whereNull('bloque_at');
+    }
+
     public function canAccessPanel(Panel $panel): bool
     {
-        // Compte anonymisé : plus aucune connexion.
-        if ($this->supprime_at !== null) {
+        // Compte anonymisé ou bloqué par la plateforme : plus aucune connexion.
+        if ($this->supprime_at !== null || $this->estBloque()) {
             return false;
         }
 
@@ -103,7 +121,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     {
         return $panel->getId() === 'equipe'
             ? $this->organisationsPresidees()->get()
-            : $this->organisationsGerees()->get();
+            : $this->organisationsGerees()->get()->push(Assistance::organisation($this))->filter()->unique('id')->values();
     }
 
     /**
@@ -120,7 +138,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             return $tenant->statut === StatutOrganisation::Active;
         }
 
-        return $this->organisationsGerees()->whereKey($tenant->getKey())->exists();
+        return Assistance::estEnCours($tenant, $this) || $this->organisationsGerees()->whereKey($tenant->getKey())->exists();
     }
 
     /**

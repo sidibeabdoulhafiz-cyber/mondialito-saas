@@ -7,6 +7,7 @@ use App\Models\JournalAction;
 use App\Models\Membre;
 use App\Models\Organisation;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -28,6 +29,52 @@ final class Staff
             ->all();
     }
 
+    /**
+     * Le staff se change par ses administrateurs, et par la plateforme depuis sa console.
+     */
+    private static function peutChanger(User $par, Organisation $organisation): bool
+    {
+        return $par->estSuperAdmin() || self::peutGerer($par, $organisation);
+    }
+
+    /**
+     * La plateforme confie l'organisation à un autre compte ; l'ancien propriétaire en reste administrateur.
+     *
+     * @throws ValidationException
+     */
+    public static function changerDeProprietaire(Organisation $organisation, User $par, string $email): User
+    {
+        abort_unless($par->estSuperAdmin(), 403);
+        $nouveau = self::compte($email);
+        $actuel = $organisation->roleDe($nouveau);
+
+        if ($actuel === RoleOrganisation::PresidentEquipe || $actuel === RoleOrganisation::Proprietaire || $nouveau->estBloque()) {
+            throw ValidationException::withMessages(['email' => match (true) {
+                $nouveau->estBloque() => 'Ce compte est bloqué.',
+                $actuel === RoleOrganisation::Proprietaire => 'Ce compte est déjà le propriétaire.',
+                default => 'Cette personne est président d’équipe dans cette organisation : elle ne peut pas en être propriétaire.',
+            }]);
+        }
+
+        DB::transaction(function () use ($organisation, $nouveau): void {
+            $organisation->adhesions()->where('role', RoleOrganisation::Proprietaire)->get()->each(fn (Membre $membre) => $membre->forceFill(['role' => RoleOrganisation::Administrateur])->save());
+            $organisation->membres()->syncWithoutDetaching([$nouveau->id => ['role' => RoleOrganisation::Proprietaire->value]]);
+            app(Roles::class)->oublier();
+            JournalAction::noter($organisation, 'role', 'Nouveau propriétaire, nommé par la plateforme', $nouveau);
+        });
+
+        return $nouveau;
+    }
+
+    /**
+     * @throws ValidationException
+     */
+    private static function compte(string $email): User
+    {
+        return User::query()->whereRaw('lower(email) = ?', [mb_strtolower(trim($email))])->first()
+            ?? throw ValidationException::withMessages(['email' => 'Aucun compte avec cet e-mail : la personne doit d’abord créer son compte, puis vous l’ajoutez.']);
+    }
+
     public static function peutGerer(?User $user, Organisation $organisation): bool
     {
         return $user !== null && ($organisation->roleDe($user)?->peutAdministrer() ?? false);
@@ -40,12 +87,7 @@ final class Staff
     {
         self::verifier($organisation, $par, $role);
 
-        $user = User::query()->whereRaw('lower(email) = ?', [mb_strtolower(trim($email))])->first();
-
-        if (! $user) {
-            throw ValidationException::withMessages(['email' => 'Aucun compte avec cet e-mail : la personne doit d’abord créer son compte, puis vous l’ajoutez.']);
-        }
-
+        $user = self::compte($email);
         $actuel = $organisation->roleDe($user);
 
         if ($actuel === RoleOrganisation::PresidentEquipe) {
@@ -87,7 +129,7 @@ final class Staff
      */
     public static function retirer(Organisation $organisation, User $par, Membre $membre): void
     {
-        abort_unless(self::peutGerer($par, $organisation), 403);
+        abort_unless(self::peutChanger($par, $organisation), 403);
         self::verifierModifiable($organisation, $par, $membre);
 
         JournalAction::noter($organisation, 'role', 'Retiré du staff : '.$membre->role->libelle(), User::query()->find($membre->user_id));
@@ -96,7 +138,7 @@ final class Staff
 
     private static function verifier(Organisation $organisation, User $par, RoleOrganisation $role): void
     {
-        abort_unless(self::peutGerer($par, $organisation), 403);
+        abort_unless(self::peutChanger($par, $organisation), 403);
 
         if (! array_key_exists($role->value, self::rolesAttribuables())) {
             throw ValidationException::withMessages(['role' => 'Ce rôle ne se donne pas depuis le staff.']);
