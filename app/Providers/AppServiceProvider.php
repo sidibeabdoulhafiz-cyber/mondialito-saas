@@ -7,6 +7,7 @@ use App\Models\Organisation;
 use App\Models\User;
 use App\Support\Exploitation\Demo;
 use App\Support\OrganisationCourante;
+use App\Support\Organisations\Roles;
 use App\Support\Push\EnvoiPush;
 use App\Support\Push\EnvoiWebPush;
 use App\Support\Sms\EnvoiSms;
@@ -28,6 +29,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(OrganisationCourante::class);
+        $this->app->scoped(Roles::class);
         $this->app->bind(EnvoiPush::class, EnvoiWebPush::class);
         // À remplacer selon config('sms.fournisseur') quand un prestataire sera choisi.
         $this->app->bind(EnvoiSms::class, EnvoiSmsTest::class);
@@ -55,9 +57,9 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // Drapeaux de fonctionnalités (cahier des charges) : une fonction est ouverte à une organisation si son
-        // forfait la comprend. Sans forfait attribué (organisations pilotes), tout est ouvert.
+        // forfait la comprend, sauf accès réglé à la main par la plateforme. Sans forfait (pilotes), tout est ouvert.
         foreach (Fonction::cases() as $fonction) {
-            Feature::define($fonction->drapeau(), fn (Organisation $organisation): bool => $organisation->forfait?->inclut($fonction) ?? true);
+            Feature::define($fonction->drapeau(), fn (Organisation $organisation): bool => $organisation->accesPrevu($fonction));
         }
     }
 }

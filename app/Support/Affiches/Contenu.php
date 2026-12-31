@@ -6,9 +6,11 @@ use App\Enums\StatutRencontre;
 use App\Enums\SystemeCroisement;
 use App\Enums\TypeAffiche;
 use App\Models\Affiche;
+use App\Models\Equipe;
 use App\Models\Poule;
 use App\Models\Rencontre;
 use App\Models\Tournoi;
+use App\Support\Tournois\Classement;
 use App\Support\Tournois\PhaseFinale;
 use App\Support\Tournois\TableauPersonnalise;
 use Illuminate\Support\Collection;
@@ -23,6 +25,10 @@ final class Contenu
      */
     public static function programme(Affiche $affiche): Collection
     {
+        if ($affiche->exemple) {
+            return $affiche->exemple->programme();
+        }
+
         return $affiche->tournoi->rencontres()->publies()->with(['equipeDomicile', 'equipeExterieur'])
             ->where('statut', '!=', StatutRencontre::Annule->value)
             ->when($affiche->poule_id, fn ($query) => $query->where('poule_id', $affiche->poule_id))
@@ -35,8 +41,56 @@ final class Contenu
      */
     public static function poules(Affiche $affiche): Collection
     {
+        if ($affiche->exemple) {
+            return $affiche->exemple->poules();
+        }
+
         return Poule::query()->where('tournoi_id', $affiche->tournoi_id)->when($affiche->poule_id, fn ($query) => $query->whereKey($affiche->poule_id))
             ->with('equipes')->has('equipes')->orderBy('ordre')->orderBy('id')->get();
+    }
+
+    /**
+     * Classement d'une poule, ligne par ligne.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function classement(Affiche $affiche, Poule $poule): array
+    {
+        return $affiche->exemple ? $affiche->exemple->classement($poule) : Classement::dePoule($poule);
+    }
+
+    /**
+     * Tours dont tous les matchs publiés sont joués : une journée de poules, les barrages, un tour du tableau final.
+     *
+     * @return array<string, array{nom: string, matchs: Collection<int, Rencontre>}>
+     */
+    public static function toursTermines(Tournoi $tournoi): array
+    {
+        return $tournoi->rencontres()->publies()->with(['equipeDomicile', 'equipeExterieur', 'poule'])
+            ->where('statut', '!=', StatutRencontre::Annule->value)
+            ->orderBy('tour')->orderBy('journee')->orderBy('est_petite_finale')->orderBy('ordre')->orderBy('date_heure')->orderBy('id')->get()
+            ->groupBy(fn (Rencontre $rencontre): string => match (true) {
+                $rencontre->estDuTableau() => 'tableau:'.$rencontre->tour,
+                $rencontre->estDuBarrage() => 'barrage',
+                default => 'journee:'.(int) $rencontre->journee,
+            })
+            ->filter(fn (Collection $matchs): bool => $matchs->every(fn (Rencontre $rencontre): bool => $rencontre->statut === StatutRencontre::Termine && $rencontre->score() !== null))
+            ->map(fn (Collection $matchs, string $cle): array => ['nom' => match (true) {
+                $matchs->first()->estDuTableau() => PhaseFinale::nomDuTour($matchs),
+                $cle === 'barrage' => 'Barrages',
+                $cle === 'journee:0' => 'Phase de poules',
+                default => ($journee = (int) $matchs->first()->journee) === 1 ? '1re journée' : $journee.'e journée',
+            }, 'matchs' => $matchs->values()])->all();
+    }
+
+    /**
+     * Le tour choisi pour cette affiche, ou null s'il n'est plus terminé.
+     *
+     * @return array{nom: string, matchs: Collection<int, Rencontre>}|null
+     */
+    public static function tour(Affiche $affiche): ?array
+    {
+        return $affiche->exemple ? $affiche->exemple->tour() : (self::toursTermines($affiche->tournoi)[(string) $affiche->tour] ?? null);
     }
 
     /**
@@ -44,8 +98,13 @@ final class Contenu
      *
      * @return list<list<?Rencontre>>
      */
-    public static function tableau(Tournoi $tournoi): array
+    public static function tableau(Affiche $affiche): array
     {
+        if ($affiche->exemple) {
+            return $affiche->exemple->tableau();
+        }
+
+        $tournoi = $affiche->tournoi;
         $tours = PhaseFinale::tours($tournoi, publiesSeulement: true)
             ->map(fn (Collection $matchs): array => $matchs->where('est_petite_finale', false)->sortBy('ordre')->values()->all())->values()->all();
         $premier = count($tours[0] ?? []);
@@ -70,18 +129,37 @@ final class Contenu
     }
 
     /**
+     * Le champion enregistré, sinon le vainqueur de la finale jouée.
+     */
+    public static function champion(Tournoi $tournoi): ?Equipe
+    {
+        if ($tournoi->champion) {
+            return $tournoi->champion;
+        }
+
+        $dernier = PhaseFinale::tours($tournoi, publiesSeulement: true)->last()?->where('est_petite_finale', false);
+        $finale = $dernier?->count() === 1 ? $dernier->first() : null;
+        $vainqueur = $finale?->vainqueurId();
+
+        return $vainqueur === null ? null : ($vainqueur === (int) $finale->equipe_domicile_id ? $finale->equipeDomicile : $finale->equipeExterieur);
+    }
+
+    /**
      * Pourquoi l'affiche serait vide, ou null.
      */
     public static function manque(Affiche $affiche): ?string
     {
         return match ($affiche->type) {
+            TypeAffiche::Tour => self::tour($affiche) === null ? 'Aucun tour terminé pour ce choix : il faut le score de tous ses matchs.' : null,
+            TypeAffiche::HommeDuMatch => blank($affiche->nomDuJoueur()) || ! $affiche->equipeDuJoueur() ? 'Choisissez l’homme du match, ou écrivez son nom et son équipe.' : null,
+            TypeAffiche::Champion => self::champion($affiche->tournoi) === null ? 'Le champion n’est pas encore connu.' : null,
             TypeAffiche::Programme => self::programme($affiche)->isEmpty() ? 'Aucun match publié avec une date pour ce choix.' : null,
             TypeAffiche::Poules, TypeAffiche::Classement => match (true) {
                 self::poules($affiche)->isEmpty() => 'Les équipes ne sont pas encore placées dans les poules.',
                 self::poules($affiche)->count() > 8 => 'Plus de 8 poules : choisissez une seule poule par affiche.',
                 default => null,
             },
-            TypeAffiche::Tableau => self::tableau($affiche->tournoi) === [] ? 'Il faut un tableau final publié, des huitièmes aux demi-finales.' : null,
+            TypeAffiche::Tableau => self::tableau($affiche) === [] ? 'Il faut un tableau final publié, des huitièmes aux demi-finales.' : null,
             default => null,
         };
     }

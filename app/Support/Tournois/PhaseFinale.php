@@ -2,6 +2,7 @@
 
 namespace App\Support\Tournois;
 
+use App\Enums\Fonction;
 use App\Enums\StatutRencontre;
 use App\Enums\StatutTournoi;
 use App\Enums\SystemeCroisement;
@@ -276,6 +277,8 @@ final class PhaseFinale
      */
     private static function verifierEnCours(Tournoi $tournoi): void
     {
+        $tournoi->organisation->exigerLaFonction(Fonction::PhaseFinale);
+
         if ($tournoi->statut !== StatutTournoi::EnCours) {
             throw new RegleTournoiEnfreinte('La phase finale se prépare pendant le tournoi (statut « En cours »).');
         }

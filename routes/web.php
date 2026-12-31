@@ -12,6 +12,8 @@ use App\Http\Controllers\FeuilleDeMatchPdfController;
 use App\Http\Controllers\NotificationSasPayController;
 use App\Http\Controllers\ParrainageController;
 use App\Http\Controllers\PieceIdentiteController;
+use App\Http\Controllers\PlateformeController;
+use App\Http\Controllers\QuitterAssistanceController;
 use App\Http\Controllers\RecuWaveController;
 use App\Http\Controllers\ReferencementController;
 use App\Http\Controllers\SanteController;
@@ -126,7 +128,17 @@ Route::domain(config('app.domaine'))->middleware('throttle:30,1')->get('/espace/
 // Accueil de la plateforme : annuaire des tournois. Seulement sur le domaine principal.
 Route::domain(config('app.domaine'))->middleware('throttle:60,1')->get('/', AnnuaireController::class)->name('annuaire');
 
-Route::domain(config('app.domaine'))->get('/robots.txt', [ReferencementController::class, 'robots'])->name('robots');
+// Présentation aux organisateurs et partenaires de la plateforme.
+Route::domain(config('app.domaine'))->middleware('throttle:60,1')->controller(PlateformeController::class)->group(function (): void {
+    Route::get('/organiser-un-tournoi', 'organiser')->name('organiser');
+    Route::get('/organiser-un-tournoi/{sujet}', 'sujet')->name('organiser.sujet');
+    Route::get('/partenaires', 'partenaires')->name('partenaires');
+});
+
+Route::domain(config('app.domaine'))->controller(ReferencementController::class)->group(function (): void {
+    Route::get('/robots.txt', 'robots')->name('robots');
+    Route::get('/sitemap.xml', 'planDeLaPlateforme')->name('plan');
+});
 
 // Lien de parrainage d'un organisateur.
 Route::domain(config('app.domaine'))->middleware('throttle:30,1')->get('/parrainage/{code}', ParrainageController::class)->where('code', '[a-z0-9]{6,12}')->name('parrainage');
@@ -141,7 +153,8 @@ Route::domain(config('app.domaine'))->middleware('throttle:120,1')->prefix('/web
 Route::domain(config('app.domaine'))->middleware(['throttle:60,1', ExigerDoubleAuthentification::class])->get('/organisateur/{organisation:slug}/paiements/{reference}/recu', RecuWaveController::class)->name('paiements.recu');
 
 // Affiches du studio et visuels livrés : pour les responsables de l'organisation.
-Route::domain(config('app.domaine'))->middleware(['throttle:120,1', ExigerDoubleAuthentification::class])->controller(AfficheController::class)->prefix('/organisateur/{organisation:slug}')->group(function (): void {
+Route::domain(config('app.domaine'))->middleware(['throttle:300,1', ExigerDoubleAuthentification::class])->controller(AfficheController::class)->prefix('/organisateur/{organisation:slug}')->group(function (): void {
+    Route::get('/affiches/apercu/{modele}/{type}', 'apercu')->whereNumber('modele')->name('affiche.apercu');
     Route::get('/affiches/{affiche}/{format}', 'affiche')->whereIn('format', ['portrait', 'story', 'carre', 'impression'])->name('affiche');
     Route::get('/conceptions/{conception}/fichier', 'conception')->whereNumber('conception')->name('conception');
 });
@@ -152,6 +165,9 @@ Route::domain(config('app.domaine'))->middleware('throttle:60,1')->withoutMiddle
 // Pièce d'identité d'un organisateur : pour la plateforme seulement, jusqu'à sa décision.
 Route::domain(config('app.domaine'))->middleware('throttle:60,1')->get('/plateforme/identites/{verification}/{face}', PieceIdentiteController::class)
     ->whereNumber('verification')->whereIn('face', ['recto', 'verso'])->name('identite.photo');
+
+// Fin de l'aide apportée à une organisation par un super administrateur.
+Route::domain(config('app.domaine'))->middleware('throttle:30,1')->post('/plateforme/assistance/quitter', QuitterAssistanceController::class)->name('assistance.quitter');
 
 // Facture d'un organisateur : elle reste ouverte quand sa gestion est suspendue, pour qu'il puisse payer.
 Route::domain(config('app.domaine'))->middleware(['throttle:30,1', ExigerDoubleAuthentification::class])->controller(FactureController::class)->group(function (): void {

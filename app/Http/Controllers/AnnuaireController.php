@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Enums\StatutOrganisation;
 use App\Enums\StatutTournoi;
+use App\Models\CodePromo;
 use App\Models\Forfait;
+use App\Models\OffrePartenaire;
 use App\Models\Tournoi;
 use App\Support\OrganisationCourante;
 use Illuminate\Contracts\View\View;
@@ -25,7 +27,8 @@ class AnnuaireController extends Controller
         $etat = self::ETATS[$request->string('etat')->toString()] ?? null;
 
         $tournois = $organisationCourante->sansFiltre(fn () => Tournoi::query()->publics()
-            ->whereHas('organisation', fn (Builder $query) => $query->where('statut', StatutOrganisation::Active)->where('dans_annuaire', true))
+            ->whereHas('organisation', fn (Builder $query) => $query->where('statut', StatutOrganisation::Active)->where('dans_annuaire', true)
+                ->where(fn (Builder $query) => $query->whereNull('fonctions_forcees->page-publique')->orWhere('fonctions_forcees->page-publique', true)))
             ->when($etat, fn (Builder $query) => $query->where('statut', $etat))
             ->when($recherche !== '', fn (Builder $query) => $query->where(fn (Builder $query) => $query
                 ->whereLike('nom', '%'.$recherche.'%')->orWhereLike('lieu', '%'.$recherche.'%')
@@ -36,6 +39,8 @@ class AnnuaireController extends Controller
             ->paginate(20)->withQueryString());
 
         return view('plateforme.annuaire', ['tournois' => $tournois, 'recherche' => $recherche, 'etat' => $request->string('etat')->toString(),
+            'promotion' => CodePromo::annonces()->first(),
+            'partenaires' => OffrePartenaire::query()->enCours()->where('sur_le_site', true)->limit(24)->get()->unique('partenaire'),
             'forfaits' => Forfait::query()->where('est_visible', true)->orderBy('ordre')->get()]);
     }
 }

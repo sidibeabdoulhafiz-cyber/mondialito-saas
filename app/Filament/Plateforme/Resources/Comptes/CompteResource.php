@@ -6,12 +6,14 @@ use App\Filament\Plateforme\Resources\Comptes\Pages\ManageComptes;
 use App\Filament\Support\Rubrique;
 use App\Filament\Support\TitresEnFrancais;
 use App\Models\User;
+use App\Support\Comptes\AccesCompte;
 use App\Support\Comptes\DoubleAuthentification;
 use App\Support\Comptes\ExportCompte;
 use App\Support\Comptes\SuppressionCompte;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
@@ -26,7 +28,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 use UnitEnum;
 
 /**
- * Comptes de la plateforme : suppression sur demande (repris de Mondialito Sports : UtilisateurResource,
+ * Comptes de la plateforme : blocage, droits de super administrateur, suppression sur demande (repris de Mondialito Sports : UtilisateurResource,
  * action « Supprimer le compte »).
  */
 class CompteResource extends Resource
@@ -67,6 +69,10 @@ class CompteResource extends Resource
             ->defaultSort('created_at', 'desc')
             ->columns([
                 TextColumn::make('name')->label('Nom')->weight('semibold')->searchable(['name', 'email'])->description(fn (User $record): string => $record->email),
+                TextColumn::make('etat')->label('État')->badge()->placeholder('Actif')
+                    ->state(fn (User $record): array => array_keys(array_filter(['Bloqué' => $record->estBloque(), 'Super administrateur' => $record->estSuperAdmin()])))
+                    ->color(fn (string $state): string => $state === 'Bloqué' ? 'danger' : 'warning')
+                    ->description(fn (User $record): ?string => $record->motif_blocage),
                 TextColumn::make('organisations_count')->label('Organisations')->numeric()->visibleFrom('md'),
                 IconColumn::make('double_authentification')->label('Double authentification')->boolean()->visibleFrom('md')
                     ->state(fn (User $record): bool => filled($record->getAppAuthenticationSecret())),
@@ -75,9 +81,61 @@ class CompteResource extends Resource
             ])
             ->filters([
                 Filter::make('actifs')->label('Comptes actifs')->default()->query(fn (Builder $query) => $query->whereNull('supprime_at')),
+                Filter::make('bloques')->label('Comptes bloqués')->query(fn (Builder $query) => $query->whereNotNull('bloque_at')),
+                Filter::make('administrateurs')->label('Super administrateurs')->query(fn (Builder $query) => $query->where('est_super_admin', true)),
                 Filter::make('supprimes')->label('Comptes supprimés')->query(fn (Builder $query) => $query->whereNotNull('supprime_at')),
             ])
-            ->recordActions([ActionGroup::make([static::actionExporter(), static::actionReinitialiserDoubleAuthentification(), static::actionSupprimer()])]);
+            ->recordActions([ActionGroup::make([static::actionBloquer(), static::actionDebloquer(), static::actionSuperAdmin(), static::actionExporter(), static::actionReinitialiserDoubleAuthentification(), static::actionSupprimer()])]);
+    }
+
+    public static function actionBloquer(): Action
+    {
+        return Action::make('bloquer')->label('Bloquer le compte')->icon(Heroicon::OutlinedNoSymbol)->color('danger')
+            ->visible(fn (User $record): bool => static::modifiable($record) && ! $record->estBloque())
+            ->modalDescription('La personne est déconnectée et ne peut plus entrer. Rien n’est effacé, et vous pouvez la débloquer.')
+            ->schema([Textarea::make('motif')->label('Motif')->required()->maxLength(500)->helperText('Visible par la plateforme seulement.')])
+            ->action(fn (User $record, array $data, Action $action) => static::appliquer($action, fn () => AccesCompte::bloquer($record, auth()->user(), $data['motif']), 'Compte bloqué.'));
+    }
+
+    public static function actionDebloquer(): Action
+    {
+        return Action::make('debloquer')->label('Débloquer le compte')->icon(Heroicon::OutlinedLockOpen)->color('success')
+            ->visible(fn (User $record): bool => static::modifiable($record) && $record->estBloque())
+            ->requiresConfirmation()
+            ->action(fn (User $record, Action $action) => static::appliquer($action, fn () => AccesCompte::debloquer($record, auth()->user()), 'Compte débloqué.'));
+    }
+
+    public static function actionSuperAdmin(): Action
+    {
+        return Action::make('superAdmin')->icon(Heroicon::OutlinedShieldCheck)->color('warning')
+            ->label(fn (User $record): string => $record->estSuperAdmin() ? 'Retirer de la plateforme' : 'Nommer super administrateur')
+            ->visible(fn (User $record): bool => static::modifiable($record) && ! $record->estBloque())
+            ->requiresConfirmation()
+            ->modalDescription(fn (User $record): string => $record->estSuperAdmin()
+                ? $record->name.' n’ouvrira plus cette console. Son compte et ses organisations restent.'
+                : $record->name.' ('.$record->email.') pourra tout voir et tout changer sur la plateforme, y compris vos propres droits. La double authentification lui sera demandée.')
+            ->action(fn (User $record, Action $action) => static::appliquer($action, fn () => $record->estSuperAdmin()
+                ? AccesCompte::retirerSuperAdmin($record, auth()->user())
+                : AccesCompte::nommerSuperAdmin($record, auth()->user()), 'Droits changés.'));
+    }
+
+    private static function modifiable(User $compte): bool
+    {
+        return $compte->supprime_at === null && ! $compte->is(auth()->user());
+    }
+
+    private static function appliquer(Action $action, callable $traitement, string $succes): void
+    {
+        try {
+            $traitement();
+        } catch (ValidationException $exception) {
+            Notification::make()->danger()->title(collect($exception->errors())->flatten()->first())->send();
+            $action->halt();
+
+            return;
+        }
+
+        Notification::make()->success()->title($succes)->send();
     }
 
     public static function actionExporter(): Action

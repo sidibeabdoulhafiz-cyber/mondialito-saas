@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\TypeAffiche;
 use App\Models\Affiche;
 use App\Models\Conception;
+use App\Models\ModeleAffiche;
 use App\Models\Organisation;
 use App\Support\Affiches\Studio;
 use App\Support\OrganisationCourante;
@@ -45,6 +47,25 @@ class AfficheController extends Controller
             $image = Studio::image($affiche, $format) ?? abort(503);
 
             return response()->file($image, ['Content-Disposition' => $disposition.'; filename="'.$nom.'.jpg"', 'Cache-Control' => 'private, max-age=300']);
+        });
+    }
+
+    /**
+     * Aperçu d'un modèle, avec ce que l'organisateur a déjà choisi ou avec un exemple.
+     */
+    public function apercu(Request $request, Organisation $organisation, int $modele, TypeAffiche $type): Response|RedirectResponse
+    {
+        if (! $request->user()) {
+            return redirect()->guest(route('filament.organisateur.auth.login'));
+        }
+
+        abort_unless(Staff::peutGerer($request->user(), $organisation), 403);
+
+        return $this->courante->pour($organisation, function () use ($request, $organisation, $modele, $type): Response {
+            $modele = ModeleAffiche::proposes($type)->firstWhere('id', $modele) ?? abort(404);
+            $image = Studio::apercu($organisation, $modele, $type, $request->string('brouillon')->toString() ?: null) ?? abort(503);
+
+            return response($image, 200, ['Content-Type' => 'image/jpeg', 'Cache-Control' => 'private, max-age=600']);
         });
     }
 

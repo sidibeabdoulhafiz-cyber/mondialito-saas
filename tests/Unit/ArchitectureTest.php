@@ -9,6 +9,7 @@ use App\Models\ErreurApplication;
 use App\Models\Forfait;
 use App\Models\Membre;
 use App\Models\ModeleAffiche;
+use App\Models\OffrePartenaire;
 use App\Models\Organisation;
 use App\Models\Reglage;
 use App\Models\RegleCommission;
@@ -37,6 +38,7 @@ arch('chaque modèle métier appartient à une organisation')
         CodePromo::class,
         ErreurApplication::class,
         ModeleAffiche::class,
+        OffrePartenaire::class,
         // Carrières : communes à toutes les organisations.
         Sportif::class,
         Club::class,

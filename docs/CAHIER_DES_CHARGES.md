@@ -183,7 +183,8 @@ Trois forfaits (décision du 25 décembre 2026). Le Gratuit est mis en avant : l
 | Membres du staff | 5 | 15 | Illimité |
 | Fonctions | Toutes, sauf la marque blanche | Toutes | Toutes |
 | Mention de la plateforme (pages, fiches, affiches, e-mails, messages) | Oui | Non | Non |
-| Affiches automatiques : match, résultat, programme, poules, classement, tableau, tournoi | Oui | Oui | Oui |
+| Affiches automatiques : lancement, match, résultat, homme du match, tour terminé, programme, poules (chacune ou toutes ensemble), classement, tableau, champion | Oui | Oui | Oui |
+| Modèles au choix pour chaque affiche | 3 | 5 | 5 |
 | Affiches automatiques des partenaires et de remerciement | Non | Non | Oui |
 | Fichier A4 pour l'imprimeur | Non | Non | Oui |
 | Conceptions par l'équipe : tournoi, match, poules, résultat | Non | Oui | Oui |
@@ -192,8 +193,10 @@ Trois forfaits (décision du 25 décembre 2026). Le Gratuit est mis en avant : l
 
 Rien de cela n'est écrit dans le code : prix, limites, fonctions, mention, types d'affiches, nombre d'affiches par mois, conceptions par tournoi, codes promo et récompenses de parrainage se règlent dans la console.
 
-Affiches automatiques. L'organisateur choisit un modèle du catalogue, un match et une photo dont il a l'accord ; la plateforme place le logo, les couleurs, la date, le lieu, les places et les partenaires. Les marges sont fixes, les couleurs viennent du logo, une information absente n'est jamais inventée. La plateforme enrichit le catalogue depuis la console (nouveau fond du graphiste, types d'affiches et forfaits concernés).
+Affiches automatiques. L'organisateur choisit un modèle du catalogue, un match et une photo dont il a l'accord ; la plateforme place le logo, les couleurs, la date, le lieu, les places et les partenaires. Les marges sont fixes, les couleurs viennent du logo, une information absente n'est jamais inventée. Avant de créer, il voit son affiche dessinée dans chaque modèle ; une galerie montre aussi tous les modèles avec des équipes d'exemple. La plateforme enrichit le catalogue depuis la console (nouveau fond du graphiste, types d'affiches et forfaits concernés).
 Codes promo et parrainage. Un code donne une réduction en % ou en F CFA, des mois ou des conceptions offerts ; il peut porter le nom de son apporteur. Un parrain et son filleul reçoivent chacun une récompense, une seule fois.
+
+Partenaires de la plateforme. Dans la console, la plateforme ajoute des partenaires et leurs offres aux organisateurs (détails, code, lien, dates, forfaits concernés). Chaque organisateur les retrouve dans « Avantages et parrainage », avec les promotions annoncées et son code de parrainage.
 Encaissement.
 Modèle A par défaut : chaque organisateur encaisse sur son propre compte SasPay ; ses identifiants sont enregistrés chiffrés dans son organisation. La plateforme ne détient jamais l'argent des organisateurs.
 Modèle B ensuite (paiement fractionné avec commission automatique), dès qu'un prestataire agréé l'accepte ; il doit s'ajouter sans réécriture. Le modèle C (la plateforme encaisse puis reverse) est exclu sans avis juridique favorable.
@@ -201,7 +204,8 @@ En modèle A, la commission et l'abonnement sont facturés à l'organisateur cha
 Portefeuille, en mode test seulement. Pour essayer le modèle C, un organisateur peut choisir un portefeuille d'essai : commission retenue à chaque vente, argent disponible après un délai, identité vérifiée une fois, puis retrait en Mobile Money traité dans la console. Aucun argent réel : le code le refuse en production tant que l'avis juridique et le prestataire agréé manquent.
 Vente sans compte (décision du 25 décembre 2026, sur le modèle de Chariow). Un billet ou des voix payantes s'achètent avec un nom, un e-mail et un téléphone ; un lien secret ouvre l'achat, et un compte créé plus tard avec la même adresse confirmée le retrouve. Le vote gratuit demande toujours un compte (une voix par personne).
 Codes de réduction et affiliés. L'organisateur crée ses codes (en % ou en F CFA, avec dates et nombre de commandes) et ses affiliés, qui gagnent une part de chaque vente faite avec leur lien ; il leur verse lui-même leurs gains.
-Ouverture immédiate. Une nouvelle organisation s'ouvre tout de suite, dans la limite de 3 par compte ; la console règle cette limite ou rétablit l'accord préalable.
+Accord préalable (décision du 30 décembre 2026). Une nouvelle organisation attend l'accord de la plateforme ; la console peut rétablir l'ouverture immédiate, dans la limite de 3 par compte.
+Pouvoirs de la plateforme. Le super-administrateur ouvre la fiche complète d'une organisation, corrige ses informations, change son propriétaire et son staff, ouvre ou ferme chaque fonction en dehors du forfait, bloque un compte et nomme un autre super-administrateur. Il peut entrer une heure dans l'espace d'une organisation comme administrateur : son entrée, sa sortie et chaque modification s'inscrivent dans le journal de l'organisation. Le contrat, l'encaissement, les retraits et l'identité restent au propriétaire.
 Chaque vente produit des écritures immuables : brut = frais du prestataire + commission + net de l'organisateur. Une correction passe par une écriture inverse.
 Frais et commission sont affichés avant le paiement, dans le prix tout compris.
 Abonnement impayé : gestion suspendue après 7 jours de grâce ; pages publiques et historique restent consultables (v1.2, section 30.3).

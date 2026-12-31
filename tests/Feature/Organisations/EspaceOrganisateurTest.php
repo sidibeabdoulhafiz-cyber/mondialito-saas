@@ -74,7 +74,8 @@ test('un organisateur crée son organisation et en devient propriétaire', funct
 
     expect($organisation->forfait?->slug)->toBe('gratuit');
 
-    expect($organisation->statut)->toBe(StatutOrganisation::Active)
+    // Par défaut, la plateforme donne son accord ; elle peut rétablir l'ouverture immédiate (voir PortefeuilleTest).
+    expect($organisation->statut)->toBe(StatutOrganisation::EnAttente)
         ->and($organisation->roleDe($user))->toBe(RoleOrganisation::Proprietaire);
 });
 

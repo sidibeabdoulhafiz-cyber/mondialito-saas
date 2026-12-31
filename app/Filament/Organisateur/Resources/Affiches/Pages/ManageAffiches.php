@@ -3,7 +3,9 @@
 namespace App\Filament\Organisateur\Resources\Affiches\Pages;
 
 use App\Filament\Organisateur\Resources\Affiches\AfficheResource;
+use Filament\Actions\Action;
 use Filament\Resources\Pages\ManageRecords;
+use Filament\Support\Icons\Heroicon;
 
 class ManageAffiches extends ManageRecords
 {
@@ -11,11 +13,14 @@ class ManageAffiches extends ManageRecords
 
     public function getSubheading(): ?string
     {
-        return 'Choisissez un modèle : votre logo, vos couleurs et vos matchs se placent tout seuls.';
+        return 'Votre logo, vos couleurs et vos matchs se placent tout seuls.';
     }
 
     protected function getHeaderActions(): array
     {
-        return [AfficheResource::actionCreer()];
+        return [
+            Action::make('modeles')->label('Voir les modèles')->icon(Heroicon::OutlinedSwatch)->color('gray')->url(AfficheResource::getUrl('modeles')),
+            AfficheResource::actionCreer(),
+        ];
     }
 }

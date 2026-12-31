@@ -2,6 +2,7 @@
 
 namespace App\Support\Organisations;
 
+use App\Enums\Fonction;
 use App\Enums\RoleOrganisation;
 use App\Enums\StatutOrganisation;
 use App\Models\Forfait;
@@ -10,6 +11,7 @@ use App\Models\Organisation;
 use App\Models\User;
 use App\Support\Facturation\Avantages;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -36,6 +38,10 @@ final class Moderation
 
         $organisation->forceFill(['statut' => StatutOrganisation::Suspendue, 'suspendu_at' => now(), 'motif_suspension' => trim($motif)])->save();
         JournalAction::noter($organisation, 'organisation', 'Suspendue par la plateforme : '.trim($motif));
+        DemandeAcces::prevenirLOrganisateur($organisation, 'La gestion de votre espace est suspendue', [
+            'La gestion de « '.$organisation->nom.' » est fermée pour cette raison : '.trim($motif),
+            'Vos pages publiques et votre historique restent visibles. Contactez la plateforme pour la rouvrir.',
+        ], null);
     }
 
     public static function reactiver(Organisation $organisation, User $par): void
@@ -45,6 +51,7 @@ final class Moderation
 
         $organisation->forceFill(['statut' => StatutOrganisation::Active, 'suspendu_at' => null, 'suspendue_pour_impaye' => false, 'motif_suspension' => null])->save();
         JournalAction::noter($organisation, 'organisation', 'Réactivée par la plateforme');
+        DemandeAcces::prevenirLOrganisateur($organisation, 'Votre espace est rouvert', ['Vous pouvez de nouveau gérer « '.$organisation->nom.' ».']);
     }
 
     /**
@@ -71,6 +78,49 @@ final class Moderation
 
         $organisation->forceFill(['abonnement_offert_jusquau' => $jusquau?->toDateString()])->save();
         JournalAction::noter($organisation, 'organisation', $jusquau ? 'Abonnement offert jusqu’au '.$jusquau->format('d/m/Y') : 'Abonnement offert : fin');
+    }
+
+    /**
+     * Accès à la carte : fonctions ouvertes en plus du forfait, et fonctions fermées malgré lui.
+     *
+     * @param  list<string>  $ouvertes
+     * @param  list<string>  $fermees
+     *
+     * @throws ValidationException
+     */
+    public static function reglerLesAcces(Organisation $organisation, User $par, array $ouvertes, array $fermees): void
+    {
+        self::verifier($par);
+
+        if (array_intersect($ouvertes, $fermees) !== []) {
+            throw ValidationException::withMessages(['fermees' => 'Une fonction ne peut pas être ouverte et fermée à la fois.']);
+        }
+
+        $forcees = [...array_fill_keys($ouvertes, true), ...array_fill_keys($fermees, false)];
+        $forcees = array_intersect_key($forcees, Fonction::options());
+        $organisation->forceFill(['fonctions_forcees' => $forcees ?: null])->save();
+
+        $noms = fn (bool $ouverte): string => collect($forcees)->filter(fn (bool $etat): bool => $etat === $ouverte)->keys()->map(fn (string $cle): string => Fonction::from($cle)->libelle())->implode(', ');
+        JournalAction::noter($organisation, 'organisation', 'Accès réglés par la plateforme : '.($forcees === [] ? 'ceux du forfait'
+            : collect(['ouvert en plus' => $noms(true), 'fermé' => $noms(false)])->filter()->map(fn (string $liste, string $etat): string => $etat.' ('.$liste.')')->implode(' ; ')));
+    }
+
+    /**
+     * La plateforme corrige la fiche d'une organisation. Changer son adresse casse les liens déjà partagés.
+     *
+     * @param  array<string, mixed>  $donnees
+     */
+    public static function corriger(Organisation $organisation, User $par, array $donnees): void
+    {
+        self::verifier($par);
+
+        $organisation->fill(Arr::only($donnees, ['nom', 'slug', 'email', 'telephone', 'ville', 'presentation', 'dans_annuaire']));
+        $champs = array_keys($organisation->getDirty());
+
+        if ($champs !== []) {
+            $organisation->save();
+            JournalAction::noter($organisation, 'organisation', 'Fiche corrigée par la plateforme : '.implode(', ', array_map(fn (string $champ): string => str_replace('_', ' ', $champ), $champs)));
+        }
     }
 
     public static function proprietaire(Organisation $organisation): ?User

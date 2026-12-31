@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\Fonction;
 use App\Enums\StatutOrganisation;
 use App\Models\Organisation;
 use App\Support\OrganisationCourante;
@@ -34,6 +35,8 @@ class ResoudreOrganisationParSousDomaine
             : null;
 
         abort_if($organisation === null, 404);
+        // Page publique fermée par la plateforme : seuls les achats déjà faits et les licences restent lisibles.
+        abort_unless($route->named('organisation.achat*', 'organisation.licence*') || $organisation->aLaFonction(Fonction::PagePublique), 404);
 
         $this->organisationCourante->definir($organisation);
         $route->forgetParameter('organisation');

@@ -7,7 +7,10 @@ use App\Enums\NiveauOrganisation;
 use App\Enums\RoleOrganisation;
 use App\Enums\StatutOrganisation;
 use App\Enums\StatutTournoi;
+use App\Exceptions\RegleTournoiEnfreinte;
 use App\Support\Marque;
+use App\Support\Organisations\Assistance;
+use App\Support\Organisations\Roles;
 use Database\Factories\OrganisationFactory;
 use Filament\Models\Contracts\HasName;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -64,9 +67,11 @@ class Organisation extends Model implements HasName
             $organisation->code_parrainage ??= Str::lower(Str::random(10));
         });
 
-        // Changement de forfait : les drapeaux Pennant de l'organisation se recalculent.
+        // Changement de forfait ou d'accès : les drapeaux Pennant de l'organisation se recalculent.
         static::saved(function (Organisation $organisation): void {
-            if ($organisation->wasChanged('forfait_id')) {
+            Assistance::tracer($organisation);
+
+            if ($organisation->wasChanged(['forfait_id', 'fonctions_forcees'])) {
                 Feature::for($organisation)->forget(array_map(fn (Fonction $fonction): string => $fonction->drapeau(), Fonction::cases()));
             }
         });
@@ -83,7 +88,7 @@ class Organisation extends Model implements HasName
     }
 
     /**
-     * La fonction est-elle ouverte à l'organisation (drapeau Pennant, tiré de son forfait) ?
+     * La fonction est-elle ouverte à l'organisation (drapeau Pennant, tiré de son forfait et des accès réglés à la main) ?
      */
     public function aLaFonction(Fonction $fonction): bool
     {
@@ -91,10 +96,32 @@ class Organisation extends Model implements HasName
     }
 
     /**
-     * Message pour une fonction fermée par le forfait.
+     * Ce que la plateforme a décidé pour cette organisation, sinon ce que dit son forfait. Sans forfait, tout est ouvert.
+     */
+    public function accesPrevu(Fonction $fonction): bool
+    {
+        return $this->fonctions_forcees[$fonction->value] ?? $this->forfait?->inclut($fonction) ?? true;
+    }
+
+    /**
+     * @throws RegleTournoiEnfreinte
+     */
+    public function exigerLaFonction(Fonction $fonction): void
+    {
+        if (! $this->aLaFonction($fonction)) {
+            throw new RegleTournoiEnfreinte($this->messageFonctionFermee($fonction));
+        }
+    }
+
+    /**
+     * Message pour une fonction fermée par le forfait ou par la plateforme.
      */
     public function messageFonctionFermee(Fonction $fonction): string
     {
+        if (($this->fonctions_forcees[$fonction->value] ?? null) === false) {
+            return '« '.$fonction->libelle().' » est fermé pour votre organisation. Contactez la plateforme.';
+        }
+
         return '« '.$fonction->libelle().' » n’est pas compris dans le forfait '.($this->forfait?->nom ?? '').'. Contactez la plateforme pour changer de forfait.';
     }
 
@@ -129,6 +156,7 @@ class Organisation extends Model implements HasName
             'niveau' => NiveauOrganisation::class,
             'dans_annuaire' => 'boolean',
             'reseaux' => 'array',
+            'fonctions_forcees' => 'array',
             'domaine_active_at' => 'datetime',
             'acces_refuse_at' => 'datetime',
             'verification_demandee_at' => 'datetime',
@@ -179,20 +207,63 @@ class Organisation extends Model implements HasName
         return $this->hasMany(self::class, 'parrainee_par_id');
     }
 
+    /**
+     * @return HasMany<Membre, $this>
+     */
+    public function adhesions(): HasMany
+    {
+        return $this->hasMany(Membre::class);
+    }
+
+    /**
+     * @return HasMany<Equipe, $this>
+     */
+    public function equipes(): HasMany
+    {
+        return $this->hasMany(Equipe::class);
+    }
+
+    /**
+     * @return HasMany<Ecriture, $this>
+     */
+    public function ecritures(): HasMany
+    {
+        return $this->hasMany(Ecriture::class);
+    }
+
+    /**
+     * @return HasMany<Facture, $this>
+     */
+    public function factures(): HasMany
+    {
+        return $this->hasMany(Facture::class);
+    }
+
+    /**
+     * @return HasMany<JournalAction, $this>
+     */
+    public function journal(): HasMany
+    {
+        return $this->hasMany(JournalAction::class);
+    }
+
     public function ajouterMembre(User $user, RoleOrganisation $role): void
     {
         $this->membres()->syncWithoutDetaching([$user->getKey() => ['role' => $role->value]]);
     }
 
+    /**
+     * Un compte bloqué n'a plus de rôle ; un super administrateur en assistance agit comme un administrateur.
+     */
     public function roleDe(User $user): ?RoleOrganisation
     {
-        /** @var Membre|null $membre */
-        $membre = Membre::query()
-            ->where('organisation_id', $this->getKey())
-            ->where('user_id', $user->getKey())
-            ->first();
+        if ($user->estBloque()) {
+            return null;
+        }
 
-        return $membre?->role;
+        $role = app(Roles::class)->de((int) $user->getKey(), (int) $this->getKey());
+
+        return $role !== RoleOrganisation::Proprietaire && Assistance::estEnCours($this, $user) ? RoleOrganisation::Administrateur : $role;
     }
 
     /**

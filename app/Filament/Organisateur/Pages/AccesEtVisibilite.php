@@ -8,7 +8,6 @@ use App\Filament\Support\Rubrique;
 use App\Models\Organisation;
 use App\Support\Organisations\DemandeAcces;
 use App\Support\Organisations\DomainePropre;
-use App\Support\Organisations\Parrainage;
 use App\Support\Organisations\Staff as GestionDuStaff;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -18,14 +17,13 @@ use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Validation\ValidationException;
 use UnitEnum;
 
 /**
- * Accès de l'organisation à la plateforme : état de la demande, niveau, domaine propre et parrainage.
+ * Accès de l'organisation à la plateforme : état de la demande, niveau et domaine propre.
  */
 class AccesEtVisibilite extends Page
 {
@@ -46,7 +44,7 @@ class AccesEtVisibilite extends Page
 
     public function content(Schema $schema): Schema
     {
-        return $schema->components([$this->sectionAcces(), $this->sectionNiveau(), $this->sectionDomaine(), $this->sectionParrainage()]);
+        return $schema->components([$this->sectionAcces(), $this->sectionNiveau(), $this->sectionDomaine()]);
     }
 
     private function sectionAcces(): Section
@@ -106,16 +104,6 @@ class AccesEtVisibilite extends Page
                     ->schema([TextInput::make('domaine')->label('Domaine')->placeholder('tournoi-exemple.ci')->maxLength(190)->helperText('Laissez vide pour le retirer.')])
                     ->action(fn (array $data) => $this->appliquer(fn () => DomainePropre::demander($this->organisation(), Filament::auth()->user(), $data['domaine'] ?? null), 'Domaine enregistré.')),
             ] : []);
-    }
-
-    private function sectionParrainage(): Section
-    {
-        $organisation = $this->organisation();
-        $nombre = $organisation->filleules()->count();
-
-        return Section::make('Parrainer un organisateur')->key('parrainage')
-            ->description('Partagez votre lien : les organisations créées avec lui vous sont rattachées. '.Parrainage::recompense().($nombre ? $nombre.' organisation(s) parrainée(s).' : 'Aucune pour l’instant.'))
-            ->schema([Text::make(Parrainage::lien($organisation))->copyable()]);
     }
 
     private function appliquer(callable $traitement, string $succes): void

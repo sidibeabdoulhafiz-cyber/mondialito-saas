@@ -7,8 +7,8 @@
     @hasSection('description')<meta name="description" content="@yield('description')">@endif
 
     <link rel="canonical" href="{{ url()->current() }}">
-    @stack('meta')
     @php
+        $metas = $__env->yieldPushContent('meta');
         $tournoiDeLaPage ??= null;
         $charte = \App\Support\Marque::pour($organisation, $tournoiDeLaPage);
         $menu = \App\Support\MenuPublic::pour($organisation, $tournoiDeLaPage);
@@ -16,6 +16,7 @@
         $logo = \App\Support\Marque::logoDe($charte);
         $logoDuTournoi = $tournoiDeLaPage && $tournoiDeLaPage->logo;
     @endphp
+    {!! $metas !!}
     @if ($alertes)
         <meta name="csrf-token" content="{{ csrf_token() }}">
         <meta name="alertes-cle" content="{{ config('services.webpush.cle_publique') }}">
@@ -23,6 +24,16 @@
     @endif
     @if ($favicon = \App\Support\Marque::favicon())<link rel="icon" href="{{ $favicon }}">@endif
     @include('organisation.partials.base')
+    {{-- Partage et moteurs de recherche : une page qui donne ses propres valeurs les garde. --}}
+    <meta property="og:site_name" content="{{ $organisation->nom }}">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="fr_CI">
+    <meta property="og:url" content="{{ url()->current() }}">
+    @unless (str_contains($metas, 'og:title'))<meta property="og:title" content="@yield('titre') · {{ $organisation->nom }}">@endunless
+    @if (! str_contains($metas, 'og:description') && $__env->hasSection('description'))<meta property="og:description" content="@yield('description')">@endif
+    @if (! str_contains($metas, '"og:image"') && ($image = $logo ?? \App\Support\Marque::logo()))<meta property="og:image" content="{{ $image }}">@endif
+    @unless (str_contains($metas, 'twitter:card'))<meta name="twitter:card" content="summary">@endunless
+    @include('partials.navigation-rapide')
     @stack('scripts')
     <title>@yield('titre') · {{ $organisation->nom }}</title>
 </head>

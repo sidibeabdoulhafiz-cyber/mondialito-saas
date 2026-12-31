@@ -5,6 +5,10 @@
 @section('titre', $titre)
 @section('description', $titre.' · '.$match->libellePhase().' · '.$tournoi->nom.($match->date_heure ? ', '.$match->date_heure->translatedFormat('j F Y à H\hi') : '').'.')
 
+@push('meta')
+    {!! \App\Support\DonneesStructurees::balise([\App\Support\DonneesStructurees::match($match, $tournoi, $organisation), \App\Support\DonneesStructurees::fil([$organisation->nom => '/', $tournoi->nom => '/tournois/'.$tournoi->slug, $match->affiche() => '/tournois/'.$tournoi->slug.'/matchs/'.$match->ulid])]) !!}
+@endpush
+
 @if ($partage)
     @push('meta')
         <meta property="og:title" content="{{ $titre }}">

@@ -22,6 +22,10 @@
 .fi-sidebar-item-btn:hover, .fi-sidebar-item-btn:focus-visible { background: var(--ciel) !important; }
 .fi-sidebar-item.fi-active > .fi-sidebar-item-btn { background: var(--vif) !important; }
 .fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-sidebar-item-label, .fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-icon { color: #fff !important; font-weight: 700; }
+/* Entrées qui en contiennent d'autres (navigationParentItem) : une flèche le dit, tournée quand elles sont ouvertes. */
+.fi-sidebar-item-btn:is([href$="/tournois"], [href$="/matchs"], [href$="/equipes"], [href$="/billetterie"], [href$="/partenaires"], [href$="/affiches"], [href$="/carrousel"], [href$="/journal"], [href$="/acces-et-visibilite"])::after { content: ""; flex: none; width: 7px; height: 7px; margin-inline-start: auto; border: solid currentColor; border-width: 0 2px 2px 0; color: var(--gris); transform: rotate(-45deg); }
+.fi-sidebar-item:is(.fi-active, .fi-sidebar-item-has-active-child-items) > .fi-sidebar-item-btn::after { transform: rotate(45deg); }
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn::after { color: #fff; }
 .fi-tenant-menu-trigger { min-height: 48px; border-radius: 4px; background: var(--ciel) !important; }
 .fi-tenant-menu-trigger, .fi-tenant-menu-trigger * { color: var(--nuit) !important; }
 .fi-tenant-menu-trigger .fi-avatar { border-radius: 4px; color: #fff !important; }
@@ -155,3 +159,36 @@
     .fi-ta-cell > .fi-ta-cell-label + .fi-ta-cell-content .fi-ta-col > * { min-width: 0 !important; padding: 0; justify-content: flex-start; text-align: left; }
     .fi-ta-row .fi-ta-actions { margin-top: .5rem; }
 }
+
+/* ── La plateforme aide une organisation : rappel toujours visible en haut de son espace ── */
+.ms-assistance { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem 1rem; padding: .5rem 1rem; background: #fde68a; color: #111827; }
+.ms-assistance button { min-height: 44px; padding: .4rem 1rem; border-radius: 6px; background: #111827; color: #fff; font-weight: 700; }
+.ms-assistance button:focus-visible { outline: 2px solid #111827; outline-offset: 2px; }
+
+/* ── Affiches : aperçu de chaque modèle pendant la conception, et galerie d'exemples ── */
+.modeles { display: grid; gap: 1rem; }
+.modeles-grand figure { margin: 0; }
+.modeles-grand img { display: block; width: 100%; max-width: 24rem; height: auto; margin-inline: auto; border-radius: 6px; background: var(--ciel); }
+.modeles-grand figcaption { margin-top: .6rem; color: var(--gris); font-size: .95rem; text-align: center; }
+.modeles-choix { display: flex; gap: .75rem; overflow-x: auto; padding: 4px 4px .75rem; scroll-snap-type: x proximity; }
+.modele { flex: 0 0 7.5rem; scroll-snap-align: start; display: grid; gap: .3rem; align-content: start; justify-items: start; text-align: left; border-radius: 6px; color: var(--nuit); }
+.modele img { width: 100%; height: auto; border-radius: 6px; background: var(--ciel); box-shadow: 0 0 0 1px var(--ligne); }
+.modele.est-vu img { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--gris); }
+.modele[aria-checked="true"] img { box-shadow: 0 0 0 2px #fff, 0 0 0 5px var(--vif); }
+.modele span { font-weight: 600; }
+.modele[aria-checked="true"] span::after { content: " ✓"; color: var(--vif); }
+.modele small { padding: .1rem .5rem; border-radius: 4px; background: var(--nuit); color: #fff; font-size: .8rem; font-weight: 700; }
+.modele:focus-visible, .galerie-types button:focus-visible { outline: 3px solid var(--vif); outline-offset: 3px; }
+@media (min-width: 900px) {
+    .modeles { grid-template-columns: minmax(0, 24rem) 1fr; align-items: start; }
+    .modeles-choix { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; }
+}
+.galerie-types { display: flex; gap: .5rem; overflow-x: auto; padding: 4px 4px .5rem; }
+.galerie-types button { flex: none; min-height: 44px; padding: .5rem 1rem; border-radius: 4px; background: #fff; box-shadow: 0 0 0 1px var(--ligne); color: var(--nuit); font-weight: 600; }
+.galerie-types button[aria-current] { background: var(--nuit); color: #fff; }
+@media (min-width: 900px) { .galerie-types { flex-wrap: wrap; overflow: visible; } }
+.galerie { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 2rem 1.25rem; transition: opacity .15s; }
+.galerie.attend { opacity: .5; }
+.galerie article { display: grid; gap: .6rem; align-content: start; justify-items: start; }
+.galerie img { width: 100%; height: auto; border-radius: 6px; background: var(--ciel); }
+.galerie h2 { color: var(--nuit); font-size: 1.15rem; font-weight: 700; }
