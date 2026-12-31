@@ -4,6 +4,7 @@ namespace App\Filament\Organisateur\Resources\PagesLegales;
 
 use App\Filament\Organisateur\Resources\PagesLegales\Pages\ManagePagesLegales;
 use App\Filament\Support\Rubrique;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\PageLegale;
 use App\Support\TextesLegaux;
 use BackedEnum;
@@ -28,6 +29,8 @@ use UnitEnum;
  */
 class PageLegaleResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = PageLegale::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedScale;

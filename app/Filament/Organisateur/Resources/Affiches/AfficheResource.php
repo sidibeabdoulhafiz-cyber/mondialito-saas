@@ -5,6 +5,7 @@ namespace App\Filament\Organisateur\Resources\Affiches;
 use App\Enums\TypeAffiche;
 use App\Filament\Organisateur\Resources\Affiches\Pages\ManageAffiches;
 use App\Filament\Support\Rubrique;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\Affiche;
 use App\Models\ModeleAffiche;
 use App\Models\Organisation;
@@ -48,6 +49,8 @@ use UnitEnum;
  */
 class AfficheResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = Affiche::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPhoto;

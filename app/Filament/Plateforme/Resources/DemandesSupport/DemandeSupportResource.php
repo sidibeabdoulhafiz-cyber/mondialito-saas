@@ -4,6 +4,7 @@ namespace App\Filament\Plateforme\Resources\DemandesSupport;
 
 use App\Filament\Plateforme\Resources\DemandesSupport\Pages\ManageDemandesSupport;
 use App\Filament\Support\Rubrique;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\DemandeSupport;
 use App\Models\Scopes\ScopeOrganisation;
 use App\Support\Organisations\Support;
@@ -24,6 +25,8 @@ use UnitEnum;
  */
 class DemandeSupportResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = DemandeSupport::class;
 
     protected static ?string $slug = 'demandes-support';

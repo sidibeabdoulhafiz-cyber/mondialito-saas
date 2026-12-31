@@ -5,6 +5,7 @@ namespace App\Filament\Organisateur\Resources\Paiements;
 use App\Enums\StatutPaiement;
 use App\Filament\Organisateur\Resources\Paiements\Pages\ListPaiements;
 use App\Filament\Support\Rubrique;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\CompteEncaissement;
 use App\Models\Organisation;
 use App\Models\Paiement;
@@ -33,6 +34,8 @@ use UnitEnum;
  */
 class PaiementResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = Paiement::class;
 
     protected static ?string $slug = 'paiements';
@@ -67,12 +70,12 @@ class PaiementResource extends Resource
             ->defaultSort(fn (Builder $query) => $query->orderByRaw("case when statut = 'en_verification' or (est_tardif = 1 and statut = 'valide') then 0 else 1 end")->orderByDesc('id'))
             ->columns([
                 TextColumn::make('reference')->label('Référence')->searchable()->weight('bold')->description(fn (Paiement $record): string => $record->created_at->format('d/m/Y H:i')),
-                TextColumn::make('achat')->label('Achat')->state(fn (Paiement $record): string => $record->libelle())->wrap()
+                TextColumn::make('achat')->label('Achat')->state(fn (Paiement $record): string => $record->libelle())->wrap()->extraAttributes(['style' => 'min-width: 11rem'])
                     ->description(fn (Paiement $record): string => $record->nomDuClient().($record->user_id === null ? ' · sans compte' : '')),
                 TextColumn::make('montant')->formatStateUsing(fn (Paiement $record): string => $record->montantAffiche())->alignEnd()
                     ->description(fn (Paiement $record): ?string => $record->est_test ? 'Test, aucun argent réel' : (CompteEncaissement::MOYENS[$record->passerelle] ?? null)),
                 TextColumn::make('statut')->badge()->description(fn (Paiement $record): ?string => self::aRembourser($record) ? 'Reçu après l’annulation : à rembourser' : null),
-                TextColumn::make('transaction_id')->label('Transaction')->searchable()->placeholder('-')->visibleFrom('md'),
+                TextColumn::make('transaction_id')->label('Transaction')->searchable()->placeholder('-')->visibleFrom('2xl'),
             ])
             ->filters([
                 SelectFilter::make('statut')->options(StatutPaiement::class),
@@ -92,7 +95,7 @@ class PaiementResource extends Resource
 
     private static function actionVerifier(): Action
     {
-        return Action::make('verifier')->label('Vérifier le reçu')->icon(Heroicon::OutlinedCheckBadge)->color('success')->button()
+        return Action::make('verifier')->label('Vérifier le reçu')->icon(Heroicon::OutlinedCheckBadge)->button()
             ->visible(fn (Paiement $record): bool => $record->statut === StatutPaiement::EnVerification)
             ->modalDescription(fn (Paiement $record): string => 'Ouvrez Wave Business et cherchez un paiement de '.$record->montantAffiche().' avec le numéro '.$record->transaction_id.'. Validez seulement s’il y est.')
             ->schema([
@@ -109,7 +112,7 @@ class PaiementResource extends Resource
 
     private static function actionRefuser(): Action
     {
-        return Action::make('refuser')->label('Refuser')->icon(Heroicon::OutlinedXCircle)->color('danger')
+        return Action::make('refuser')->label('Refuser')->icon(Heroicon::OutlinedXCircle)->color('danger')->iconButton()
             ->visible(fn (Paiement $record): bool => $record->statut === StatutPaiement::EnVerification)
             ->schema([Textarea::make('motif')->label('Motif, envoyé au client')->required()->minLength(5)->maxLength(400)->rows(3)
                 ->placeholder('Ex. : aucun paiement de ce montant avec ce numéro de transaction.')])

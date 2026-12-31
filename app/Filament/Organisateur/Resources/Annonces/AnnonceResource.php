@@ -6,6 +6,7 @@ use App\Enums\Fonction;
 use App\Filament\Organisateur\Resources\Annonces\Pages\ManageAnnonces;
 use App\Filament\Support\ChampImage;
 use App\Filament\Support\Rubrique;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\Annonce;
 use App\Models\Tournoi;
 use BackedEnum;
@@ -33,6 +34,8 @@ use UnitEnum;
  */
 class AnnonceResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = Annonce::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedMegaphone;

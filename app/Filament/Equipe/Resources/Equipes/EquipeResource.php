@@ -9,6 +9,7 @@ use App\Filament\Equipe\Resources\Equipes\Pages\ListEquipes;
 use App\Filament\Equipe\Resources\Equipes\Pages\ViewEquipe;
 use App\Filament\Equipe\Resources\Equipes\RelationManagers\JoueursRelationManager;
 use App\Filament\Support\ChampImage;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\Equipe;
 use App\Models\Paiement;
 use App\Models\Rencontre;
@@ -23,6 +24,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
@@ -37,6 +39,8 @@ use Illuminate\Database\Eloquent\Collection;
  */
 class EquipeResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = Equipe::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUserGroup;
@@ -109,7 +113,7 @@ class EquipeResource extends Resource
     public static function infolist(Schema $schema): Schema
     {
         return $schema
-            ->components([
+            ->components([Section::make('Inscription')->columns(['default' => 1, 'sm' => 2, 'lg' => 3])->columnSpanFull()->schema([
                 ImageEntry::make('logo')->hiddenLabel()->disk('public')->circular()->imageSize(72)->visible(fn (Equipe $record): bool => filled($record->logo)),
                 TextEntry::make('tournoi.nom')->label('Tournoi'),
                 TextEntry::make('statut')->label('Inscription')->badge(),
@@ -129,7 +133,7 @@ class EquipeResource extends Resource
                     ->state(fn (Equipe $record): array => static::matchsDe($record))
                     ->listWithLineBreaks()
                     ->bulleted(),
-            ]);
+            ])]);
     }
 
     public static function table(Table $table): Table

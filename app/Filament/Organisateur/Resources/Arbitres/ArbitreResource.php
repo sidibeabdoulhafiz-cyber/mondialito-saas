@@ -4,6 +4,7 @@ namespace App\Filament\Organisateur\Resources\Arbitres;
 
 use App\Filament\Organisateur\Resources\Arbitres\Pages\ManageArbitres;
 use App\Filament\Support\Rubrique;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\Arbitre;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
@@ -26,6 +27,8 @@ use UnitEnum;
  */
 class ArbitreResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = Arbitre::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedFlag;

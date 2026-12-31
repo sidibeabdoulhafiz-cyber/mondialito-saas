@@ -7,6 +7,7 @@ use App\Enums\NiveauOrganisation;
 use App\Enums\StatutOrganisation;
 use App\Filament\Plateforme\Resources\Organisations\Pages\ManageOrganisations;
 use App\Filament\Support\Rubrique;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\Forfait;
 use App\Models\Organisation;
 use App\Support\Organisations\DemandeAcces;
@@ -35,6 +36,8 @@ use UnitEnum;
  */
 class OrganisationResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = Organisation::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingOffice2;

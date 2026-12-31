@@ -4,6 +4,7 @@ namespace App\Filament\Organisateur\Resources\Reclamations;
 
 use App\Filament\Organisateur\Resources\Reclamations\Pages\ListReclamations;
 use App\Filament\Support\Rubrique;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\Organisation;
 use App\Models\Reclamation;
 use App\Support\Organisations\Staff;
@@ -28,6 +29,8 @@ use UnitEnum;
  */
 class ReclamationResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = Reclamation::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedScale;

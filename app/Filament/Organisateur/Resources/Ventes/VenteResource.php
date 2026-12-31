@@ -5,6 +5,7 @@ namespace App\Filament\Organisateur\Resources\Ventes;
 use App\Enums\Fonction;
 use App\Filament\Organisateur\Resources\Ventes\Pages\ListVentes;
 use App\Filament\Support\Rubrique;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\Ecriture;
 use App\Models\Organisation;
 use App\Support\Organisations\Staff;
@@ -25,6 +26,8 @@ use UnitEnum;
  */
 class VenteResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = Ecriture::class;
 
     protected static ?string $slug = 'ventes';

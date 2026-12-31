@@ -4,6 +4,7 @@ namespace App\Filament\Plateforme\Resources\Carrieres;
 
 use App\Filament\Plateforme\Resources\Carrieres\Pages\ManageSportifs;
 use App\Filament\Support\Rubrique;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\Sportif;
 use App\Support\Carrieres\Carrieres;
 use BackedEnum;
@@ -24,6 +25,8 @@ use UnitEnum;
  */
 class SportifResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = Sportif::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUserCircle;

@@ -10,6 +10,7 @@ use App\Filament\Organisateur\Resources\Equipes\Pages\ListEquipes;
 use App\Filament\Organisateur\Resources\Equipes\RelationManagers\JoueursRelationManager;
 use App\Filament\Support\ChampImage;
 use App\Filament\Support\Rubrique;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\Equipe;
 use App\Models\Paiement;
 use App\Support\Equipes\Effectif;
@@ -25,6 +26,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ImageColumn;
@@ -45,6 +47,8 @@ use ZipArchive;
  */
 class EquipeResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = Equipe::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUserGroup;
@@ -75,7 +79,7 @@ class EquipeResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema
-            ->components([
+            ->components([Section::make('Fiche de l’équipe')->columns(2)->columnSpanFull()->schema([
                 TextInput::make('nom')->label('Nom de l’équipe')->required()->minLength(2)->maxLength(60),
                 ChampImage::carre('logo', 'equipes/logos')->label('Logo (facultatif)')->helperText('Il apparaît sur le site, les affiches et les visuels à partager.'),
                 TextInput::make('ville')->label('Ville ou quartier')->maxLength(80),
@@ -83,7 +87,7 @@ class EquipeResource extends Resource
                 TextInput::make('telephone')->label('Téléphone du président')->tel()->required()
                     ->regex('/^[0-9 +().-]{8,20}$/')
                     ->validationMessages(['regex' => 'Numéro de téléphone invalide.']),
-            ]);
+            ])]);
     }
 
     public static function table(Table $table): Table

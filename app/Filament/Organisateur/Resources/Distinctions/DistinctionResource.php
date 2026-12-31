@@ -5,6 +5,7 @@ namespace App\Filament\Organisateur\Resources\Distinctions;
 use App\Enums\Fonction;
 use App\Filament\Organisateur\Resources\Distinctions\Pages\ManageDistinctions;
 use App\Filament\Support\Rubrique;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\Distinction;
 use App\Models\Equipe;
 use App\Models\Joueur;
@@ -35,6 +36,8 @@ use UnitEnum;
  */
 class DistinctionResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = Distinction::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTrophy;

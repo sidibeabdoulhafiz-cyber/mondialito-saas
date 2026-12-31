@@ -10,6 +10,7 @@ use App\Filament\Organisateur\Resources\Rencontres\Pages\FeuilleDuMatch;
 use App\Filament\Organisateur\Resources\Rencontres\Pages\ListRencontres;
 use App\Filament\Organisateur\Resources\Rencontres\Pages\VerifierLaFiche;
 use App\Filament\Support\Rubrique;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\Arbitre;
 use App\Models\Rencontre;
 use App\Support\Filigrane;
@@ -51,6 +52,8 @@ use UnitEnum;
  */
 class RencontreResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = Rencontre::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCalendarDays;

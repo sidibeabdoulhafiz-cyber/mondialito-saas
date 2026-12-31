@@ -4,12 +4,14 @@ namespace App\Filament\Plateforme\Resources\Comptes;
 
 use App\Filament\Plateforme\Resources\Comptes\Pages\ManageComptes;
 use App\Filament\Support\Rubrique;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\User;
 use App\Support\Comptes\DoubleAuthentification;
 use App\Support\Comptes\ExportCompte;
 use App\Support\Comptes\SuppressionCompte;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
@@ -29,6 +31,8 @@ use UnitEnum;
  */
 class CompteResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = User::class;
 
     protected static ?string $slug = 'comptes';
@@ -73,7 +77,7 @@ class CompteResource extends Resource
                 Filter::make('actifs')->label('Comptes actifs')->default()->query(fn (Builder $query) => $query->whereNull('supprime_at')),
                 Filter::make('supprimes')->label('Comptes supprimés')->query(fn (Builder $query) => $query->whereNotNull('supprime_at')),
             ])
-            ->recordActions([static::actionExporter(), static::actionReinitialiserDoubleAuthentification(), static::actionSupprimer()]);
+            ->recordActions([ActionGroup::make([static::actionExporter(), static::actionReinitialiserDoubleAuthentification(), static::actionSupprimer()])]);
     }
 
     public static function actionExporter(): Action

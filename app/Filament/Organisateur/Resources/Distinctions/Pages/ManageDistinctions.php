@@ -31,7 +31,7 @@ class ManageDistinctions extends ManageRecords
                     $creees = Palmares::proposer(Tournoi::query()->findOrFail($data['tournoi']));
                     Notification::make()->success()->title($creees ? $creees.' distinction(s) proposée(s) : vérifiez puis validez.' : 'Rien de nouveau à proposer (aucun résultat final, ou déjà proposé).')->send();
                 }),
-            CreateAction::make()->label('Ajouter une distinction'),
+            CreateAction::make()->label('Ajouter une distinction')->color('gray'),
         ];
     }
 }

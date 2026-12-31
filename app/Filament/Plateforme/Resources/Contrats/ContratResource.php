@@ -4,6 +4,7 @@ namespace App\Filament\Plateforme\Resources\Contrats;
 
 use App\Filament\Plateforme\Resources\Contrats\Pages\ManageContrats;
 use App\Filament\Support\Rubrique;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\Contrat;
 use App\Support\Facturation\TexteDuContrat;
 use BackedEnum;
@@ -28,6 +29,8 @@ use UnitEnum;
  */
 class ContratResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = Contrat::class;
 
     protected static ?string $slug = 'contrats';

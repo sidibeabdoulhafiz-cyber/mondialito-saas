@@ -66,7 +66,7 @@ class PhaseFinaleDuTournoi extends Page
 
     public function getSubheading(): ?string
     {
-        return $this->record->nom.' : 1. qualifiés 2. croisements 3. matchs de chaque tour 4. vainqueurs et tour suivant, jusqu’au champion.';
+        return $this->record->nom.' : générez les croisements, puis chaque tour, jusqu’au champion.';
     }
 
     protected function getHeaderActions(): array
@@ -75,7 +75,6 @@ class PhaseFinaleDuTournoi extends Page
             Action::make('creerBarrages')
                 ->label('Créer les barrages')
                 ->icon(Heroicon::OutlinedArrowsRightLeft)
-                ->color('success')
                 ->visible(fn (): bool => $this->peutModifier() && Barrages::necessaires($this->record) > 0 && ! Barrages::existent($this->record))
                 ->requiresConfirmation()
                 ->modalHeading('Matchs de barrage')
@@ -88,7 +87,6 @@ class PhaseFinaleDuTournoi extends Page
             Action::make('preparer')
                 ->label('Générer les croisements')
                 ->icon(Heroicon::OutlinedSquares2x2)
-                ->color('success')
                 ->visible(fn (): bool => $this->peutModifier() && PhaseFinale::tours($this->record)->isEmpty()
                     && (Barrages::necessaires($this->record) === 0 || Barrages::existent($this->record)))
                 ->modalHeading('Croisements du premier tour')
@@ -106,7 +104,6 @@ class PhaseFinaleDuTournoi extends Page
             Action::make('publier')
                 ->label('Publier le tableau final')
                 ->icon(Heroicon::OutlinedEye)
-                ->color('success')
                 ->visible(fn (): bool => $this->peutModifier() && PhaseFinale::aUnBrouillon($this->record))
                 ->requiresConfirmation()
                 ->modalDescription('Le tableau devient visible sur le site et ses matchs peuvent se jouer.')
@@ -117,7 +114,6 @@ class PhaseFinaleDuTournoi extends Page
             Action::make('tourSuivant')
                 ->label(fn (): string => PhaseFinale::tours($this->record)->last()?->where('est_petite_finale', false)->count() === 1 ? 'Enregistrer le champion' : 'Tour suivant')
                 ->icon(Heroicon::OutlinedForward)
-                ->color('success')
                 ->visible(fn (): bool => $this->peutModifier() && PhaseFinale::tours($this->record)->isNotEmpty() && ! $this->record->champion_id && ! PhaseFinale::aUnBrouillon($this->record))
                 ->requiresConfirmation()
                 ->modalDescription('Les vainqueurs du tour sont appariés selon le tableau. Les résultats de ce tour ne pourront plus changer.')

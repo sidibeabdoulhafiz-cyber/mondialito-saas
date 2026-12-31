@@ -6,6 +6,7 @@ use App\Filament\Organisateur\Resources\EditionsPassees\Pages\GererEditionPassee
 use App\Filament\Organisateur\Resources\EditionsPassees\Pages\ListEditionsPassees;
 use App\Filament\Organisateur\Resources\EditionsPassees\RelationManagers\MatchsRelationManager;
 use App\Filament\Support\Rubrique;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\Tournoi;
 use App\Support\Tournois\EditionsPassees;
 use App\Support\Tournois\FicheTournoi;
@@ -39,6 +40,8 @@ use UnitEnum;
  */
 class EditionPasseeResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = Tournoi::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArchiveBox;

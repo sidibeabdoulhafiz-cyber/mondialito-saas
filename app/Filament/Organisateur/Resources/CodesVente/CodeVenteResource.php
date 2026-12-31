@@ -5,6 +5,7 @@ namespace App\Filament\Organisateur\Resources\CodesVente;
 use App\Filament\Organisateur\Resources\CodesVente\Pages\ManageCodesVente;
 use App\Filament\Organisateur\Resources\OffresBillets\OffreBilletResource;
 use App\Filament\Support\Rubrique;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\CodeVente;
 use App\Models\OffreBillet;
 use BackedEnum;
@@ -31,6 +32,8 @@ use UnitEnum;
  */
 class CodeVenteResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = CodeVente::class;
 
     protected static ?string $slug = 'codes-de-reduction';
@@ -44,8 +47,6 @@ class CodeVenteResource extends Resource
     protected static ?string $modelLabel = 'code de réduction';
 
     protected static ?string $pluralModelLabel = 'codes de réduction';
-
-    protected static bool $hasTitleCaseModelLabel = false;
 
     protected static ?int $navigationSort = 62;
 

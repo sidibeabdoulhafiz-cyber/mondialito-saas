@@ -6,6 +6,7 @@ use App\Enums\TypeConception;
 use App\Filament\Organisateur\Resources\Affiches\AfficheResource;
 use App\Filament\Organisateur\Resources\Conceptions\Pages\ManageConceptions;
 use App\Filament\Support\Rubrique;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\Conception;
 use App\Models\Paiement;
 use App\Models\Tournoi;
@@ -30,6 +31,8 @@ use UnitEnum;
  */
 class ConceptionResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = Conception::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPaintBrush;

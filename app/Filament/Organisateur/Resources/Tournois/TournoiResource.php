@@ -12,6 +12,7 @@ use App\Filament\Organisateur\Resources\Tournois\Pages\PhaseFinaleDuTournoi;
 use App\Filament\Organisateur\Resources\Tournois\Pages\PoulesDuTournoi;
 use App\Filament\Organisateur\Resources\Tournois\Schemas\TournoiForm;
 use App\Filament\Support\Rubrique;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\Tournoi;
 use App\Support\Tournois\RappelTirage;
 use BackedEnum;
@@ -31,6 +32,8 @@ use UnitEnum;
 
 class TournoiResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = Tournoi::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTrophy;

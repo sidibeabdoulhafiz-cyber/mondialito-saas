@@ -4,6 +4,7 @@ namespace App\Filament\Plateforme\Resources\Identites;
 
 use App\Filament\Plateforme\Resources\Identites\Pages\ManageIdentites;
 use App\Filament\Support\Rubrique;
+use App\Filament\Support\TitresEnFrancais;
 use App\Models\Scopes\ScopeOrganisation;
 use App\Models\VerificationIdentite;
 use App\Support\Ventes\Identite;
@@ -26,6 +27,8 @@ use UnitEnum;
  */
 class IdentiteResource extends Resource
 {
+    use TitresEnFrancais;
+
     protected static ?string $model = VerificationIdentite::class;
 
     protected static ?string $slug = 'identites';
