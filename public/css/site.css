@@ -263,6 +263,9 @@ tbody td { border-bottom: 1px solid var(--ligne); }
 .partenaires { padding-bottom: 3rem; }
 .partenaires ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: .75rem; margin: 0; padding: 0; list-style: none; }
 .partenaires li { display: grid; place-items: center; min-height: 6rem; padding: .9rem; border-radius: var(--rayon); background: #fff; box-shadow: inset 0 0 0 1px var(--ligne); text-align: center; }
+.grille.deux { grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr)); }
+.grille .marque { width: auto; max-width: 10rem; height: 4rem; margin-bottom: 1rem; object-fit: contain; object-position: left; }
+.promotion { max-width: none; margin-bottom: 1.5rem; padding: 1rem 1.25rem; border-radius: var(--rayon); background: var(--accent); color: var(--nuit); }
 .partenaires img { max-height: 4rem; width: auto; object-fit: contain; }
 
 /* ── Appel aux organisateurs et forfaits (accueil de la plateforme) ── */

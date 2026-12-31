@@ -37,8 +37,10 @@ class Reglage extends Model
             'mention' => 'Propulsé par '.Marque::nom(),
             'parrainage' => ['actif' => true, 'declencheur' => 'tournoi', 'parrain_type' => 'conceptions', 'parrain_valeur' => 2,
                 'filleul_type' => 'conceptions', 'filleul_valeur' => 1, 'plafond' => 10],
-            // Une organisation créée s'ouvre tout de suite, sans attendre la plateforme.
-            'inscription' => ['immediate' => true, 'maximum' => 3],
+            // Une organisation créée attend l'accord de la plateforme.
+            'inscription' => ['immediate' => false, 'maximum' => 3],
+            // Code de Google Search Console, pour suivre le référencement.
+            'referencement' => ['google' => ''],
             'portefeuille' => ['delai_heures' => 72, 'retrait_minimum' => 5000],
             // SMS aux acheteurs, en plus de l'e-mail ; plafond par organisation et par mois.
             'sms' => ['achat' => false, 'billets' => true, 'paiement' => true, 'recu' => true, 'maximum' => 200],

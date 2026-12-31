@@ -37,6 +37,8 @@ class LicenceResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = Rubrique::Equipes;
 
+    protected static ?string $navigationParentItem = 'Équipes';
+
     protected static ?int $navigationSort = 5;
 
     protected static ?string $modelLabel = 'licence';

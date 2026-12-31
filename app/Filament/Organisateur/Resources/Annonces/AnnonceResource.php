@@ -42,6 +42,8 @@ class AnnonceResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = Rubrique::PagePublique;
 
+    protected static ?string $navigationParentItem = 'Partenaires';
+
     protected static ?string $modelLabel = 'annonce';
 
     protected static ?string $navigationLabel = 'Annonces et sponsors';

@@ -14,7 +14,7 @@ class MessagePlateforme extends Mailable
     /**
      * @param  list<string>  $lignes
      */
-    public function __construct(public string $sujet, public array $lignes, public string $lien, public string $bouton) {}
+    public function __construct(public string $sujet, public array $lignes, public string $lien, public ?string $bouton) {}
 
     public function envelope(): Envelope
     {

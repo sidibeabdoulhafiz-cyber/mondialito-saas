@@ -2,6 +2,7 @@
 
 namespace App\Support\Tournois;
 
+use App\Enums\Fonction;
 use App\Enums\StatutTournoi;
 use App\Exceptions\RegleTournoiEnfreinte;
 use App\Models\Equipe;
@@ -136,6 +137,8 @@ class MatchsDePoule
      */
     private static function verifierModifiable(Tournoi $tournoi): void
     {
+        $tournoi->organisation->exigerLaFonction(Fonction::TirageEtPoules);
+
         if (! $tournoi->format?->aDesPoules()) {
             throw new RegleTournoiEnfreinte('Ce tournoi se joue sans poules.');
         }

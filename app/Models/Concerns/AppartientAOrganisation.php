@@ -6,6 +6,7 @@ use App\Exceptions\OrganisationNonDefinie;
 use App\Models\Organisation;
 use App\Models\Scopes\ScopeOrganisation;
 use App\Support\OrganisationCourante;
+use App\Support\Organisations\Assistance;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -47,6 +48,10 @@ trait AppartientAOrganisation
                 throw OrganisationNonDefinie::autreOrganisation($model);
             }
         });
+
+        // Ce que la plateforme change en aidant une organisation laisse une trace dans son journal.
+        static::saved(fn (Model $model) => Assistance::tracer($model));
+        static::deleted(fn (Model $model) => Assistance::tracer($model, supprime: true));
     }
 
     /**

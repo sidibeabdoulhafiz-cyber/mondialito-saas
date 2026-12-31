@@ -11,6 +11,6 @@ class ManageComptes extends ManageRecords
 
     public function getSubheading(): ?string
     {
-        return 'Suppression d’un compte sur demande : sans historique il disparaît ; sinon il est anonymisé et ses traces (votes, équipes, articles) restent.';
+        return 'Bloquez un accès, nommez un super administrateur ou supprimez un compte sur demande. Un compte qui a un historique est anonymisé : ses votes, équipes et articles restent.';
     }
 }

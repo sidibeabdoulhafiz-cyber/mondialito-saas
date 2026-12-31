@@ -39,6 +39,8 @@ class ConceptionResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = Rubrique::PagePublique;
 
+    protected static ?string $navigationParentItem = 'Affiches';
+
     protected static ?string $modelLabel = 'conception';
 
     protected static ?string $navigationLabel = 'Conceptions sur demande';

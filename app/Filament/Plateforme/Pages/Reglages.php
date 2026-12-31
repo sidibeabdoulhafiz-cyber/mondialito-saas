@@ -44,7 +44,7 @@ class Reglages extends Page
 
     public function mount(): void
     {
-        $this->form->fill(['mention' => Reglage::lire('mention'), 'parrainage' => Reglage::lire('parrainage'), 'inscription' => Reglage::lire('inscription'), 'portefeuille' => Reglage::lire('portefeuille'), 'sms' => Reglage::lire('sms')]);
+        $this->form->fill(['mention' => Reglage::lire('mention'), 'parrainage' => Reglage::lire('parrainage'), 'inscription' => Reglage::lire('inscription'), 'portefeuille' => Reglage::lire('portefeuille'), 'sms' => Reglage::lire('sms'), 'referencement' => Reglage::lire('referencement')]);
     }
 
     public function form(Schema $schema): Schema
@@ -54,6 +54,10 @@ class Reglages extends Page
         return $schema->statePath('data')->components([
             Section::make('Mention de la plateforme')->description('Sur les pages, fiches, affiches, e-mails et messages des forfaits qui la gardent.')
                 ->schema([TextInput::make('mention')->label('Texte')->required()->maxLength(60)]),
+            Section::make('Référencement')->schema([
+                TextInput::make('referencement.google')->label('Code Google Search Console')->maxLength(100)->regex('/^[A-Za-z0-9_\-]+$/')->placeholder('Facultatif')
+                    ->validationMessages(['regex' => 'Collez seulement le code, sans la balise.'])->helperText('Donné par Google pour prouver que le site est à vous.'),
+            ]),
             Section::make('Inscription des organisateurs')->columns(['default' => 1, 'sm' => 2])->schema([
                 Toggle::make('inscription.immediate')->label('Ouvrir une nouvelle organisation tout de suite')->helperText('Éteint : chaque organisation attend votre accord.')->inline(false),
                 TextInput::make('inscription.maximum')->label('Ouvertures immédiates par compte')->integer()->minValue(1)->maxValue(100)->required()->helperText('Au-delà, l’organisation attend votre accord.'),
@@ -94,6 +98,7 @@ class Reglages extends Page
         Reglage::ecrire('inscription', ['immediate' => (bool) $donnees['inscription']['immediate'], 'maximum' => (int) $donnees['inscription']['maximum']]);
         Reglage::ecrire('portefeuille', ['delai_heures' => (int) $donnees['portefeuille']['delai_heures'], 'retrait_minimum' => (int) $donnees['portefeuille']['retrait_minimum']]);
         Reglage::ecrire('sms', [...array_map(boolval(...), array_intersect_key($donnees['sms'], SmsJournal::OBJETS)), 'maximum' => (int) $donnees['sms']['maximum']]);
+        Reglage::ecrire('referencement', ['google' => trim((string) $donnees['referencement']['google'])]);
         Notification::make()->success()->title('Réglages enregistrés.')->send();
     }
 }

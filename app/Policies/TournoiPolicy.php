@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\Fonction;
 use App\Enums\RoleOrganisation;
 use App\Enums\StatutTournoi;
 use App\Models\Organisation;
@@ -28,7 +29,9 @@ class TournoiPolicy
 
     public function create(User $user): bool
     {
-        return $this->role($user, $this->organisationCourante->get())?->peutAdministrer() ?? false;
+        $organisation = $this->organisationCourante->get();
+
+        return ($this->role($user, $organisation)?->peutAdministrer() ?? false) && $organisation->aLaFonction(Fonction::CreationTournoi);
     }
 
     public function update(User $user, Tournoi $tournoi): bool

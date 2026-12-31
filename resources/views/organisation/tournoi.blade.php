@@ -11,6 +11,7 @@
 
 @push('meta')
     @if ($image = $tournoi->urlImage('photo_couverture') ?? $tournoi->urlImage('logo'))<meta property="og:image" content="{{ $image }}">@endif
+    {!! \App\Support\DonneesStructurees::balise([\App\Support\DonneesStructurees::tournoi($tournoi, $organisation), \App\Support\DonneesStructurees::fil([$organisation->nom => '/', $tournoi->nom => '/tournois/'.$tournoi->slug])]) !!}
 @endpush
 
 @php
